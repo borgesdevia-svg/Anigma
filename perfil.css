@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.08);
+  color: rgba(255,255,255,0.64);
   font-family: 'Cinzel', serif;
   font-weight: 900;
   font-size: 2.2rem;
@@ -336,7 +336,7 @@
 
 .stat-card-label {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255,255,255,0.64);
   margin-bottom: 8px;
   font-weight: 600;
 }
@@ -367,7 +367,7 @@
 
 .section-desc {
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255,255,255,0.64);
   margin-bottom: 16px;
 }
 
@@ -422,7 +422,7 @@
 }
 
 .stat-item-label {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255,255,255,0.64);
 }
 
 .stat-item-value {
@@ -474,7 +474,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255,255,255,0.64);
   font-size: 0.84rem;
   font-weight: 700;
   font-family: inherit;
@@ -604,7 +604,7 @@
   align-items: center;
   justify-content: center;
   font-size: 2rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255,255,255,0.64);
 }
 
 /* ── ESTILOS DE NOME ─────────────────────────────────────── */
@@ -657,7 +657,7 @@
 
 .name-style-info p {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255,255,255,0.64);
 }
 
 /* ── CONQUISTAS ──────────────────────────────────────────── */
@@ -818,4 +818,27 @@
   .achievements-grid {
     grid-template-columns: 1fr;
   }
+}
+/* v2 */
+.tab-btn .tab-icon, .btn-toggle-stats .ico, .edit-icon .ico { width: 1.05em; height: 1.05em; }
+.tab-btn .tab-icon { display: inline-flex; }
+.btn-toggle-stats { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
+.btn-toggle-stats:hover { background: rgba(255, 255, 255, 0.14); }
+.btn-edit-banner { display: inline-flex; align-items: center; gap: 8px; }
+.stat-card { border-radius: var(--r-md); transition: border-color 0.2s, transform 0.2s var(--ease); }
+.stat-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.tab-btn:focus-visible, .avatar-item:focus-visible, .btn-edit-banner:focus-visible, .btn-toggle-stats:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.avatar-item.unlocked { cursor: pointer; transition: transform 0.15s var(--ease), border-color 0.15s; }
+.avatar-item.unlocked:hover { transform: translateY(-2px); }
+.ach-card { transition: border-color 0.2s, transform 0.2s var(--ease); }
+.ach-card.unlocked:hover { transform: translateY(-2px); }
+.ach-desc { color: var(--text-2); }
+.stat-card-label, .stat-item-label { color: var(--text-3); }
+.perfil-tabs-nav { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .perfil-main { padding-left: var(--s3); padding-right: var(--s3); }
+  .perfil-tabs-nav { flex-wrap: nowrap; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .banner-edit-buttons { flex-wrap: wrap; }
+  .btn-edit-banner { padding: 8px 10px; font-size: 0.75rem; }
 }

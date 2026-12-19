@@ -1,28 +1,56 @@
-// auth.js — atualizado para novas tabelas
+// auth.js — header, sessão, streak diário e fórmula de nível (fonte única)
+
+// ════════════════════════════════════════════════════════════
+// NÍVEL — fórmula única. Nível L começa em 250·L·(L-1) pontos.
+// (achievements.js mantém uma cópia própria com a mesma fórmula)
+// ════════════════════════════════════════════════════════════
+function anigmaNivel(pontos) {
+  const p = Number(pontos) || 0;
+  if (p <= 0) return 1;
+  return Math.max(1, Math.floor((1 + Math.sqrt(1 + (4 * p) / 250)) / 2));
+}
+
+function anigmaNivelInfo(pontos) {
+  const p = Math.max(0, Number(pontos) || 0);
+  const nivel = anigmaNivel(p);
+  const base = 250 * nivel * (nivel - 1);
+  const prox = 250 * (nivel + 1) * nivel;
+  const xpNecessario = Math.max(1, prox - base);
+  const xpAtual = Math.max(0, p - base);
+  return { nivel, base, prox, xpAtual, xpNecessario, pct: Math.min(100, (xpAtual / xpNecessario) * 100) };
+}
+
+window.anigmaNivel = anigmaNivel;
+window.anigmaNivelInfo = anigmaNivelInfo;
+// nome antigo, usado pelos jogos
+function calculateLevel(points) { return anigmaNivel(points); }
+
+function anigmaPrefixo() {
+  const path = window.location.pathname;
+  const isSubFolder = /\/(Jogos|loja|ranking|admin)\//i.test(path);
+  return isSubFolder ? '../' : '';
+}
 
 function atualizarHeaderStats(diamantes, pontos) {
   const hPontos = document.getElementById('headerPontos');
   const hDiamantes = document.getElementById('headerDiamantes');
   const hStats = document.getElementById('headerStats');
   if (hStats) hStats.style.display = 'flex';
-  if (hPontos) hPontos.textContent = Math.max(0, pontos ?? 0);
-  if (hDiamantes) hDiamantes.textContent = diamantes ?? 0;
-}
-
-function calculateLevel(points) {
-  if (points < 0) return 1;
-  return Math.floor(1 + (Math.sqrt(8 * (points / 500) + 1) - 1) / 2);
+  if (hPontos && pontos !== null && pontos !== undefined) hPontos.textContent = Math.max(0, Number(pontos) || 0);
+  if (hDiamantes && diamantes !== null && diamantes !== undefined) hDiamantes.textContent = Number(diamantes) || 0;
 }
 
 async function handleLevelUp(userId, pontosAntigos, pontosNovos) {
-  const nivelAntigo = calculateLevel(pontosAntigos);
-  const nivelNovo = calculateLevel(pontosNovos);
+  const nivelAntigo = anigmaNivel(pontosAntigos);
+  const nivelNovo = anigmaNivel(pontosNovos);
   if (nivelNovo <= nivelAntigo) return;
 
   const niveisSubidos = nivelNovo - nivelAntigo;
   const diamantesGanhos = niveisSubidos * 10;
 
   try {
+    // Com o SQL de segurança aplicado, estas colunas só mudam via RPC
+    // (anigma_reclamar_jogo já dá o bónus de nível) e o trigger ignora esta escrita.
     const { data: stats } = await window.supabaseClient
       .from('profile_stats').select('diamantes').eq('user_id', userId).single();
 
@@ -42,23 +70,27 @@ function showLevelUpModal(newLevel, diamondsWon) {
   overlay.className = 'levelup-overlay';
   overlay.innerHTML = `
     <div class="levelup-modal">
-      <div class="levelup-icon">🎉</div>
+      <div class="levelup-icon" aria-hidden="true">🎉</div>
       <h2 class="levelup-title">Subiste de Nível!</h2>
-      <div class="levelup-level">${newLevel}</div>
-      <p class="levelup-reward">💎 +${diamondsWon} Diamantes Ganhos!</p>
+      <div class="levelup-level"></div>
+      <p class="levelup-reward"></p>
       <button class="btn-levelup-close">Continuar</button>
     </div>`;
+  overlay.querySelector('.levelup-level').textContent = Number(newLevel) || 1;
+  overlay.querySelector('.levelup-reward').textContent = `💎 +${Number(diamondsWon) || 0} Diamantes Ganhos!`;
   document.body.appendChild(overlay);
   const close = () => { overlay.style.animation = 'fadeOut 0.3s ease forwards'; setTimeout(() => overlay.remove(), 300); };
   overlay.querySelector('.btn-levelup-close').addEventListener('click', close);
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
 }
+window.showLevelUpModal = showLevelUpModal;
+
+let _dropdownCloseLigado = false;
 
 function criarBotaoPerfil(profile, prefix) {
   const btnLogin = document.getElementById('btnLogin');
   if (!btnLogin) return;
 
-  const avatarUrl = profile.avatar_url || 'https://kpfrlivnrqqzajwpambo.supabase.co/storage/v1/object/public/Avatares/avatar_default.png';
   const username = profile.username || 'Perfil';
 
   document.getElementById('userDropdownWrap')?.remove();
@@ -66,22 +98,18 @@ function criarBotaoPerfil(profile, prefix) {
 
   const wrap = document.createElement('div');
   wrap.id = 'userDropdownWrap';
-  wrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;';
+  wrap.className = 'udrop';
 
+  const ic = (n) => (window.anigmaIcone ? window.anigmaIcone(n) : '');
   const btn = document.createElement('button');
   btn.id = 'userDropdownBtn';
-  btn.style.cssText = `display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:5px 12px 5px 6px;cursor:pointer;color:#fff;font-size:0.85rem;font-weight:700;font-family:inherit;transition:background 0.2s;`;
-  btn.innerHTML = '';
+  btn.type = 'button';
+  btn.className = 'udrop-btn';
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-expanded', 'false');
 
-  let avatarEl;
-  if (avatarUrl.endsWith('.webm') || avatarUrl.endsWith('.mp4')) {
-    avatarEl = Object.assign(document.createElement('video'), { autoplay: true, loop: true, muted: true });
-  } else {
-    avatarEl = Object.assign(document.createElement('img'), { alt: 'avatar' });
-  }
+  const avatarEl = window.anigmaCriarMedia(profile.avatar_url, '', 'avatar');
   avatarEl.id = 'headerUserAvatar';
-  avatarEl.src = avatarUrl;
-  avatarEl.style.cssText = 'width:28px;height:28px;border-radius:50%;object-fit:cover;';
   btn.appendChild(avatarEl);
 
   const usernameSpan = document.createElement('span');
@@ -93,136 +121,213 @@ function criarBotaoPerfil(profile, prefix) {
     if (s.className) usernameSpan.className = s.className;
   }
   btn.appendChild(usernameSpan);
-
-  const arrow = document.createElement('span');
-  arrow.style.cssText = 'font-size:0.7rem;opacity:0.7;';
-  arrow.innerHTML = '&#9662;';
-  btn.appendChild(arrow);
+  btn.insertAdjacentHTML('beforeend', ic('chevron'));
 
   const menu = document.createElement('div');
   menu.id = 'userDropdownMenu';
-  menu.style.cssText = `display:none;position:absolute;top:calc(100% + 8px);right:0;background:#1a1a2e;border:1px solid rgba(255,255,255,0.12);border-radius:10px;min-width:160px;z-index:9999;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.4);`;
+  menu.className = 'udrop-menu';
 
-  const itemStyle = `display:block;width:100%;padding:11px 16px;background:none;border:none;color:#fff;font-size:0.85rem;font-family:inherit;cursor:pointer;text-align:left;text-decoration:none;transition:background 0.15s;`;
-  menu.innerHTML = `
-    <a href="${prefix}perfil.html" style="${itemStyle}">👤 O meu Perfil</a>
-    <div style="height:1px;background:rgba(255,255,255,0.08);"></div>
-    <button id="btnLogout" style="${itemStyle}color:#f87171;">🚪 Sair</button>
-  `;
+  const linkPerfil = document.createElement('a');
+  linkPerfil.href = prefix + 'perfil.html';
+  linkPerfil.className = 'udrop-item';
+  linkPerfil.innerHTML = ic('user') + '<span>O meu perfil</span>';
+  const sep = document.createElement('div');
+  sep.className = 'udrop-sep';
+  const btnLogout = document.createElement('button');
+  btnLogout.id = 'btnLogout';
+  btnLogout.type = 'button';
+  btnLogout.className = 'udrop-item danger';
+  btnLogout.innerHTML = ic('logout') + '<span>Sair</span>';
+  menu.append(linkPerfil, sep, btnLogout);
 
-  btn.addEventListener('click', e => { e.stopPropagation(); menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; });
-  document.addEventListener('click', () => menu.style.display = 'none');
-  menu.querySelector('#btnLogout').addEventListener('click', async () => {
+  const definirAberto = (aberto) => { menu.classList.toggle('open', aberto); btn.setAttribute('aria-expanded', String(aberto)); };
+  btn.addEventListener('click', e => { e.stopPropagation(); definirAberto(!menu.classList.contains('open')); });
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { definirAberto(false); btn.focus(); } });
+  if (!_dropdownCloseLigado) {
+    _dropdownCloseLigado = true;
+    document.addEventListener('click', () => {
+      const m = document.getElementById('userDropdownMenu');
+      if (m) { m.classList.remove('open'); document.getElementById('userDropdownBtn')?.setAttribute('aria-expanded', 'false'); }
+    });
+  }
+  btnLogout.addEventListener('click', async () => {
     await window.supabaseClient.auth.signOut();
     window.location.href = prefix + 'login.html';
-  });
-  menu.querySelectorAll('a,button').forEach(el => {
-    el.addEventListener('mouseenter', () => el.style.background = 'rgba(255,255,255,0.08)');
-    el.addEventListener('mouseleave', () => el.style.background = 'none');
   });
 
   wrap.appendChild(btn); wrap.appendChild(menu);
   btnLogin.parentNode.insertBefore(wrap, btnLogin.nextSibling);
 }
 
-async function atualizarHeader(session) {
+// Páginas que convidados podem ver sem conta
+function isPublicPage() {
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/') || path.endsWith('/index.html')) return true;
+  if (path.includes('/jogos/')) return true;               // todos os jogos
+  if (path.includes('ranking.html')) return true;
+  if (path.includes('/loja/')) return true;                // ver loja; comprar pede login
+  if (path.includes('seasonpass.html')) return true;       // tem o seu próprio aviso de convidado
+  if (path.includes('perfil.html') && new URLSearchParams(window.location.search).get('username')) return true;
+  return false;
+}
+window.isPublicPage = isPublicPage;
+
+// ── Recompensas pendentes de convidado (guardadas pelos jogos) ──
+async function aplicarRecompensasPendentes(userId, stats) {
+  const pendingJSON = localStorage.getItem('anigma_pending_rewards');
+  if (!pendingJSON || !stats) return;
+  localStorage.removeItem('anigma_pending_rewards');
+  let pending;
+  try { pending = JSON.parse(pendingJSON); } catch (e) { return; }
+  const pd = Math.max(0, Math.floor(Number(pending?.diamantes) || 0));
+  const pp = Math.max(0, Math.floor(Number(pending?.pontos) || 0));
+  if (!pd && !pp) return;
+
+  try {
+    const rpc = await window.anigmaRpc('anigma_reclamar_jogo', { p_jogo: 'convidado', p_pontos: pp, p_diamantes: pd });
+    if (rpc.ok) {
+      const r = rpc.data || {};
+      stats.diamantes = r.diamantes ?? stats.diamantes;
+      stats.pontos_totais = r.pontos_totais ?? stats.pontos_totais;
+      if (r.niveis_subidos > 0) setTimeout(() => showLevelUpModal(r.level, r.bonus_nivel), 1500);
+      setTimeout(() => window.anigmaToast(`Recompensas adicionadas!\n\n💎 +${r.diamantes_ganhos ?? pd}\n⭐ +${r.pontos_ganhos ?? pp}`), 500);
+      return;
+    }
+    if (!rpc.semFuncao) { console.warn('Recompensas pendentes recusadas:', rpc.error?.message); return; }
+
+    // Fallback (SQL ainda não aplicado)
+    const nd = (stats.diamantes || 0) + pd;
+    const np = (stats.pontos_totais || 0) + pp;
+    await window.supabaseClient.from('profile_stats').update({ diamantes: nd, pontos_totais: np }).eq('user_id', userId);
+    await handleLevelUp(userId, stats.pontos_totais, np);
+    stats.diamantes = nd; stats.pontos_totais = np;
+    setTimeout(() => window.anigmaToast(`Recompensas adicionadas!\n\n💎 +${pd}\n⭐ +${pp}`), 500);
+  } catch (e) { console.error('Erro ao atribuir recompensas pendentes:', e); }
+}
+
+// ── Streak diário (com trinco: nunca corre duas vezes) ──
+let _streakEmCurso = null;
+function aplicarStreakDiario(userId, stats) {
+  if (!stats) return Promise.resolve();
+  const hoje = new Date().toISOString().split('T')[0];
+  // Nota: não sair cedo por last_streak_date === hoje — os jogos também escrevem essa
+  // coluna; com o SQL aplicado é o RPC (via game_claims) que garante 1 bónus por dia.
+  const chave = `anigma_streak_${userId}`;
+  if (localStorage.getItem(chave) === hoje) return Promise.resolve(); // já tratado noutra aba/carga
+  if (_streakEmCurso) return _streakEmCurso;
+
+  _streakEmCurso = (async () => {
+    localStorage.setItem(chave, hoje);
+    try {
+      const rpc = await window.anigmaRpc('anigma_streak_diario', {});
+      if (rpc.ok) {
+        const r = rpc.data || {};
+        if (r.ja_recebido) return;
+        stats.diamantes = r.diamantes ?? stats.diamantes;
+        stats.current_streak = r.streak; stats.last_streak_date = hoje;
+        const msg = r.streak % 7 === 0
+          ? `🎉 Bónus Semanal! (Dia ${r.streak})\n💎 Total: ${r.recompensa} Diamantes!`
+          : `🔥 Daily Streak: Dia ${r.streak}!\n💎 Recebeste ${r.recompensa} Diamantes!`;
+        setTimeout(() => window.anigmaToast(msg), 1500);
+        return;
+      }
+      if (!rpc.semFuncao) { localStorage.removeItem(chave); console.warn('Streak recusado:', rpc.error?.message); return; }
+
+      // Fallback (SQL ainda não aplicado)
+      if (stats.last_streak_date === hoje) return;
+      const ontem = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      const newStreak = stats.last_streak_date === ontem ? (stats.current_streak || 0) + 1 : 1;
+      let reward = Math.min(200, 50 + (newStreak - 1) * 10);
+      let msg = `🔥 Daily Streak: Dia ${newStreak}!\n💎 Recebeste ${reward} Diamantes!`;
+      if (newStreak % 7 === 0) { reward += 250; msg = `🎉 Bónus Semanal! (Dia ${newStreak})\n💎 Total: ${reward} Diamantes!`; }
+      const nd = (stats.diamantes || 0) + reward;
+      const { error } = await window.supabaseClient.from('profile_stats').update({
+        diamantes: nd, current_streak: newStreak, last_streak_date: hoje,
+      }).eq('user_id', userId).or(`last_streak_date.is.null,last_streak_date.neq.${hoje}`);
+      if (error) { localStorage.removeItem(chave); throw error; }
+      stats.diamantes = nd; stats.current_streak = newStreak; stats.last_streak_date = hoje;
+      setTimeout(() => window.anigmaToast(msg), 1500);
+    } catch (e) {
+      console.error('Erro no streak diário:', e);
+    } finally {
+      _streakEmCurso = null;
+    }
+  })();
+  return _streakEmCurso;
+}
+
+// ── Header (serializado: nunca corre duas vezes ao mesmo tempo) ──
+let _headerEmCurso = null;
+let _headerUltimoUser;
+function atualizarHeader(session) {
+  const uid = session?.user?.id || null;
+  if (_headerEmCurso && _headerUltimoUser === uid) return _headerEmCurso;
+  const anterior = _headerEmCurso || Promise.resolve();
+  _headerUltimoUser = uid;
+  const atual = anterior.catch(() => {}).then(() => _atualizarHeader(session));
+  _headerEmCurso = atual;
+  atual.finally(() => { if (_headerEmCurso === atual) _headerEmCurso = null; });
+  return atual;
+}
+
+async function _atualizarHeader(session) {
   const btnLogin = document.getElementById('btnLogin');
   const btnLoja = document.getElementById('btnLoja');
   const btnSeasonPass = document.getElementById('btnSeasonPass');
   const hStats = document.getElementById('headerStats');
-
-  const path = window.location.pathname;
-  const isSubFolder = path.includes('/Jogos/') || path.includes('/loja/') || path.includes('/ranking/');
-  const prefix = isSubFolder ? '../' : '';
+  const prefix = anigmaPrefixo();
+  const path = window.location.pathname.toLowerCase();
 
   if (!session) {
-    // Redirecionar para register.html se não estiver em página pública ou de auth
-    const path = window.location.pathname;
     const isAuthPage = path.includes('login.html') || path.includes('register.html');
-    const isPublicPage = path.includes('ranking.html') || path.includes('index.html') || path.endsWith('/');
-    
-    if (!isAuthPage && !isPublicPage) {
+    if (path.includes('/admin/')) { window.location.href = prefix + 'index.html'; return; }
+    if (!isAuthPage && !isPublicPage()) {
       window.location.href = prefix + 'register.html';
       return;
     }
 
+    document.getElementById('userDropdownWrap')?.remove();
     if (btnLogin) {
       btnLogin.style.display = 'inline-flex';
       btnLogin.href = prefix + 'register.html';
       btnLogin.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Login`;
     }
-    if (btnLoja) btnLoja.style.display = 'none';
     if (hStats) hStats.style.display = 'none';
-    if (btnSeasonPass) btnSeasonPass.style.display = 'none';
     return;
   }
 
   try {
-    // Buscar perfil base + stats em paralelo
     const [profileRes, statsRes, cosmeticsRes] = await Promise.all([
-      window.supabaseClient.from('profiles').select('id,username,avatar_url,equipped_name_style,equipped_title,isAdmin').eq('id', session.user.id).single(),
-      window.supabaseClient.from('profile_stats').select('diamantes,pontos_totais,current_streak,last_streak_date').eq('user_id', session.user.id).single(),
-      window.supabaseClient.from('profile_cosmetics').select('unlocked_themes').eq('user_id', session.user.id).single(),
+      window.supabaseClient.from('profiles').select('id,username,avatar_url,equipped_name_style,equipped_title,isAdmin').eq('id', session.user.id).maybeSingle(),
+      window.supabaseClient.from('profile_stats').select('diamantes,pontos_totais,current_streak,last_streak_date').eq('user_id', session.user.id).maybeSingle(),
+      window.supabaseClient.from('profile_cosmetics').select('unlocked_themes').eq('user_id', session.user.id).maybeSingle(),
     ]);
 
-    let profile = profileRes.data;
-    let stats = statsRes.data;
-    let cosmetics = cosmeticsRes.data;
+    const profile = profileRes.data;
+    const stats = statsRes.data;
+    const cosmetics = cosmeticsRes.data;
 
     if (!profile) {
       const tempProfile = {
         username: session.user.user_metadata?.username || session.user.email?.split('@')[0] || 'Utilizador',
-        avatar_url: session.user.user_metadata?.avatar_url || 'https://kpfrlivnrqqzajwpambo.supabase.co/storage/v1/object/public/Avatares/avatar_default.png',
+        avatar_url: session.user.user_metadata?.avatar_url || null,
         equipped_name_style: null,
       };
       criarBotaoPerfil(tempProfile, prefix);
       atualizarHeaderStats(0, 0);
-      if (hStats) hStats.style.display = 'flex';
       return;
     }
 
-    // Recompensas pendentes
-    const pendingJSON = localStorage.getItem('anigma_pending_rewards');
-    if (pendingJSON && stats) {
-      try {
-        const pending = JSON.parse(pendingJSON);
-        localStorage.removeItem('anigma_pending_rewards');
-        const nd = (stats.diamantes || 0) + pending.diamantes;
-        const np = (stats.pontos_totais || 0) + pending.pontos;
-        await window.supabaseClient.from('profile_stats').update({ diamantes: nd, pontos_totais: np }).eq('user_id', session.user.id);
-        await handleLevelUp(session.user.id, stats.pontos_totais, np);
-        stats.diamantes = nd; stats.pontos_totais = np;
-        setTimeout(() => alert(`Recompensas adicionadas!\n\n💎 +${pending.diamantes}\n⭐ +${pending.pontos}`), 500);
-      } catch (e) { console.error('Erro ao atribuir recompensas pendentes:', e); }
-    }
-
-    // Daily streak
-    if (stats) {
-      const hoje = new Date().toISOString().split('T')[0];
-      const ontem = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-
-      if (stats.last_streak_date !== hoje) {
-        let newStreak = stats.last_streak_date === ontem ? (stats.current_streak || 0) + 1 : 1;
-        let reward = Math.min(200, 50 + (newStreak - 1) * 10);
-        let msg = `🔥 Daily Streak: Dia ${newStreak}!\n💎 Recebeste ${reward} Diamantes!`;
-        if (newStreak % 7 === 0) { reward += 250; msg = `🎉 Bónus Semanal! (Dia ${newStreak})\n💎 Total: ${reward} Diamantes!`; }
-
-        const nd = (stats.diamantes || 0) + reward;
-        await window.supabaseClient.from('profile_stats').update({
-          diamantes: nd, current_streak: newStreak, last_streak_date: hoje,
-        }).eq('user_id', session.user.id);
-        stats.diamantes = nd;
-        setTimeout(() => alert(msg), 1500);
-      }
-    }
-
-    // Temas
-    if (cosmetics?.unlocked_themes) localStorage.setItem('anigma_unlocked_themes', JSON.stringify(cosmetics.unlocked_themes));
-
-    // Admin
-    if (window.location.pathname.includes('admin/admin.html') && !profile.isAdmin) {
+    // Admin: a guarda no cliente é só cosmética; o SQL protege no servidor
+    if (path.includes('/admin/') && !profile.isAdmin) {
       window.location.href = prefix + 'index.html';
+      return;
     }
+
+    await aplicarRecompensasPendentes(session.user.id, stats);
+    await aplicarStreakDiario(session.user.id, stats);
+
+    if (cosmetics?.unlocked_themes) localStorage.setItem('anigma_unlocked_themes', JSON.stringify(cosmetics.unlocked_themes));
 
     atualizarHeaderStats(stats?.diamantes || 0, stats?.pontos_totais || 0);
     if (btnLoja) btnLoja.style.display = 'inline-flex';
@@ -237,5 +342,9 @@ async function atualizarHeader(session) {
 window.addEventListener('DOMContentLoaded', async () => {
   const { data: { session } } = await window.supabaseClient.auth.getSession();
   await atualizarHeader(session);
-  window.supabaseClient.auth.onAuthStateChange((_event, session) => atualizarHeader(session));
+  window.supabaseClient.auth.onAuthStateChange((event, novaSessao) => {
+    // INITIAL_SESSION e TOKEN_REFRESHED não mudam o utilizador: evita refazer o header
+    if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+    atualizarHeader(novaSessao);
+  });
 });

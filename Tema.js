@@ -107,6 +107,10 @@ function setTheme(tema) {
 
   updateThemeMenu();
 
+  // Quem pede menos movimento fica com as cores do tema, sem partículas nem canvas
+  const semMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (semMovimento) { localStorage.setItem('anigma_tema', tema); closeThemeMenu(); return; }
+
   if (tema === 'naruto')     iniciarNaruto();
   if (tema === 'onepiece')   iniciarOnePiece();
   if (tema === 'bleach')     iniciarBleach();
@@ -135,22 +139,19 @@ function updateThemeMenu() {
     if (!isUnlocked) opt.classList.add('locked');
     if (id === temaAtual) opt.classList.add('active');
     opt.onclick = () => isUnlocked ? setTheme(id) : mostrarToastTema(info.label);
-    opt.innerHTML = isUnlocked ? `<span class="theme-dot"></span> ${info.label}` : `🔒 ${info.label}`;
+    opt.setAttribute('role', 'menuitem'); opt.tabIndex = 0;
+    opt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.click(); } });
+    opt.innerHTML = isUnlocked ? `<span class="theme-dot"></span> ${info.label}` : `<span>${info.label}</span>${window.anigmaIcone ? window.anigmaIcone('lock') : '🔒'}`;
     menu.appendChild(opt);
   });
 }
 
 function mostrarToastTema(nome) {
-  document.getElementById('tema-locked-toast')?.remove();
-  const t = document.createElement('div'); t.id = 'tema-locked-toast';
-  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a2e;border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:12px 20px;color:#fff;font-size:0.84rem;font-weight:600;display:flex;align-items:center;gap:10px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,0.4);`;
-  t.innerHTML = `🔒 O tema <strong>${nome}</strong> precisa de ser desbloqueado na <a href="${pathPrefix}loja/loja.html" style="color:#38bdf8;text-decoration:underline;">Loja</a>!`;
-  document.body.appendChild(t);
-  setTimeout(() => t.style.opacity='0', 3000);
-  setTimeout(() => t.remove(), 3400);
+  const msg = `O tema ${nome} desbloqueia-se na loja.`;
+  if (window.anigmaToast) window.anigmaToast(msg, 'aviso');
 }
 
-function toggleThemeMenu() { document.getElementById('themeMenu').classList.toggle('open'); }
+function toggleThemeMenu() { document.getElementById('themeMenu')?.classList.toggle('open'); }
 function closeThemeMenu()  { document.getElementById('themeMenu')?.classList.remove('open'); }
 document.addEventListener('click', e => { if (!e.target.closest('#themeWrap')) closeThemeMenu(); });
 
@@ -542,9 +543,16 @@ function obterCanvas() {
   if (!c) { c=document.createElement('canvas'); c.id='oceanCanvas'; c.className='ocean-canvas'; document.body.prepend(c); }
   c.style.display='block'; return c;
 }
+// Um único listener de resize para o canvas partilhado (antes acumulava um por troca de tema)
+let _resizeCanvasLigado = false;
 function redimCanvas(c) {
   c.width=window.innerWidth; c.height=window.innerHeight;
-  window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight;});
+  if (_resizeCanvasLigado) return;
+  _resizeCanvasLigado = true;
+  window.addEventListener('resize',()=>{
+    const cv=document.getElementById('oceanCanvas');
+    if(cv){cv.width=window.innerWidth;cv.height=window.innerHeight;}
+  });
 }
 function limparCanvas() {
   const c=document.getElementById('oceanCanvas');

@@ -1,76 +1,18 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ANIGMA</title>
+  <title>ANIGMA — adivinha o personagem de anime do dia</title>
+  <meta name="description" content="Jogo diário de adivinhar personagens de anime. Cada palpite dá-te pistas por cores e setas.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="Style.css">
-  <style>
-    /* Header stats inline — mesmo estilo do dragonball.css */
-    .header-stats {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
-      overflow: hidden;
-    }
-
-    .header-stat {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
-      border-right: 1px solid rgba(255, 255, 255, 0.10);
-    }
-
-    .header-stat:last-child {
-      border-right: none;
-    }
-
-    .header-stat-icon {
-      font-size: 0.85rem;
-      line-height: 1;
-    }
-
-    .header-stat-val {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #ffffff;
-      min-width: 20px;
-    }
-
-    body.light-mode .header-stats {
-      background: #fff;
-      border-color: #ddd;
-    }
-
-    body.light-mode .header-stat {
-      border-right-color: #eee;
-    }
-
-    body.light-mode .header-stat-val {
-      color: #111;
-    }
-
-    body.theme-sakura .header-stats {
-      background: rgba(249, 168, 212, 0.08);
-      border-color: rgba(249, 168, 212, 0.20);
-    }
-
-    body.theme-oceano .header-stats {
-      background: rgba(56, 189, 248, 0.08);
-      border-color: rgba(56, 189, 248, 0.20);
-    }
-  </style>
-</head>
+  </head>
 
 <body>
   <div class="page-transition" id="pageTransition"></div>
@@ -79,294 +21,204 @@
   <div class="bg-photo"></div>
   <div class="bg-overlay"></div>
 
-  <header>
-    <div class="logo-wrap">
-      <img src="Imagens/LogoSite/LogoSite.png" alt="Anigma" id="logoImg">
-    </div>
-    <div class="header-right">
-      <a class="btn-nav active" href="index.html">Jogar</a>
-      <a class="btn-nav" href="ranking/ranking.html">Ranking</a>
-
-      <div class="theme-wrap" id="themeWrap">
-        <button class="btn-theme" onclick="toggleThemeMenu()">
-          <span class="theme-indicator"></span>
-          <span id="themeLabel">Dark</span>
-          &#9662;
-        </button>
-        <div class="theme-menu" id="themeMenu">
-          <div class="theme-option" data-theme="escuro" onclick="setTheme('escuro')">
-            <span class="theme-dot"></span> Dark
-          </div>
-          <div class="theme-option" data-theme="claro" onclick="setTheme('claro')">
-            <span class="theme-dot"></span> Light
-          </div>
-          <div class="theme-option" data-theme="sakura" onclick="setTheme('sakura')">
-            <span class="theme-dot"></span> Sakura
-          </div>
-          <div class="theme-option" data-theme="oceano" onclick="setTheme('oceano')">
-            <span class="theme-dot"></span> Ocean
-          </div>
+  <main id="conteudo">
+    <section class="hero" aria-labelledby="heroTitulo">
+      <div>
+        <h1 class="hero-title" id="heroTitulo">Quem é o personagem de hoje?</h1>
+        <p class="hero-text">Escreve o nome de um personagem. Cada palpite mostra por cores o que tem em comum com o personagem secreto. Há um novo desafio todos os dias.</p>
+        <div class="hero-actions">
+          <a class="btn-hero" id="heroJogar" href="Jogos/dragonball.html"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span id="heroJogarTxt">Jogar o desafio de hoje</span></a>
+          <a class="btn-ghost" href="#como-jogar">Ver as regras</a>
         </div>
+        <p class="hero-meta">Novo personagem em <strong id="heroTimer">--:--:--</strong></p>
       </div>
-
-      <div class="header-sep"></div>
-
-      <!-- LOJA — visível apenas após login (auth.js mostra) -->
-      <a class="btn-nav" href="loja/loja.html" id="btnLoja" style="display:none;">💎 Loja</a>
-      <a class="btn-nav" href="Seasonpass.html" id="btnSeasonPass" style="display:none;">🎫 Passe</a>
-
-      <!-- STATS — visíveis apenas após login -->
-      <div class="header-stats" id="headerStats" style="display:none;">
-        <div class="header-stat">
-          <span class="header-stat-icon">⭐</span>
-          <span class="header-stat-val" id="headerPontos">0</span>
-        </div>
-        <div class="header-stat">
-          <span class="header-stat-icon">💎</span>
-          <span class="header-stat-val" id="headerDiamantes">0</span>
-        </div>
+      <div class="hero-board" aria-hidden="true">
+        <div class="hero-row"><span class="tile r" style="--i:0"></span><span class="tile r" style="--i:1"></span><span class="tile y" style="--i:2"></span><span class="tile r" style="--i:3"></span><span class="tile r" style="--i:4"></span><span class="tile y" style="--i:5"></span></div>
+        <div class="hero-row"><span class="tile y" style="--i:6"></span><span class="tile g" style="--i:7"></span><span class="tile r" style="--i:8"></span><span class="tile y" style="--i:9"></span><span class="tile g" style="--i:10"></span><span class="tile g" style="--i:11"></span></div>
+        <div class="hero-row"><span class="tile g" style="--i:12">A</span><span class="tile g" style="--i:13">N</span><span class="tile g" style="--i:14">I</span><span class="tile g" style="--i:15">G</span><span class="tile g" style="--i:16">M</span><span class="tile g" style="--i:17">A</span></div>
       </div>
+    </section>
 
-      <!-- LOGIN — auth.js substitui este botão pelo dropdown quando logado -->
-      <a class="btn-login" href="login.html" id="btnLogin">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
-        Login
-      </a>
-    </div>
-  </header>
-
-  <main>
-    <div class="anime-section-title">ANIGMA</div>
-
+    <h2 class="section-label" id="animes">Escolhe um anime</h2>
     <div class="anime-grid">
-      <a class="anime-card" href="Jogos/dragonball.html">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Dragon_Ball.webp"
-            alt="Dragon Ball"></div>
+      <a class="anime-card" href="Jogos/dragonball.html" data-jogo="Jogos/dragonball.html" data-nome="Dragon Ball">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Dragon_Ball.webp" alt="Dragon Ball" loading="lazy"><span class="badge-estado on">Disponível</span></div>
         <div class="anime-name">Dragon Ball</div>
       </a>
-      <a class="anime-card" href="Jogos/jujutsukaisen.html">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Jujutsu_Kaisen.webp"
-            alt="Jujutsu Kaisen"></div>
+      <a class="anime-card" href="Jogos/jujutsukaisen.html" data-jogo="Jogos/jujutsukaisen.html" data-nome="Jujutsu Kaisen">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Jujutsu_Kaisen.webp" alt="Jujutsu Kaisen" loading="lazy"><span class="badge-estado on">Disponível</span></div>
         <div class="anime-name">Jujutsu Kaisen</div>
       </a>
-      <a class="anime-card" href="Jogos/demonslayer.html">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Demon_Slayer.webp"
-            alt="Demon Slayer"></div>
+      <a class="anime-card" href="Jogos/demonslayer.html" data-jogo="Jogos/demonslayer.html" data-nome="Demon Slayer">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Demon_Slayer.webp" alt="Demon Slayer" loading="lazy"><span class="badge-estado on">Disponível</span></div>
         <div class="anime-name">Demon Slayer</div>
       </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Naruto.webp" alt="Naruto">
-        </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Naruto.webp" alt="Naruto" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">Naruto</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/JoJos_Bizarre_Adventure.webp"
-            alt="JoJo"></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/JoJos_Bizarre_Adventure.webp" alt="JoJo" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">JoJo</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Hunter_x_Hunter.webp"
-            alt="Hunter x Hunter"></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Hunter_x_Hunter.webp" alt="Hunter x Hunter" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">Hunter x Hunter</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/One_Piece.webp"
-            alt="One Piece"></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/One_Piece.webp" alt="One Piece" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">One Piece</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Attack_on_Titan.webp"
-            alt="Attack on Titan"></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Attack_on_Titan.webp" alt="Attack on Titan" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">Attack on Titan</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Chainsaw_Man.webp"
-            alt="Chainsaw Man"><span class="badge-new">New</span></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Chainsaw_Man.webp" alt="Chainsaw Man" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">Chainsaw Man</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Solo_Leveling.webp"
-            alt="Solo Leveling"><span class="badge-new">New</span></div>
-        <div class="anime-name">Solo leveling</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Sousou_no_Frieren.webp"
-            alt="Sousou no Frieren"><span class="badge-new">New</span></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Solo_Leveling.webp" alt="Solo Leveling" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
+        <div class="anime-name">Solo Leveling</div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Sousou_no_Frieren.webp" alt="Sousou no Frieren" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">Sousou no Frieren</div>
-      </a>
-      <a class="anime-card" href="#">
-        <div class="anime-thumb"><img
-            src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Fullmetal_Alchemist.webp"
-            alt="Fullmetal Alchemist"><span class="badge-new">New</span></div>
+      </div>
+      <div class="anime-card em-breve" aria-disabled="true">
+        <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Fullmetal_Alchemist.webp" alt="Fullmetal Alchemist" loading="lazy"><span class="badge-estado soon">Em breve</span></div>
         <div class="anime-name">Fullmetal Alchemist</div>
-      </a>
+      </div>
     </div>
 
     <div class="divider"></div>
 
-    <div class="section-label">Como Jogar</div>
-    <p class="rules-intro">
-
-      Escolhe um anime e tenta adivinhar o personagem secreto do dia.
-      A cada tentativa recebes pistas visuais sobre os atributos do personagem.
-      Usa-as para chegar a resposta certa com o maximo de pontos possivel.
-    </p>
+    <h2 class="section-label" id="como-jogar">Como jogar</h2>
+    <p class="rules-intro">Escolhe um anime e tenta adivinhar o personagem secreto do dia. A cada tentativa recebes pistas visuais sobre os atributos do personagem. Usa-as para chegar à resposta com o máximo de pontos. O personagem muda todos os dias à meia-noite UTC. Para praticar sem gastar pontos, usa o modo treino.</p>
 
     <div class="rules-points">
       <div class="rule-card">
-        <div class="rule-card-title">100 pontos</div>
-        <div class="rule-card-desc">Cada ronda comeca com 100 pontos no marcador</div>
+        <div class="rule-card-title">300 / 250 / 250 pontos</div>
+        <div class="rule-card-desc">Cada ronda começa com 300 pontos em Dragon Ball e 250 em Jujutsu Kaisen e Demon Slayer.</div>
       </div>
       <div class="rule-card">
         <div class="rule-card-title">-2 por tentativa errada</div>
-        <div class="rule-card-desc">Cada palpite incorreto remove 2 pontos da pontuacao</div>
+        <div class="rule-card-desc">Cada palpite incorreto remove 2 pontos. Tens até 50 tentativas por dia.</div>
       </div>
       <div class="rule-card">
-        <div class="rule-card-title">Dicas a partir da 10.a tentativa</div>
-        <div class="rule-card-desc">Cada dica custa 20 pontos. Usa com cuidado</div>
+        <div class="rule-card-title">Dicas a partir da 10.ª tentativa</div>
+        <div class="rule-card-desc">As 3 primeiras dicas do dia são grátis; depois cada uma custa 20 pontos.</div>
       </div>
     </div>
 
-    <div class="colors-label">O que significa cada cor</div>
+    <h3 class="colors-label">O que significa cada cor</h3>
     <div class="colors-grid">
       <div class="color-block c-green">
-        <div class="color-block-title">Verde - Correto</div>
-        <div class="color-block-desc">O atributo e exatamente igual ao do personagem secreto.</div>
+        <div class="color-block-title">Verde: correto</div>
+        <div class="color-block-desc">O atributo é exatamente igual ao do personagem secreto.</div>
       </div>
       <div class="color-block c-yellow">
-        <div class="color-block-title">Amarelo - Proximo</div>
-        <div class="color-block-desc">Perto do valor correto. Em campos numericos a diferenca e de ate 10 cm.</div>
+        <div class="color-block-title">Amarelo: próximo</div>
+        <div class="color-block-desc">Perto do valor correto: altura com diferença até 10 cm, ou arco imediatamente antes ou depois.</div>
       </div>
       <div class="color-block c-red">
-        <div class="color-block-title">Vermelho - Errado</div>
-        <div class="color-block-desc">O atributo e diferente do personagem secreto.</div>
+        <div class="color-block-title">Vermelho: errado</div>
+        <div class="color-block-desc">O atributo é diferente do personagem secreto.</div>
       </div>
     </div>
 
-    <div class="arrows-label">O que significam as setas</div>
+    <h3 class="arrows-label">O que significam as setas</h3>
     <div class="arrows-table-wrap">
       <table class="arrows-table">
         <thead>
-          <tr>
-            <th>Atributo</th>
-            <th>O que ves</th>
-            <th>O que significa</th>
-          </tr>
+          <tr><th scope="col">Atributo</th><th scope="col">O que vês</th><th scope="col">O que significa</th></tr>
         </thead>
         <tbody>
           <tr>
             <td>Altura</td>
-            <td><span class="chip yellow">180 cm <span class="arrow-up">&#9650;</span></span></td>
-            <td>O personagem secreto e <strong>mais alto</strong> - seta para cima = maior.</td>
+            <td><span class="chip yellow">180 cm <span class="arrow-up" aria-label="seta para cima">&#9650;</span></span></td>
+            <td>O personagem secreto é <strong>mais alto</strong>. Seta para cima = maior.</td>
           </tr>
           <tr>
             <td>Altura</td>
-            <td><span class="chip yellow">180 cm <span class="arrow-down">&#9660;</span></span></td>
-            <td>O personagem secreto e <strong>mais baixo</strong> - seta para baixo = menor.</td>
+            <td><span class="chip yellow">180 cm <span class="arrow-down" aria-label="seta para baixo">&#9660;</span></span></td>
+            <td>O personagem secreto é <strong>mais baixo</strong>. Seta para baixo = menor.</td>
           </tr>
           <tr>
-            <td>Primeiro Arco</td>
-            <td><span class="chip yellow">Arco da Liberdade <span class="arrow-down">&#9660;</span></span></td>
-            <td>O arco correto aparece <strong>antes</strong> na historia - mais cedo na linha temporal.</td>
+            <td>Primeiro arco</td>
+            <td><span class="chip yellow">Arco da Liberdade <span class="arrow-down" aria-label="seta para baixo">&#9660;</span></span></td>
+            <td>O arco correto aparece <strong>antes</strong> na história, mais cedo na linha temporal.</td>
           </tr>
           <tr>
-            <td>Primeiro Arco</td>
-            <td><span class="chip yellow">Arco da Liberdade <span class="arrow-up">&#9650;</span></span></td>
-            <td>O arco correto aparece <strong>depois</strong> na historia - mais tarde na linha temporal.</td>
+            <td>Primeiro arco</td>
+            <td><span class="chip yellow">Arco da Liberdade <span class="arrow-up" aria-label="seta para cima">&#9650;</span></span></td>
+            <td>O arco correto aparece <strong>depois</strong> na história, mais tarde na linha temporal.</td>
           </tr>
           <tr>
             <td>Qualquer campo</td>
             <td><span class="chip green">Konoha</span></td>
-            <td>Sem seta = <strong>completamente correto</strong>. A celula fica verde.</td>
+            <td>Sem seta = <strong>completamente correto</strong>. A célula fica verde.</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="ranking-note">
-      <div class="ranking-note-icon">&#127942;</div>
-      <div class="ranking-note-body">
-        <div class="ranking-note-title">O Ranking e exclusivo para utilizadores com conta</div>
-        <div class="ranking-note-text">
-          Podes jogar sem conta mas a tua pontuacao nao sera guardada nem aparecera na tabela de classificacao.
+    <div class="notes-grid">
+      <div class="ranking-note">
+        <div class="ranking-note-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div class="ranking-note-body">
+          <div class="ranking-note-title">O ranking é para quem tem conta</div>
+          <div class="ranking-note-text">Podes jogar sem conta, mas a pontuação não é guardada nem aparece na classificação.</div>
+          <a class="btn-login-inline" href="register.html">Criar conta ou entrar</a>
         </div>
-        <a class="btn-login-inline" href="register.html">Criar conta / Entrar</a>
+      </div>
+
+      <div class="pontos-note">
+        <div class="pontos-note-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+        <div class="ponto-note-body">
+          <div class="pontos-note-title">Pontos e ranking</div>
+          <div class="pontos-note-text">A pontuação de cada jogador depende do desempenho em cada ronda. O ranking é atualizado em tempo real.</div>
+          <a class="btn-Ranking" href="ranking/ranking.html">Ver ranking</a>
+        </div>
+      </div>
+
+      <div class="dinheiro-note">
+        <div class="dinheiro-note-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg></div>
+        <div class="dinheiro-note-body">
+          <div class="dinheiro-note-title">Diamantes e loja</div>
+          <div class="dinheiro-note-text">Ao completares cada Anigma ganhas diamantes, que podes gastar na loja em dicas extras, temas e itens de perfil.</div>
+          <a class="btn-Loja" href="loja/loja.html">Ir à loja</a>
+        </div>
       </div>
     </div>
-
-    <div class="pontos-note">
-      <div class="pontos-note-icon">&#127919;</div>
-      <div class="ponto-note-body">
-        <div class="pontos-note-title">Pontos e Ranking</div>
-        <div class="pontos-note-text">
-          A pontuacao de cada jogador e calculada com base na sua performance em cada ronda. O ranking e atualizado
-          diariamente. &#129351;
-        </div>
-        <a class="btn-Ranking" href="ranking/ranking.html">Ranking</a>
-      </div>
-    </div>
-
-    <div class="dinheiro-note">
-      <div class="dinheiro-note-icon">&#128142;</div>
-      <div class="dinheiro-note-body">
-        <div class="dinheiro-note-title">Dinheiro e Loja</div>
-        <div class="dinheiro-note-text">
-          A completar cada Anigma vai receber um dinheiro especial (&#128142;) que pode ser usado para comprar itens na
-          loja, como dicas extras ou personalizar o perfil. &#128176;
-        </div>
-        <a class="btn-Loja" href="loja/loja.html">Loja</a>
-      </div>
-    </div>
-
-    <div class="divider"></div>
 
     <div class="about-wrap">
       <div class="about-photo">
-        <img src="Imagens/LogoSite/Imagem Borges/Borges.jpg" alt="Borges">
+        <img src="Imagens/LogoSite/Imagem Borges/Borges.jpg" alt="Borges, criador do projeto" loading="lazy">
       </div>
       <div class="about-content">
         <div class="about-tag">Criador do projeto</div>
         <div class="about-name">Borges Dev</div>
-        <p class="about-text">
-          Olá! Sou o Borges, e sou um apaixonado por animes e jogos. O Anigma nasceu da minha vontade de criar e mostrar
-          o meu potencial para o mundo. Espero que se divirtam!
-        </p>
+        <p class="about-text">Olá! Sou o Borges, apaixonado por animes e jogos. O Anigma nasceu da minha vontade de criar e mostrar o meu potencial ao mundo. Espero que te divirtas!</p>
         <div class="about-links">
-          <a class="about-link" href="https://github.com/xlek16" target="_blank">GitHub</a>
-          <a class="about-link" href="#">Twitter / X</a>
-          <a class="about-link" href="#">Instagram</a>
+          <a class="about-link" href="https://github.com/xlek16" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </div>
     </div>
   </main>
 
-  <footer>
-    &copy; 2025 ANIGMA
-  </footer>
+  <footer>&copy; <span data-ano>2025</span> ANIGMA</footer>
 
   <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
   <script src="supabase.js"></script>
+  <script src="layout.js"></script>
   <script src="Db.js"></script>
   <script src="nameStyles.js"></script>
   <script src="Seasonpass.js"></script>
   <script src="auth.js"></script>
   <script src="Tema.js"></script>
   <script src="transicao.js"></script>
+  <script src="home.js"></script>
 
 </body>
 

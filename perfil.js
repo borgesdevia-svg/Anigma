@@ -45,14 +45,54 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ════════════════════════════════════════════════════════════
 // PERFIL PÚBLICO
 // ════════════════════════════════════════════════════════════
+
+// Preenche #pUsername sem innerHTML: coroa opcional + texto do username
+function preencherUsername(usernameEl, username, planoPago) {
+  if (!usernameEl) return;
+  usernameEl.textContent = '';
+  if (planoPago) {
+    const coroa = document.createElement('span');
+    coroa.className = 'premium-icon-name';
+    coroa.title = 'Anigma Premium';
+    coroa.textContent = '👑';
+    usernameEl.append(coroa, ' ');
+  }
+  usernameEl.append(document.createTextNode(username || 'Sem nome'));
+}
+
+function aplicarEstiloNome(usernameEl, styleId, username) {
+  if (!usernameEl || !styleId || typeof NAME_STYLES === 'undefined' || !NAME_STYLES[styleId]) return;
+  const s = NAME_STYLES[styleId];
+  if (s.style) usernameEl.style.cssText = s.style;
+  if (s.className) usernameEl.classList.add(...s.className.split(' ').filter(Boolean));
+  if (s.dataText) { usernameEl.setAttribute('data-text-effect', ''); usernameEl.setAttribute('data-text', username || usernameEl.textContent); }
+}
+
+function mostrarAvatarPrincipal(url, extraClass) {
+  const wrap = document.querySelector('.profile-avatar-wrap');
+  if (!wrap) return;
+  wrap.replaceChildren(window.anigmaCriarMedia(url, 'profile-avatar-img' + (extraClass ? ' ' + extraClass : ''), 'Avatar'));
+}
+
+function preencherNivel(totalPoints) {
+  const info = window.anigmaNivelInfo(totalPoints);
+  const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const fill = document.getElementById('pLevelFill');
+  if (fill) fill.style.width = `${info.pct}%`;
+  setEl('pCurrentXP', info.xpAtual.toLocaleString());
+  setEl('pNextXP', info.xpNecessario.toLocaleString());
+  setEl('pLevel', info.nivel);
+  setEl('pNextLevel', info.nivel + 1);
+}
+
 async function carregarPerfilPublico(username) {
   // Esconder tabs e controlos de edição
-  document.querySelector('.perfil-tabs-nav')?.style &&
-    (document.querySelector('.perfil-tabs-nav').style.display = 'none');
+  const tabsNav = document.querySelector('.perfil-tabs-nav');
+  if (tabsNav) tabsNav.style.display = 'none';
   document.querySelectorAll('.tab-panel').forEach(el => el.style.display = 'none');
   document.querySelectorAll('.perfil-edit-only').forEach(el => el.style.display = 'none');
-  document.querySelector('.stats-toggle-wrap')?.style &&
-    (document.querySelector('.stats-toggle-wrap').style.display = 'none');
+  const statsToggle = document.querySelector('.stats-toggle-wrap');
+  if (statsToggle) statsToggle.style.display = 'none';
 
   const main = document.querySelector('.perfil-main');
 
@@ -61,52 +101,31 @@ async function carregarPerfilPublico(username) {
       .from('profiles')
       .select('id, username, avatar_url, equipped_title, equipped_name_style')
       .eq('username', username)
-      .single();
+      .maybeSingle();
 
     if (error || !profileData) throw error || new Error('Perfil não encontrado');
 
     const uid = profileData.id;
 
-    const [cosmeticsRes, pStatsRes, statsRes, jogoDbRes, jogoJjkRes, spRes] = await Promise.all([
-      window.supabaseClient.from('profile_cosmetics').select('banner_url').eq('user_id', uid).single(),
-      window.supabaseClient.from('profile_stats').select('plano_pago').eq('user_id', uid).single(),
-      window.supabaseClient.from('profile_stats').select('pontos_totais, level, current_streak, diamantes').eq('user_id', uid).single(),
-      window.supabaseClient.from('game_state_db').select('pontos_db, tentativas_db').eq('user_id', uid).single(),
-      window.supabaseClient.from('game_state_jjk').select('pontos_jjk, tentativas_jjk').eq('user_id', uid).single(),
-      window.supabaseClient.from('season_pass').select('season_pass_premium, season_pass_level').eq('user_id', uid).single(),
+    const [cosmeticsRes, statsRes, jogoDbRes, jogoJjkRes, spRes] = await Promise.all([
+      window.supabaseClient.from('profile_cosmetics').select('banner_url').eq('user_id', uid).maybeSingle(),
+      window.supabaseClient.from('profile_stats').select('pontos_totais, current_streak, plano_pago').eq('user_id', uid).maybeSingle(),
+      window.supabaseClient.from('game_state_db').select('pontos_db, tentativas_db').eq('user_id', uid).maybeSingle(),
+      window.supabaseClient.from('game_state_jjk').select('pontos_jjk, tentativas_jjk').eq('user_id', uid).maybeSingle(),
+      window.supabaseClient.from('season_pass').select('season_pass_premium, season_pass_level').eq('user_id', uid).maybeSingle(),
     ]);
 
     const bannerUrl = cosmeticsRes?.data?.banner_url || null;
     const isPrem = spRes.data?.season_pass_premium || false;
     const spLv = spRes.data?.season_pass_level || 1;
     const stats = statsRes.data || {};
-    profileData.plano_pago = pStatsRes?.data?.plano_pago ?? false;
-
     const totalPoints = stats.pontos_totais || 0;
-    const calcLevel = pts => Math.max(1, Math.floor((1 + Math.sqrt(1 + (4 * pts) / 250)) / 2));
-    const currentLevel = calcLevel(totalPoints);
-    const baseLv = 250 * currentLevel * (currentLevel - 1);
-    const nextLv = 250 * (currentLevel + 1) * currentLevel;
-    const currentXP = Math.max(0, totalPoints - baseLv);
-    const xpNeeded = Math.max(1, nextLv - baseLv);
-    const pct = Math.min(100, (currentXP / xpNeeded) * 100);
 
-    const avatarUrl = profileData.avatar_url || 'https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/bulma.webp';
-    const avatarHtml = avatarUrl.endsWith('.webm') || avatarUrl.endsWith('.mp4')
-      ? `<video src="${avatarUrl}" autoplay loop muted class="profile-avatar-img pub-avatar"></video>`
-      : `<img src="${avatarUrl}" alt="Avatar" class="profile-avatar-img pub-avatar">`;
-
-    const premIcon = profileData.plano_pago ? '<span class="premium-icon-name">👑</span> ' : '';
-
-    // FIX #5: renderizarBanner ANTES de modificar o DOM, e usar os elementos existentes
-    // em vez de recriar tudo com innerHTML
     renderizarBanner(bannerUrl, isPrem);
-
-    // Preencher elementos existentes no HTML
-    document.querySelector('.profile-avatar-wrap').innerHTML = avatarHtml;
+    mostrarAvatarPrincipal(profileData.avatar_url, 'pub-avatar');
 
     const usernameEl = document.getElementById('pUsername');
-    if (usernameEl) usernameEl.innerHTML = `${premIcon}${profileData.username}`;
+    preencherUsername(usernameEl, profileData.username, stats.plano_pago);
 
     const titleEl = document.getElementById('pTitle');
     if (titleEl) {
@@ -118,23 +137,13 @@ async function carregarPerfilPublico(username) {
       }
     }
 
-    const levelFill = document.getElementById('pLevelFill');
-    if (levelFill) levelFill.style.width = `${pct}%`;
-
-    const curXPEl = document.getElementById('pCurrentXP');
-    const nxtXPEl = document.getElementById('pNextXP');
-    const lvEl = document.getElementById('pLevel');
-    const nxtLvEl = document.getElementById('pNextLevel');
-    if (curXPEl) curXPEl.textContent = currentXP.toLocaleString();
-    if (nxtXPEl) nxtXPEl.textContent = xpNeeded.toLocaleString();
-    if (lvEl) lvEl.textContent = currentLevel;
-    if (nxtLvEl) nxtLvEl.textContent = currentLevel + 1;
+    preencherNivel(totalPoints);
 
     // Stats container público (abrir automaticamente no modo público)
     const statsContainer = document.getElementById('statsContainer');
     if (statsContainer) statsContainer.classList.add('open');
 
-    // Helper — preenche stats de forma segura
+    // Os dados de jogo (game_state_*) são privados com o SQL de segurança: mostram "—"
     const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     setEl('pPoints', totalPoints.toLocaleString());
     setEl('pStreak', stats.current_streak || 0);
@@ -144,13 +153,7 @@ async function carregarPerfilPublico(username) {
     setEl('pJjkAttempts', jogoJjkRes.data?.tentativas_jjk ?? '—');
     setEl('pSpLevel', spLv);
 
-    // Estilo de nome
-    if (usernameEl && profileData.equipped_name_style && typeof NAME_STYLES !== 'undefined' && NAME_STYLES[profileData.equipped_name_style]) {
-      const s = NAME_STYLES[profileData.equipped_name_style];
-      if (s.style) usernameEl.style.cssText = s.style;
-      if (s.className) usernameEl.classList.add(s.className);
-      if (s.dataText) { usernameEl.setAttribute('data-text-effect', ''); usernameEl.setAttribute('data-text', usernameEl.textContent); }
-    }
+    aplicarEstiloNome(usernameEl, profileData.equipped_name_style, profileData.username);
 
     // Botão voltar
     const backRow = document.createElement('div');
@@ -159,14 +162,15 @@ async function carregarPerfilPublico(username) {
     main.appendChild(backRow);
 
   } catch (e) {
-    console.error('Erro ao carregar perfil público:', e);
-    document.querySelector('.perfil-main').innerHTML = `
+    if (e && e.message !== 'Perfil não encontrado') console.error('Erro ao carregar perfil público:', e);
+    main.innerHTML = `
       <div style="color:white;text-align:center;padding:80px 20px;">
         <div style="font-size:3rem;margin-bottom:16px;">🔍</div>
         <h3>Utilizador não encontrado</h3>
-        <p style="opacity:.6;">O utilizador "${username}" não existe.</p>
+        <p style="opacity:.6;" id="pNaoEncontrado"></p>
         <a href="index.html" style="color:#a78bfa;text-decoration:none;margin-top:16px;display:inline-block;">← Voltar ao início</a>
       </div>`;
+    document.getElementById('pNaoEncontrado').textContent = `O utilizador "${username}" não existe.`;
   }
 }
 
@@ -174,13 +178,14 @@ async function carregarPerfilPublico(username) {
 // PERFIL PRÓPRIO
 // ════════════════════════════════════════════════════════════
 async function carregarPerfilProprio(session) {
+  const uid = session.user.id;
   const [profileRes, statsRes, cosmeticsRes, jogoDbRes, jogoJjkRes, spRes] = await Promise.all([
-    window.supabaseClient.from('profiles').select('*').eq('id', session.user.id).single(),
-    window.supabaseClient.from('profile_stats').select('*').eq('user_id', session.user.id).single(),
-    window.supabaseClient.from('profile_cosmetics').select('*').eq('user_id', session.user.id).single(),
-    window.supabaseClient.from('game_state_db').select('pontos_db,tentativas_db').eq('user_id', session.user.id).single(),
-    window.supabaseClient.from('game_state_jjk').select('pontos_jjk,tentativas_jjk').eq('user_id', session.user.id).single(),
-    window.supabaseClient.from('season_pass').select('season_pass_premium, season_pass_level').eq('user_id', session.user.id).single(),
+    window.supabaseClient.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style,isAdmin,created_at,bio').eq('id', uid).maybeSingle(),
+    window.supabaseClient.from('profile_stats').select('*').eq('user_id', uid).maybeSingle(),
+    window.supabaseClient.from('profile_cosmetics').select('*').eq('user_id', uid).maybeSingle(),
+    window.supabaseClient.from('game_state_db').select('pontos_db,tentativas_db').eq('user_id', uid).maybeSingle(),
+    window.supabaseClient.from('game_state_jjk').select('pontos_jjk,tentativas_jjk').eq('user_id', uid).maybeSingle(),
+    window.supabaseClient.from('season_pass').select('season_pass_premium, season_pass_level').eq('user_id', uid).maybeSingle(),
   ]);
 
   if (!profileRes.data) {
@@ -201,16 +206,12 @@ async function carregarPerfilProprio(session) {
     plano_pago: statsRes.data?.plano_pago ?? false,
   };
 
-  console.log('[Perfil] Dados carregados:', profile);
-  console.log('[Perfil] URL do Banner persistida:', profile.banner_url);
-
   // Mostrar controlos de edição (usar classe em vez de inline style)
   document.querySelectorAll('.perfil-edit-only').forEach(el => {
     el.classList.add('edit-visible');
     el.style.removeProperty('display');
   });
 
-  // FIX #5: renderizar banner AGORA (elementos já existem no HTML)
   renderizarBanner(profile.banner_url, profile.season_pass_premium);
   renderBannersGrid(profile);
 
@@ -221,24 +222,16 @@ async function carregarPerfilProprio(session) {
   // Listener link externo
   const btnExternal = document.getElementById('btnExternalBanner');
   if (btnExternal) {
-    btnExternal.onclick = () => {
-      const url = prompt('Cole aqui o LINK DIRETO da imagem ou GIF.\nExemplo: https://site.com/imagem.png ou .gif');
+    btnExternal.onclick = async () => {
+      const url = await window.anigmaPrompt('Cola aqui o LINK DIRETO da imagem ou GIF (tem de começar por https://).\nExemplo: https://site.com/imagem.png ou .gif', '', 'https://');
       if (url && url.trim()) equiparBannerPorURL(url.trim(), profile.plano_pago);
     };
   }
 
   // Username + estilo
   const usernameEl = document.getElementById('pUsername');
-  const premiumTag = profile.plano_pago ? '<span class="premium-icon-name" title="Anigma Premium">👑</span> ' : '';
-  usernameEl.innerHTML = `${premiumTag}${profile.username || 'Sem nome'}`;
-
-  const equippedStyle = profile.equipped_name_style || null;
-  if (equippedStyle && typeof NAME_STYLES !== 'undefined' && NAME_STYLES[equippedStyle]) {
-    const s = NAME_STYLES[equippedStyle];
-    if (s.style) usernameEl.style.cssText = s.style;
-    if (s.className) usernameEl.classList.add(s.className);
-    if (s.dataText) { usernameEl.setAttribute('data-text-effect', ''); usernameEl.setAttribute('data-text', usernameEl.textContent); }
-  }
+  preencherUsername(usernameEl, profile.username, profile.plano_pago);
+  aplicarEstiloNome(usernameEl, profile.equipped_name_style, profile.username);
 
   // Título
   if (profile.equipped_title) {
@@ -248,42 +241,35 @@ async function carregarPerfilProprio(session) {
 
   // Level / XP
   const totalPoints = profile.pontos_totais || 0;
-  const calcLevel = pts => Math.max(1, Math.floor((1 + Math.sqrt(1 + (4 * pts) / 250)) / 2));
-  const currentLevel = calcLevel(totalPoints);
-  const currentLevelBaseXP = 250 * currentLevel * (currentLevel - 1);
-  const nextLevelXP = 250 * (currentLevel + 1) * currentLevel;
-  const xpNeeded = Math.max(1, nextLevelXP - currentLevelBaseXP);
-  const currentXP = Math.max(0, totalPoints - currentLevelBaseXP);
-  const progressPct = Math.min(100, (currentXP / xpNeeded) * 100);
-
-  document.getElementById('pLevelFill').style.width = `${progressPct}%`;
-  document.getElementById('pCurrentXP').textContent = currentXP.toLocaleString();
-  document.getElementById('pNextXP').textContent = xpNeeded.toLocaleString();
-  document.getElementById('pNextLevel').textContent = currentLevel + 1;
-  document.getElementById('pLevel').textContent = currentLevel;
-  document.getElementById('pPoints').textContent = totalPoints.toLocaleString();
-  document.getElementById('pDiamonds').textContent = (profile.diamantes || 0).toLocaleString();
-  document.getElementById('pStreak').textContent = profile.current_streak || 0;
-  document.getElementById('pDbPoints').textContent = profile.pontos_db;
-  document.getElementById('pDbAttempts').textContent = profile.tentativas_db;
-  document.getElementById('pJjkPoints').textContent = profile.pontos_jjk;
-  document.getElementById('pJjkAttempts').textContent = profile.tentativas_jjk;
-
-  const spLevelEl = document.getElementById('pSpLevel');
-  if (spLevelEl) spLevelEl.textContent = profile.season_pass_level;
+  preencherNivel(totalPoints);
+  const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setEl('pPoints', totalPoints.toLocaleString());
+  setEl('pDiamonds', (profile.diamantes || 0).toLocaleString());
+  setEl('pStreak', profile.current_streak || 0);
+  setEl('pDbPoints', profile.pontos_db);
+  setEl('pDbAttempts', profile.tentativas_db);
+  setEl('pJjkPoints', profile.pontos_jjk);
+  setEl('pJjkAttempts', profile.tentativas_jjk);
+  setEl('pSpLevel', profile.season_pass_level);
+  // Barra de progresso do passe (só apresentação; 75 níveis por época)
+  {
+    const nivelSp = Math.max(1, Math.min(75, Number(profile.season_pass_level) || 1));
+    const barSp = document.getElementById('pSpBar');
+    if (barSp) barSp.style.width = Math.round((nivelSp / 75) * 100) + '%';
+    const wrapSp = document.getElementById('pSpBarWrap');
+    if (wrapSp) wrapSp.setAttribute('aria-valuenow', String(nivelSp));
+    setEl('pSpBarTxt', nivelSp + ' / 75 níveis');
+  }
 
   // Avatar atual
-  const currentAvatar = profile.avatar_url || 'https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/bulma.webp';
-  const avatarWrap = document.querySelector('.profile-avatar-wrap');
-  avatarWrap.innerHTML = currentAvatar.endsWith('.webm') || currentAvatar.endsWith('.mp4')
-    ? `<video src="${currentAvatar}" autoplay loop muted class="profile-avatar-img"></video>`
-    : `<img src="${currentAvatar}" alt="Avatar" class="profile-avatar-img">`;
+  const currentAvatar = window.anigmaAvatarUrl(profile.avatar_url);
+  mostrarAvatarPrincipal(currentAvatar);
 
   // Grid de avatares
   const avatarContainer = document.getElementById('avatarGrid');
   avatarContainer.innerHTML = '';
   let unlocked = Array.isArray(profile.unlocked_avatars) ? profile.unlocked_avatars : [];
-  const defaultAvatar = 'https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/bulma.webp';
+  const defaultAvatar = window.ANIGMA_AVATAR_PADRAO;
   if (!unlocked.includes(defaultAvatar)) unlocked = [defaultAvatar, ...unlocked];
 
   if (typeof AVATARES !== 'undefined') {
@@ -291,7 +277,11 @@ async function carregarPerfilProprio(session) {
       const section = document.createElement('div');
       section.className = 'rarity-section';
       const config = RARITY_CONFIG[rarity];
-      section.innerHTML = `<h3 class="rarity-title" style="color:${config.color}">${config.label}</h3>`;
+      const h3 = document.createElement('h3');
+      h3.className = 'rarity-title';
+      h3.style.color = config.color;
+      h3.textContent = config.label;
+      section.appendChild(h3);
       const grid = document.createElement('div');
       grid.className = 'avatars-grid';
       AVATARES[rarity].forEach(url => {
@@ -299,11 +289,20 @@ async function carregarPerfilProprio(session) {
         const div = document.createElement('div');
         div.className = `avatar-item ${isUnlocked ? 'unlocked' : 'locked'}`;
         if (url === currentAvatar) div.classList.add('equipped');
-        const mediaHtml = url.endsWith('.webm') || url.endsWith('.mp4')
-          ? `<video src="${url}" autoplay loop muted style="width:100%;height:100%;object-fit:cover;"></video>`
-          : `<img src="${url}" alt="Avatar">`;
-        div.innerHTML = mediaHtml + (isUnlocked ? '' : '<div class="lock-icon">&#128274;</div>');
-        if (isUnlocked) div.onclick = e => equiparAvatar(url, e.currentTarget);
+        const media = window.anigmaCriarMedia(url, '', 'Avatar');
+        if (media.tagName === 'VIDEO') media.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        div.appendChild(media);
+        if (!isUnlocked) {
+          const lock = document.createElement('div');
+          lock.className = 'lock-icon';
+          lock.textContent = '🔒';
+          div.appendChild(lock);
+        }
+        if (isUnlocked) {
+          div.onclick = e => equiparAvatar(url, e.currentTarget);
+          div.tabIndex = 0; div.setAttribute('role', 'button');
+          div.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); equiparAvatar(url, div); } });
+        }
         grid.appendChild(div);
       });
       section.appendChild(grid);
@@ -322,7 +321,7 @@ async function carregarPerfilProprio(session) {
     toggleBtn.addEventListener('click', () => {
       const isOpen = statsContainer.classList.contains('open');
       statsContainer.classList.toggle('open');
-      toggleBtn.innerHTML = isOpen ? '📊 Ver Estatísticas' : '🔼 Ocultar Estatísticas';
+      toggleBtn.textContent = isOpen ? '📊 Ver Estatísticas' : '🔼 Ocultar Estatísticas';
     });
   }
 }
@@ -330,66 +329,64 @@ async function carregarPerfilProprio(session) {
 // ════════════════════════════════════════════════════════════
 // BANNER
 // ════════════════════════════════════════════════════════════
+const BANNER_SP_ID = 'sp_frieren_banner';
+const BANNER_MIME_OK = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 
-// FIX #5: renderizarBanner usa apenas elementos já existentes no HTML
-// Nunca recria o DOM — só preenche o #bannerContent
+// renderizarBanner usa apenas elementos já existentes no HTML; o URL vai como atributo, nunca por innerHTML
 function renderizarBanner(url, isPremium) {
   const container = document.getElementById('bannerContent');
   if (!container) return;
-  console.log('[Banner] Renderizar URL:', url);
 
-  if (url && url.trim()) {
-    const trimmedUrl = url.trim();
+  const valor = typeof url === 'string' ? url.trim() : '';
 
-    // Banner animado do Season Pass
-    if (trimmedUrl === 'sp_frieren_banner') {
-      if (typeof injetarBannerPerfil === 'function') {
-        injetarBannerPerfil(isPremium);
-        const spBanner = document.getElementById('spPremiumBanner');
-        if (spBanner) {
-          container.innerHTML = '';
-          container.appendChild(spBanner);
-          spBanner.style.cssText = 'display:block;margin:0;border:none;border-radius:0;width:100%;height:100%;';
-        }
+  // Banner animado do Season Pass
+  if (valor === BANNER_SP_ID) {
+    if (typeof injetarBannerPerfil === 'function') {
+      injetarBannerPerfil(isPremium);
+      const spBanner = document.getElementById('spPremiumBanner');
+      if (spBanner) {
+        container.replaceChildren(spBanner);
+        spBanner.style.cssText = 'display:block;margin:0;border:none;border-radius:0;width:100%;height:100%;';
       }
-      return;
     }
-
-    // Imagem ou GIF
-    container.innerHTML = ''; // Limpar antes de adicionar
-    const img = document.createElement('img');
-    img.src = trimmedUrl;
-    img.alt = "Banner";
-    img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
-    img.onerror = () => {
-      console.error('[Banner] Falha ao carregar imagem:', trimmedUrl);
-      container.innerHTML = '<div class="banner-placeholder">ERRO AO CARREGAR</div>';
-    };
-    container.appendChild(img);
-
-    // Ocultar banner do season pass se existir no DOM (fora do content)
-    const spBanner = document.getElementById('spPremiumBanner');
-    if (spBanner && spBanner.parentElement !== container) spBanner.style.display = 'none';
-
-  } else {
-    // Sem banner → placeholder
-    container.innerHTML = '<div class="banner-placeholder">ANIGMA</div>';
+    return;
   }
+
+  const seguro = window.anigmaUrlSegura(valor);
+  if (!seguro) {
+    container.innerHTML = '<div class="banner-placeholder">ANIGMA</div>';
+    return;
+  }
+
+  const img = document.createElement('img');
+  img.src = seguro;
+  img.alt = 'Banner';
+  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+  img.onerror = () => { container.innerHTML = '<div class="banner-placeholder">ERRO AO CARREGAR</div>'; };
+  container.replaceChildren(img);
+
+  // Ocultar banner do season pass se existir no DOM (fora do content)
+  const spBanner = document.getElementById('spPremiumBanner');
+  if (spBanner && spBanner.parentElement !== container) spBanner.style.display = 'none';
 }
 
 async function uploadBanner(file, isPlanoPago) {
   if (!file) return;
 
-  const isGif = file.name.toLowerCase().endsWith('.gif');
-  if (isGif && !isPlanoPago) {
-    alert('⚠️ Apenas utilizadores com Plano Pago podem usar GIFs no banner!');
-    window.location.href = 'loja/loja.html';
+  const ext = BANNER_MIME_OK[file.type];
+  if (!ext) {
+    await window.anigmaAlert('❌ Formato não suportado. Usa PNG, JPEG, WEBP ou GIF.');
+    return;
+  }
+
+  if (ext === 'gif' && !isPlanoPago) {
+    await window.anigmaAlert('⚠️ Apenas utilizadores com Plano Pago podem usar GIFs no banner!');
     return;
   }
 
   const maxSizeBytes = 2 * 1024 * 1024;
   if (file.size > maxSizeBytes) {
-    alert('❌ O ficheiro é demasiado grande! O limite é de 2MB. Tenta usar um link externo se for maior.');
+    await window.anigmaAlert('❌ O ficheiro é demasiado grande! O limite é de 2MB. Tenta usar um link externo se for maior.');
     return;
   }
 
@@ -398,15 +395,13 @@ async function uploadBanner(file, isPlanoPago) {
 
   const btn = document.querySelector('.btn-edit-banner');
   const originalHtml = btn?.innerHTML;
-  if (btn) { btn.innerHTML = '<span>⏳ A carregar...</span>'; btn.style.pointerEvents = 'none'; }
+  if (btn) { btn.textContent = '⏳ A carregar...'; btn.style.pointerEvents = 'none'; }
 
   try {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${session.user.id}_banner_${Date.now()}.${fileExt}`;
-    const filePath = `banners/${fileName}`;
+    const filePath = `banners/${session.user.id}_banner_${Date.now()}.${ext}`;
 
     const { error: uploadError } = await window.supabaseClient.storage
-      .from('profiles_assets').upload(filePath, file);
+      .from('profiles_assets').upload(filePath, file, { contentType: file.type });
     if (uploadError) throw uploadError;
 
     const { data: { publicUrl } } = window.supabaseClient.storage
@@ -417,11 +412,11 @@ async function uploadBanner(file, isPlanoPago) {
     if (dbError) throw dbError;
 
     renderizarBanner(publicUrl, isPlanoPago);
-    alert('✅ Banner atualizado com sucesso!');
+    await window.anigmaAlert('✅ Banner atualizado com sucesso!');
 
   } catch (e) {
     console.error('Erro no upload do banner:', e);
-    alert('❌ Erro ao atualizar o banner. Verifica se o bucket "profiles_assets" existe no Supabase.');
+    await window.anigmaAlert('❌ Erro ao atualizar o banner. Verifica se o bucket "profiles_assets" existe no Supabase.');
   } finally {
     if (btn) { btn.innerHTML = originalHtml; btn.style.pointerEvents = 'auto'; }
   }
@@ -431,65 +426,53 @@ async function equiparBannerPorURL(url, isPlanoPago) {
   if (!url || !url.trim()) return;
 
   const trimmedUrl = url.trim();
-  const cleanUrl = trimmedUrl.split('?')[0].toLowerCase();
-  const isGif = cleanUrl.endsWith('.gif');
-
-  console.log('[Banner] Equipar link externo:', { original: url, clean: cleanUrl, isGif, premium: isPlanoPago });
-
-  if (isGif && !isPlanoPago) {
-    alert('⚠️ Apenas utilizadores com Plano Pago podem usar GIFs no banner!');
-    window.location.href = 'loja/loja.html';
+  let parsed;
+  try { parsed = new URL(trimmedUrl); } catch {
+    await window.anigmaAlert('❌ O link que introduziste não é válido. Certifica-te que começa por https://');
+    return;
+  }
+  if (parsed.protocol !== 'https:') {
+    await window.anigmaAlert('❌ Só são aceites links https://');
     return;
   }
 
-  // Validação básica de URL
-  try { new URL(trimmedUrl); } catch {
-    alert('❌ O link que introduziste não é válido. Certifica-te que começa por https://');
+  const cleanUrl = (parsed.origin + parsed.pathname).toLowerCase();
+  const isGif = cleanUrl.endsWith('.gif');
+
+  if (isGif && !isPlanoPago) {
+    await window.anigmaAlert('⚠️ Apenas utilizadores com Plano Pago podem usar GIFs no banner!');
     return;
   }
 
   // Se não termina em extensão comum, avisar mas deixar tentar
   const commonExts = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
-  const hasExt = commonExts.some(ext => cleanUrl.endsWith(ext));
+  const hasExt = commonExts.some(e => cleanUrl.endsWith(e));
 
-  // Deteção de links de visualização comuns (não diretos)
-  let hint = "";
+  let hint = '';
   if (cleanUrl.includes('tenor.com/view') || cleanUrl.includes('giphy.com/gifs')) {
     hint = "\n\n💡 Parece que estás a usar um link de página. Tenta clicar com o botão direito no GIF e escolher 'Copiar endereço da imagem'.";
   }
 
   if (!hasExt) {
-    const prosseguir = confirm('⚠️ O link não parece terminar numa imagem direta (ex: .png ou .gif).' + hint + '\n\nQueres tentar aplicar mesmo assim?');
+    const prosseguir = await window.anigmaConfirm('⚠️ O link não parece terminar numa imagem direta (ex: .png ou .gif).' + hint + '\n\nQueres tentar aplicar mesmo assim?');
     if (!prosseguir) return;
   }
 
   try {
     const { data: { session } } = await window.supabaseClient.auth.getSession();
-    if (!session) { alert('❌ Não estás autenticado!'); return; }
+    if (!session) { await window.anigmaAlert('❌ Não estás autenticado!'); return; }
 
-    console.log('[Banner] Guardando no Supabase...', trimmedUrl);
-
-    // upsert garante que cria a linha se não existir
     const { error } = await window.supabaseClient
       .from('profile_cosmetics')
-      .upsert({ user_id: session.user.id, banner_url: trimmedUrl }, { onConflict: 'user_id' });
+      .upsert({ user_id: session.user.id, banner_url: parsed.href }, { onConflict: 'user_id' });
+    if (error) throw error;
 
-    if (error) {
-      console.error('[Banner] Erro Supabase:', error);
-      throw error;
-    }
-
-    console.log('[Banner] Guardado com sucesso. Atualizando UI e recarregando...');
-
-    // Atualizar UI antes do reload para feedback visual imediato
-    renderizarBanner(trimmedUrl, isPlanoPago);
-
-    alert('✅ Banner aplicado com sucesso!\nO teu perfil vai recarregar para salvar permanentemente.');
-    window.location.reload();
+    renderizarBanner(parsed.href, isPlanoPago);
+    await window.anigmaAlert('✅ Banner aplicado com sucesso!');
 
   } catch (e) {
     console.error('[Banner] Erro geral:', e);
-    alert('❌ Erro ao atualizar o banner: ' + e.message);
+    await window.anigmaAlert('❌ Erro ao atualizar o banner: ' + (e.message || e));
   }
 }
 
@@ -504,24 +487,39 @@ function renderBannersGrid(profile) {
   const unlocked = Array.isArray(profile.unlocked_banners) ? profile.unlocked_banners : [];
   const current = profile.banner_url;
 
+  const criarInfo = texto => {
+    const d = document.createElement('div');
+    d.className = 'banner-item-info';
+    d.textContent = texto;
+    return d;
+  };
+
   // Opção padrão
   const defaultItem = document.createElement('div');
   defaultItem.className = `banner-item ${!current ? 'equipped' : ''}`;
-  defaultItem.innerHTML = `<div class="banner-item-info">Padrão / Season Pass</div>`;
+  defaultItem.appendChild(criarInfo('Padrão / Season Pass'));
   defaultItem.onclick = () => equiparBanner(null, defaultItem, profile.season_pass_premium);
   container.appendChild(defaultItem);
 
   unlocked.forEach(banner => {
     const bannerUrl = (typeof banner === 'object' && banner !== null) ? banner.url : banner;
     const bannerName = (typeof banner === 'object' && banner !== null) ? (banner.name || 'Banner') : 'Banner';
-    if (!bannerUrl) return;
+    if (!bannerUrl || typeof bannerUrl !== 'string') return;
+
+    const isSp = bannerUrl === BANNER_SP_ID;
+    const seguro = isSp ? null : window.anigmaUrlSegura(bannerUrl);
+    if (!isSp && !seguro) return;
 
     const item = document.createElement('div');
     item.className = `banner-item ${current === bannerUrl ? 'equipped' : ''}`;
-
-    const media = `<img src="${bannerUrl}" class="banner-item-media">`;
-
-    item.innerHTML = `${media}<div class="banner-item-info">${bannerName}</div>`;
+    if (seguro) {
+      const img = document.createElement('img');
+      img.className = 'banner-item-media';
+      img.src = seguro;
+      img.alt = '';
+      item.appendChild(img);
+    }
+    item.appendChild(criarInfo(String(bannerName)));
     item.onclick = () => equiparBanner(bannerUrl, item, profile.season_pass_premium);
     container.appendChild(item);
   });
@@ -543,13 +541,10 @@ async function equiparBanner(url, element, isPremium) {
     const { error } = await window.supabaseClient
       .from('profile_cosmetics').update({ banner_url: url }).eq('user_id', session.user.id);
     if (error) throw error;
-
-    // FIX: atualizar o banner em tempo real sem reload
     renderizarBanner(url, isPremium);
-
   } catch (e) {
     console.error('Erro ao equipar banner:', e);
-    alert('Erro ao equipar banner.');
+    await window.anigmaAlert('Erro ao equipar banner.');
   }
 }
 
@@ -568,23 +563,18 @@ async function equiparAvatar(url, clickedElement) {
     const { error } = await window.supabaseClient.from('profiles').update({ avatar_url: url }).eq('id', session.user.id);
     if (error) throw error;
 
-    document.querySelector('.profile-avatar-wrap').innerHTML = url.endsWith('.webm') || url.endsWith('.mp4')
-      ? `<video src="${url}" autoplay loop muted class="profile-avatar-img"></video>`
-      : `<img src="${url}" alt="Avatar" class="profile-avatar-img">`;
+    mostrarAvatarPrincipal(url);
 
     const oldHeaderAvatar = document.getElementById('headerUserAvatar');
     if (oldHeaderAvatar) {
-      const el = url.endsWith('.webm') || url.endsWith('.mp4')
-        ? Object.assign(document.createElement('video'), { autoplay: true, loop: true, muted: true })
-        : document.createElement('img');
-      el.id = 'headerUserAvatar'; el.src = url;
-      if (el.tagName === 'IMG') el.alt = 'avatar';
+      const el = window.anigmaCriarMedia(url, '', 'avatar');
+      el.id = 'headerUserAvatar';
       el.style.cssText = 'width:28px;height:28px;border-radius:50%;object-fit:cover;';
       oldHeaderAvatar.replaceWith(el);
     }
   } catch (e) {
     console.error('Erro ao equipar avatar:', e);
-    alert('Não foi possível equipar o avatar.');
+    await window.anigmaAlert('Não foi possível equipar o avatar.');
   }
 }
 
@@ -639,8 +629,8 @@ function renderNameStyles(profile) {
     const card = document.createElement('div');
     card.className = `name-style-item ${isUnlocked ? 'unlocked' : 'locked'}${isUnlocked && isEquipped ? ' equipped' : ''}`;
     card.innerHTML = `
-      <div class="name-style-preview ${style.className || ''}" style="${style.style || ''}" ${style.dataText ? 'data-text-effect' : ''}>Username</div>
-      <div class="name-style-info"><h4>${style.name}</h4><p>${style.rarity}</p></div>
+      <div class="name-style-preview ${window.anigmaEscape(style.className || '')}" style="${window.anigmaEscape(style.style || '')}" ${style.dataText ? 'data-text-effect' : ''}>Username</div>
+      <div class="name-style-info"><h4>${window.anigmaEscape(style.name)}</h4><p>${window.anigmaEscape(style.rarity)}</p></div>
       ${isUnlocked ? '' : '<div class="lock-icon">&#128274;</div>'}`;
     if (isUnlocked) card.onclick = e => equiparNameStyle(style.id, e.currentTarget);
     container.appendChild(card);

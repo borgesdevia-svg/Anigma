@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ANIGMA — Login</title>
+  <title>ANIGMA — Entrar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
@@ -19,78 +19,34 @@
   <div class="bg-photo"></div>
   <div class="bg-overlay"></div>
 
-  <!-- HEADER -->
-  <header>
-    <div class="logo-wrap">
-      <img src="Imagens/LogoSite/LogoSite.png" alt="Anigma" id="logoImg">
-    </div>
-    <div class="header-right">
-      <a class="btn-nav" href="index.html">Jogar</a>
-      <a class="btn-nav" href="ranking/ranking.html">Ranking</a>
-
-      <div class="theme-wrap" id="themeWrap">
-        <button class="btn-theme" onclick="toggleThemeMenu()">
-          <span class="theme-indicator"></span>
-          <span id="themeLabel">Dark</span>
-          &#9662;
-        </button>
-        <div class="theme-menu" id="themeMenu">
-          <div class="theme-option" data-theme="escuro" onclick="setTheme('escuro')">
-            <span class="theme-dot"></span> Dark
-          </div>
-          <div class="theme-option" data-theme="claro" onclick="setTheme('claro')">
-            <span class="theme-dot"></span> Light
-          </div>
-          <div class="theme-option" data-theme="sakura" onclick="setTheme('sakura')">
-            <span class="theme-dot"></span> Sakura
-          </div>
-          <div class="theme-option" data-theme="oceano" onclick="setTheme('oceano')">
-            <span class="theme-dot"></span> Ocean
-          </div>
-        </div>
-      </div>
-
-      <div class="header-sep"></div>
-
-      <a class="btn-login-nav" href="login.html">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-          <circle cx="12" cy="7" r="4"/>
-        </svg>
-        Login
-      </a>
-    </div>
-  </header>
-
-  <!-- MAIN -->
+<!-- MAIN -->
   <main class="login-page">
     <div class="login-card">
 
-      <h1>Login</h1>
+      <h1>Entrar</h1>
 
       <form id="loginForm">
 
         <label class="input-box">
-          <input type="email" id="loginEmail" placeholder="Email" required>
+          <input type="email" id="loginEmail" placeholder="Email" aria-label="Email" autocomplete="email" required>
           <i class="bx bx-envelope"></i>
         </label>
 
         <label class="input-box">
-          <input type="password" id="loginPassword" placeholder="Password" required>
+          <input type="password" id="loginPassword" placeholder="Palavra-passe" aria-label="Palavra-passe" autocomplete="current-password" required>
           <i class="bx bx-lock"></i>
         </label>
 
         <div class="remember-forgot">
           <label class="remember">
-            <input type="checkbox"> Remember me
+            <input type="checkbox"> Lembrar-me
           </label>
-          <a class="forgot" href="#">Forgot password?</a>
+          <a class="forgot" href="#">Esqueci-me da palavra-passe</a>
         </div>
 
         <div id="loginMsg" class="form-msg"></div>
 
-        <button type="submit" class="btn-submit" style="margin-top: 10px;">Login</button>
+        <button type="submit" class="btn-submit" style="margin-top: 10px;">Entrar</button>
 
         <div class="form-divider">
           <div class="form-divider-line"></div>
@@ -104,7 +60,7 @@
         </button>
 
         <div class="register-link">
-          Don't have an account? <a href="register.html">Register</a>
+          Ainda não tens conta? <a href="register.html">Criar conta</a>
         </div>
 
       </form>
@@ -117,6 +73,7 @@
 
  <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
 <script src="supabase.js"></script>
+  <script src="layout.js"></script>
 <script src="auth.js"></script>
 <script src="login.js"></script>
 <script src="Tema.js"></script>

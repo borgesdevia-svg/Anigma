@@ -1,15 +1,20 @@
-// Seasonpass.js — ANIGMA Season Pass · Época 1: Frieren (atualizado para novas tabelas)
+// Seasonpass.js — ANIGMA Season Pass (época configurada em window.ANIGMA_EPOCA, supabase.js)
 
 // ── Config ────────────────────────────────────────────
+const _EPOCA = window.ANIGMA_EPOCA || { id: 'S2_frieren', numero: 2, nome: 'Frieren', fim: '2027-03-31' };
 const SP = {
-  id: 'S1_frieren',
-  name: 'Frieren',
-  end: '2025-08-31',
+  id: _EPOCA.id,
+  numero: _EPOCA.numero,
+  name: _EPOCA.nome,
+  end: _EPOCA.fim,
   levels: 75,
   xp_per_lv: 200,
   price_gems: 30000,
   price_eur: 1.99,
+  premium_xp_bonus: 0.15,   // +15% XP para quem tem Premium (aplicado em spAddXp)
 };
+// Fim da época = fim do dia indicado (UTC)
+const spTerminou = () => new Date() > new Date(SP.end + 'T23:59:59Z');
 
 const SP_XP = {
   jogar: 2,
@@ -26,7 +31,7 @@ function gerarRecompensas() {
   for (let lv = 1; lv <= 75; lv++) {
     let free = {}, prem = {};
     if (lv === 1) { free = { d: 20 }; prem = { d: 60, special: { type: 'title', val: '✨ Aprendiz de Magia' } }; }
-    else if (lv === 5) { free = { d: 25, special: { type: 'banner', val: 'sp_frieren_banner', name: 'Banner Época 1' } }; prem = { d: 80 }; }
+    else if (lv === 5) { free = { d: 25, special: { type: 'banner', val: 'sp_frieren_banner', name: `Banner Época ${SP.numero}` } }; prem = { d: 80 }; }
     else if (lv === 10) { free = { d: 40, special: { type: 'title', val: '🌿 Viajante' } }; prem = { special: { type: 'style', val: 'sp_runico' } }; }
     else if (lv === 15) { free = { d: 30 }; prem = { d: 80, special: { type: 'title', val: '❄️ Mago Glacial' } }; }
     else if (lv === 20) { free = { d: 50, special: { type: 'title', val: '⚔️ Caçador de Demónios' } }; prem = { special: { type: 'frame', val: 'frame_runico' } }; }
@@ -41,8 +46,8 @@ function gerarRecompensas() {
     else if (lv === 65) { free = { d: 80 }; prem = { special: { type: 'avatar', val: 'sp_frieren_staff' }, d: 100 }; }
     else if (lv === 70) { free = { d: 120, special: { type: 'title', val: '🌌 Além do Tempo' } }; prem = { special: { type: 'style', val: 'sp_transcendente' } }; }
     else if (lv === 75) {
-      free = { d: 300, special: { type: 'title', val: '🏁 Sobrevivente da Época 1' } };
-      prem = { d: 800, special: { type: 'avatar', val: 'sp_frieren_final' }, special2: { type: 'title', val: '💫 Lenda da Época 1' }, special3: { type: 'frame', val: 'frame_divino_frieren' } };
+      free = { d: 300, special: { type: 'title', val: `🏁 Sobrevivente da Época ${SP.numero}` } };
+      prem = { d: 800, special: { type: 'avatar', val: 'sp_frieren_final' }, special2: { type: 'title', val: `💫 Lenda da Época ${SP.numero}` }, special3: { type: 'frame', val: 'frame_divino_frieren' } };
     }
     else if (lv % 10 === 0) { free = { d: 35 + Math.floor(lv / 10) * 5 }; prem = { d: 90 + Math.floor(lv / 10) * 10 }; }
     else if (lv % 5 === 0) { free = { d: 20 + Math.floor(lv / 5) * 3 }; prem = { d: 55 + Math.floor(lv / 5) * 5 }; }
@@ -57,23 +62,37 @@ const MILESTONES = [10, 20, 25, 30, 40, 50, 60, 70, 75];
 
 const spLv = xp => Math.min(SP.levels, Math.floor((xp || 0) / SP.xp_per_lv) + 1);
 const spXpInLv = xp => (xp || 0) % SP.xp_per_lv;
-const daysLeft = d => Math.max(0, Math.ceil((new Date(d) - new Date()) / 86400000));
+const daysLeft = d => Math.max(0, Math.ceil((new Date(d + 'T23:59:59Z') - new Date()) / 86400000));
 
 let G = { session: null, profile: null, isPrem: false, xp: 0, level: 1 };
 
+// Este ficheiro também é carregado no index, na loja e nos jogos (por causa do spAddXp):
+// só mexe no DOM do Season Pass se os elementos existirem.
+const naPaginaSP = () => !!document.getElementById('spMain');
+
 // ── Boot — novas tabelas ──────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
-  initBg();
+  if (naPaginaSP()) initBg();
   const { data: { session } } = await window.supabaseClient.auth.getSession();
   G.session = session;
-  if (!session) { document.getElementById('spGuestWall').style.display = 'flex'; return; }
+  if (!session) {
+    const wall = document.getElementById('spGuestWall');
+    if (wall) wall.style.display = 'flex';
+    return;
+  }
 
   const [profileRes, spRes, cosmeticsRes, statsRes] = await Promise.all([
-    window.supabaseClient.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style').eq('id', session.user.id).single(),
-    window.supabaseClient.from('season_pass').select('*').eq('user_id', session.user.id).single(),
-    window.supabaseClient.from('profile_cosmetics').select('unlocked_titles,unlocked_name_styles,unlocked_frames,unlocked_avatars').eq('user_id', session.user.id).single(),
-    window.supabaseClient.from('profile_stats').select('diamantes').eq('user_id', session.user.id).single(),
+    window.supabaseClient.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style').eq('id', session.user.id).maybeSingle(),
+    window.supabaseClient.from('season_pass').select('*').eq('user_id', session.user.id).maybeSingle(),
+    window.supabaseClient.from('profile_cosmetics').select('unlocked_titles,unlocked_name_styles,unlocked_frames,unlocked_avatars,unlocked_banners').eq('user_id', session.user.id).maybeSingle(),
+    window.supabaseClient.from('profile_stats').select('diamantes,xp_boost_active,xp_boost_multiplier,xp_boost_expires_at').eq('user_id', session.user.id).maybeSingle(),
   ]);
+
+  // Sincroniza a cache local do booster com o servidor
+  const st = statsRes.data;
+  if (st && window.anigmaGuardarBooster) {
+    window.anigmaGuardarBooster(st.xp_boost_multiplier, st.xp_boost_active ? st.xp_boost_expires_at : null);
+  }
 
   const p = {
     ...profileRes.data,
@@ -91,14 +110,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   G.xp = p.season_pass_xp;
   G.level = spLv(G.xp);
 
-  const spMain = document.getElementById('spMain');
-  if (spMain) spMain.style.display = 'block';
+  if (!naPaginaSP()) return;
+  document.getElementById('spMain').style.display = 'block';
   renderHero(); renderBuy(); renderProgress(); renderLevels(); initDrag();
 });
 
 // ── Hero ──────────────────────────────────────────────
 function renderHero() {
-  setText('spDaysLeft', daysLeft(SP.end));
+  setText('spHeroSeason', `✦ ÉPOCA ${SP.numero} ✦`);
+  setText('spDaysLeft', spTerminou() ? '0 (época terminada)' : daysLeft(SP.end));
   setText('spHeroLv', G.level);
   const badge = document.getElementById('spPremBadge');
   if (badge) {
@@ -112,7 +132,7 @@ function renderBuy() {
   const el = document.getElementById('spBuySection');
   if (!el) return;
   if (G.isPrem) {
-    el.innerHTML = `<div class="sp-card sp-card-premium" style="grid-column:1/-1;max-width:480px;margin:0 auto;text-align:center;"><div class="sp-card-tag gold">✦ Premium Ativo</div><div class="sp-card-name">Tens o Premium!</div><p style="font-size:.82rem;color:rgba(255,255,255,.38);margin:8px 0 0;line-height:1.6;">Aproveita todas as recompensas exclusivas da Época Frieren.</p></div>`;
+    el.innerHTML = `<div class="sp-card sp-card-premium" style="grid-column:1/-1;max-width:480px;margin:0 auto;text-align:center;"><div class="sp-card-tag gold">✦ Premium Ativo</div><div class="sp-card-name">Tens o Premium!</div><p style="font-size:.82rem;color:rgba(255,255,255,.38);margin:8px 0 0;line-height:1.6;">Aproveita todas as recompensas exclusivas da Época ${Number(SP.numero) || 2} e +15% de XP.</p></div>`;
     return;
   }
   el.innerHTML = `
@@ -133,12 +153,12 @@ function renderBuy() {
       <div class="sp-card-price gold">€1,99</div>
       <div class="sp-card-note">pagamento único · esta época</div>
       <ul class="sp-card-list">
-        <li>Tudo do plano gratuito</li><li>2× diamantes em todos os níveis</li>
+        <li>Tudo do plano gratuito</li><li>Linha extra de diamantes por nível</li>
         <li>Avatares exclusivos do universo Frieren</li><li>Títulos animados únicos</li>
         <li>Estilos de nome rúnicos e élfico</li><li>Frames de perfil exclusivos</li>
         <li>+15% XP em todas as ações</li><li>Recompensa final lendária (Lv 75)</li>
       </ul>
-      <button class="sp-card-cta gold-cta" onclick="comprarPremEur()">Comprar por €1,99</button>
+      <button class="sp-card-cta gold-cta" disabled style="opacity:.6;cursor:not-allowed;" title="Pagamentos em euros ainda não estão disponíveis">Em breve</button>
     </div>
     <div class="sp-card sp-card-gems">
       <div class="sp-card-tag magic">💎 Gemas</div>
@@ -149,7 +169,9 @@ function renderBuy() {
         <li>Exatamente igual ao Premium pago</li><li>Sem gastar dinheiro real</li>
         <li>Requer muito grind — és capaz?</li><li>Apenas para verdadeiros fãs</li>
       </ul>
-      <button class="sp-card-cta magic-cta" onclick="comprarPremGemas()">Comprar com Gemas</button>
+      ${spTerminou()
+        ? '<button class="sp-card-cta magic-cta" disabled style="opacity:.6;cursor:not-allowed;">Época terminada</button>'
+        : '<button class="sp-card-cta magic-cta" onclick="comprarPremGemas()">Comprar com Gemas</button>'}
     </div>`;
 }
 
@@ -236,7 +258,7 @@ function buildRew(rew, unlocked, hasAccess, claimed, isPrem, lv) {
     return `<div class="${cls} claimed"><div class="sp-rew-icon">✅</div></div><button class="sp-rew-btn done-btn" disabled>✓ Recebido</button>`;
   }
   if (!hasAccess && isPrem) {
-    return `<div class="${cls} locked-prem"><div class="sp-rew-icon">🔒</div><div class="sp-rew-sub">Premium</div></div><button class="sp-rew-btn prem-btn" onclick="comprarPremEur()" style="${!unlocked ? 'display:none;' : ''}">Desbloquear</button>`;
+    return `<div class="${cls} locked-prem"><div class="sp-rew-icon">🔒</div><div class="sp-rew-sub">Premium</div></div><button class="sp-rew-btn prem-btn" onclick="irParaCompra()" style="${!unlocked ? 'display:none;' : ''}">Desbloquear</button>`;
   }
 
   let content = '';
@@ -244,7 +266,7 @@ function buildRew(rew, unlocked, hasAccess, claimed, isPrem, lv) {
     const icons = { avatar: '🖼️', title: '🏷️', style: '✨', frame: '🪟' };
     const icon = icons[rew.special.type] || '🎁';
     const label = rew.special.type === 'title' ? rew.special.val.slice(0, 14) : capType(rew.special.type);
-    content = `<div class="sp-rew-icon">${icon}</div><div class="sp-rew-val">${label}</div>`;
+    content = `<div class="sp-rew-icon">${icon}</div><div class="sp-rew-val">${window.anigmaEscape(label)}</div>`;
     if (rew.special2) content += `<div class="sp-rew-sub">+${capType(rew.special2.type)}</div>`;
   } else if (rew.d) {
     content = `<div class="sp-rew-icon">💎</div><div class="sp-rew-val">${rew.d}</div>`;
@@ -257,142 +279,182 @@ function buildRew(rew, unlocked, hasAccess, claimed, isPrem, lv) {
 
 function capType(t) { return { avatar: 'Avatar', title: 'Título', style: 'Estilo', frame: 'Frame', banner: 'Banner' }[t] || t; }
 
-// ── Receber — novas tabelas ───────────────────────────
+// ── Receber ───────────────────────────────────────────
+// Diamantes e cosméticos: pelo RPC anigma_sp_receber (calculados e gravados no servidor).
+// Se o RPC ainda não existir, cai no método antigo (cliente grava tudo).
+async function _spCreditar(chaves) {
+  const rpc = await window.anigmaRpc('anigma_sp_receber', { p_chaves: chaves });
+  if (rpc.ok) {
+    const d = rpc.data || {};
+    return { ok: true, servidor: true, aceites: Array.isArray(d.aceites) ? d.aceites : [], diamantes: d.diamantes, ganhos: d.diamantes_ganhos || 0 };
+  }
+  if (rpc.semFuncao) return { ok: true, servidor: false, aceites: chaves };
+  return { ok: false, error: rpc.error };
+}
+
+function _spRecompensa(chave) {
+  const lv = parseInt(chave.slice(1), 10);
+  const r = REWARDS.find(x => x.lv === lv);
+  return chave[0] === 'p' ? r?.prem : r?.free;
+}
+
+let _spAReceber = false;
+
 async function receber(key, isPrem, lv) {
-  if (!G.session || !G.profile) return;
+  if (!G.session || !G.profile || _spAReceber) return;
+  if (spTerminou()) { await window.anigmaAlert('A época já terminou: as recompensas já não podem ser recebidas.'); return; }
   const claimed = Array.isArray(G.profile.season_claimed_rewards) ? [...G.profile.season_claimed_rewards] : [];
   if (claimed.includes(key)) return;
-  claimed.push(key);
-
-  const r = REWARDS.find(x => x.lv === lv);
-  const rew = isPrem ? r?.prem : r?.free;
+  const rew = _spRecompensa(key);
   if (!rew) return;
 
-  const spUpdates = { season_claimed_rewards: claimed };
-  const statsUpdates = {};
-  const cosmeticUpdates = {};
+  _spAReceber = true;
+  try {
+    const cred = await _spCreditar([key]);
+    if (!cred.ok) { await window.anigmaAlert('Não foi possível receber: ' + (cred.error?.message || 'erro')); return; }
+    if (!cred.aceites.includes(key)) { await window.anigmaAlert('Esta recompensa ainda não está disponível.'); return; }
 
-  if (rew.d && !rew.special) { statsUpdates.diamantes = (G.profile.diamantes || 0) + rew.d; G.profile.diamantes = statsUpdates.diamantes; }
-  if (rew.special) {
-    processarSpecial(rew.special, cosmeticUpdates);
+    claimed.push(key);
+    const cosmeticUpdates = {};
+    if (rew.special) processarSpecial(rew.special, cosmeticUpdates);
     if (rew.special2) processarSpecial(rew.special2, cosmeticUpdates);
     if (rew.special3) processarSpecial(rew.special3, cosmeticUpdates);
-    if (rew.d) { statsUpdates.diamantes = (G.profile.diamantes || 0) + rew.d; G.profile.diamantes = statsUpdates.diamantes; }
+
+    const ops = [];
+    if (cred.servidor) {
+      G.profile.diamantes = cred.diamantes ?? G.profile.diamantes;
+    } else {
+      ops.push(window.supabaseClient.from('season_pass').update({ season_claimed_rewards: claimed }).eq('user_id', G.session.user.id));
+      if (rew.d) {
+        G.profile.diamantes = (G.profile.diamantes || 0) + rew.d;
+        ops.push(window.supabaseClient.from('profile_stats').update({ diamantes: G.profile.diamantes }).eq('user_id', G.session.user.id));
+      }
+    }
+    if (!cred.servidor && Object.keys(cosmeticUpdates).length) ops.push(window.supabaseClient.from('profile_cosmetics').update(cosmeticUpdates).eq('user_id', G.session.user.id));
+
+    const results = await Promise.all(ops);
+    if (results.some(r => r.error)) { console.error('Erro ao receber:', results); return; }
+
+    G.profile.season_claimed_rewards = claimed;
+    if (typeof atualizarHeaderStats === 'function') atualizarHeaderStats(G.profile.diamantes, null);
+    mostrarToast(rew);
+    renderLevels(lv);
+    initDrag();
+  } finally {
+    _spAReceber = false;
   }
-
-  const ops = [window.supabaseClient.from('season_pass').update(spUpdates).eq('user_id', G.session.user.id)];
-  if (Object.keys(statsUpdates).length) ops.push(window.supabaseClient.from('profile_stats').update(statsUpdates).eq('user_id', G.session.user.id));
-  if (Object.keys(cosmeticUpdates).length) ops.push(window.supabaseClient.from('profile_cosmetics').update(cosmeticUpdates).eq('user_id', G.session.user.id));
-
-  const results = await Promise.all(ops);
-  if (results.some(r => r.error)) { console.error('Erro ao receber:', results); return; }
-
-  G.profile.season_claimed_rewards = claimed;
-  mostrarToast(rew);
-  renderLevels(lv);
-  initDrag();
 }
 
 function processarSpecial(special, cosmeticUpdates) {
   const profile = G.profile;
-  if (special.type === 'title') {
-    const arr = Array.isArray(profile.unlocked_titles) ? [...profile.unlocked_titles] : [];
-    if (!arr.includes(special.val)) arr.push(special.val);
-    cosmeticUpdates.unlocked_titles = arr; profile.unlocked_titles = arr;
-  } else if (special.type === 'style') {
-    const arr = Array.isArray(profile.unlocked_name_styles) ? [...profile.unlocked_name_styles] : [];
-    if (!arr.includes(special.val)) arr.push(special.val);
-    cosmeticUpdates.unlocked_name_styles = arr;
-  } else if (special.type === 'frame') {
-    const arr = Array.isArray(profile.unlocked_frames) ? [...profile.unlocked_frames] : [];
-    if (!arr.includes(special.val)) arr.push(special.val);
-    cosmeticUpdates.unlocked_frames = arr;
-  } else if (special.type === 'avatar') {
-    const arr = Array.isArray(profile.unlocked_avatars) ? [...profile.unlocked_avatars] : [];
-    if (!arr.includes(special.val)) arr.push(special.val);
-    cosmeticUpdates.unlocked_avatars = arr; profile.unlocked_avatars = arr;
-  } else if (special.type === 'banner') {
+  const juntar = (campo, valor) => {
+    const arr = Array.isArray(profile[campo]) ? [...profile[campo]] : [];
+    if (!arr.includes(valor)) arr.push(valor);
+    cosmeticUpdates[campo] = arr; profile[campo] = arr;
+  };
+  if (special.type === 'title') juntar('unlocked_titles', special.val);
+  else if (special.type === 'style') juntar('unlocked_name_styles', special.val);
+  else if (special.type === 'frame') juntar('unlocked_frames', special.val);
+  else if (special.type === 'avatar') juntar('unlocked_avatars', special.val);
+  else if (special.type === 'banner') {
     const arr = Array.isArray(profile.unlocked_banners) ? [...profile.unlocked_banners] : [];
-    // O valor do banner deve ser um objeto {url, name}
-    if (!arr.find(b => b.url === special.val)) arr.push({ url: special.val, name: special.name || 'Banner do Pass' });
+    if (!arr.find(b => (b && b.url) === special.val)) arr.push({ url: special.val, name: special.name || 'Banner do Pass' });
     cosmeticUpdates.unlocked_banners = arr; profile.unlocked_banners = arr;
   }
 }
 
+function _spToast(icon, title, sub, ms) {
+  document.querySelectorAll('.sp-toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'sp-toast';
+  [['sp-toast-icon', icon], ['sp-toast-title', title], ['sp-toast-sub', sub]].forEach(([cls, txt]) => {
+    const d = document.createElement('div'); d.className = cls; d.textContent = txt; t.appendChild(d);
+  });
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms || 3200);
+}
+
 function mostrarToast(rew) {
-  const icons = { avatar: '🖼️', title: '🏷️', style: '✨', frame: '🪟' };
+  const icons = { avatar: '🖼️', title: '🏷️', style: '✨', frame: '🪟', banner: '🎴' };
   let icon = '💎', title = 'Recompensa Recebida!', sub = '';
   if (rew.special) {
     icon = icons[rew.special.type] || '🎁';
     title = rew.special.type === 'title' ? rew.special.val : `${capType(rew.special.type)} Desbloqueado`;
     sub = rew.d ? `+${rew.d} 💎 incluídos` : 'Vê no teu perfil';
   } else if (rew.d) { icon = '💎'; title = `+${rew.d} Diamantes!`; sub = 'Adicionados à tua conta'; }
-  document.querySelectorAll('.sp-toast').forEach(t => t.remove());
-  const t = document.createElement('div');
-  t.className = 'sp-toast';
-  t.innerHTML = `<div class="sp-toast-icon">${icon}</div><div class="sp-toast-title">${title}</div><div class="sp-toast-sub">${sub}</div>`;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3200);
+  _spToast(icon, title, sub, 3200);
 }
 
-// ── Receber Tudo — novas tabelas ──────────────────────
+// ── Receber Tudo ──────────────────────────────────────
 async function receberTudo() {
-  if (!G.session || !G.profile) return;
+  if (!G.session || !G.profile || _spAReceber) return;
+  if (spTerminou()) { await window.anigmaAlert('A época já terminou: as recompensas já não podem ser recebidas.'); return; }
   const btn = document.getElementById('spBtnReceberTudo');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ A processar...'; }
 
-  const claimed = Array.isArray(G.profile.season_claimed_rewards) ? [...G.profile.season_claimed_rewards] : [];
-  const spUpdates = { season_claimed_rewards: [...claimed] };
-  const statsUpdates = {};
-  const cosmeticUpdates = {};
-  let totalDiamantes = 0, itens = [];
-
-  for (const r of REWARDS) {
-    if (G.level < r.lv) continue;
-    if (!claimed.includes(`f${r.lv}`)) {
-      spUpdates.season_claimed_rewards.push(`f${r.lv}`);
-      const rew = r.free;
-      if (rew.d && !rew.special) totalDiamantes += rew.d;
-      if (rew.special) { processarSpecial(rew.special, cosmeticUpdates); if (rew.d) totalDiamantes += rew.d; itens.push(rew.special.val || capType(rew.special.type)); }
+  _spAReceber = true;
+  try {
+    const claimed = Array.isArray(G.profile.season_claimed_rewards) ? [...G.profile.season_claimed_rewards] : [];
+    const candidatas = [];
+    for (const r of REWARDS) {
+      if (G.level < r.lv) continue;
+      if (!claimed.includes(`f${r.lv}`)) candidatas.push(`f${r.lv}`);
+      if (G.isPrem && !claimed.includes(`p${r.lv}`)) candidatas.push(`p${r.lv}`);
     }
-    if (G.isPrem && !claimed.includes(`p${r.lv}`)) {
-      spUpdates.season_claimed_rewards.push(`p${r.lv}`);
-      const rew = r.prem;
-      if (rew.d && !rew.special) totalDiamantes += rew.d;
+    if (!candidatas.length) { renderLevels(); return; }
+
+    const cred = await _spCreditar(candidatas);
+    if (!cred.ok) {
+      await window.anigmaAlert('Não foi possível receber: ' + (cred.error?.message || 'erro'));
+      if (btn) { btn.disabled = false; btn.textContent = '✦ Receber Tudo'; }
+      return;
+    }
+
+    const cosmeticUpdates = {};
+    let totalDiamantes = 0;
+    const itens = [];
+    cred.aceites.forEach(chave => {
+      const rew = _spRecompensa(chave);
+      if (!rew) return;
+      if (rew.d) totalDiamantes += rew.d;
       if (rew.special) {
         processarSpecial(rew.special, cosmeticUpdates);
         if (rew.special2) processarSpecial(rew.special2, cosmeticUpdates);
         if (rew.special3) processarSpecial(rew.special3, cosmeticUpdates);
-        if (rew.d) totalDiamantes += rew.d;
         itens.push(rew.special.val || capType(rew.special.type));
       }
+    });
+    const novasClaimed = [...claimed, ...cred.aceites];
+
+    const ops = [];
+    if (cred.servidor) {
+      totalDiamantes = cred.ganhos;
+      G.profile.diamantes = cred.diamantes ?? G.profile.diamantes;
+    } else {
+      ops.push(window.supabaseClient.from('season_pass').update({ season_claimed_rewards: novasClaimed }).eq('user_id', G.session.user.id));
+      if (totalDiamantes > 0) {
+        G.profile.diamantes = (G.profile.diamantes || 0) + totalDiamantes;
+        ops.push(window.supabaseClient.from('profile_stats').update({ diamantes: G.profile.diamantes }).eq('user_id', G.session.user.id));
+      }
     }
+    if (!cred.servidor && Object.keys(cosmeticUpdates).length) ops.push(window.supabaseClient.from('profile_cosmetics').update(cosmeticUpdates).eq('user_id', G.session.user.id));
+
+    const results = await Promise.all(ops);
+    if (results.some(r => r.error)) { console.error('Erro:', results); if (btn) { btn.disabled = false; btn.textContent = '✦ Receber Tudo'; } return; }
+
+    G.profile.season_claimed_rewards = novasClaimed;
+    if (totalDiamantes > 0) animarDiamantes(totalDiamantes);
+
+    const toastSub = itens.length > 0
+      ? `+${totalDiamantes} 💎 · ${itens.slice(0, 2).join(' · ')}${itens.length > 2 ? ` +${itens.length - 2} mais` : ''}`
+      : `+${totalDiamantes} 💎 adicionados`;
+    _spToast('🎁', 'Tudo Recebido!', toastSub, 3500);
+    renderLevels(); initDrag();
+  } finally {
+    _spAReceber = false;
   }
-
-  if (totalDiamantes > 0) { statsUpdates.diamantes = (G.profile.diamantes || 0) + totalDiamantes; G.profile.diamantes = statsUpdates.diamantes; }
-
-  const ops = [window.supabaseClient.from('season_pass').update(spUpdates).eq('user_id', G.session.user.id)];
-  if (Object.keys(statsUpdates).length) ops.push(window.supabaseClient.from('profile_stats').update(statsUpdates).eq('user_id', G.session.user.id));
-  if (Object.keys(cosmeticUpdates).length) ops.push(window.supabaseClient.from('profile_cosmetics').update(cosmeticUpdates).eq('user_id', G.session.user.id));
-
-  const results = await Promise.all(ops);
-  if (results.some(r => r.error)) { console.error('Erro:', results); if (btn) { btn.disabled = false; btn.textContent = '✦ Receber Tudo'; } return; }
-
-  G.profile.season_claimed_rewards = spUpdates.season_claimed_rewards;
-  if (totalDiamantes > 0) animarDiamantes(totalDiamantes);
-
-  const toastSub = itens.length > 0
-    ? `+${totalDiamantes} 💎 · ${itens.slice(0, 2).join(' · ')}${itens.length > 2 ? ` +${itens.length - 2} mais` : ''}`
-    : `+${totalDiamantes} 💎 adicionados`;
-
-  document.querySelectorAll('.sp-toast').forEach(t => t.remove());
-  const t = document.createElement('div');
-  t.className = 'sp-toast';
-  t.innerHTML = `<div class="sp-toast-icon">🎁</div><div class="sp-toast-title">Tudo Recebido!</div><div class="sp-toast-sub">${toastSub}</div>`;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
-  renderLevels(); initDrag();
 }
+
 
 // ── Animação diamantes ────────────────────────────────
 function animarDiamantes(total) {
@@ -421,33 +483,53 @@ function animarDiamantes(total) {
 }
 
 // ── Comprar Premium ───────────────────────────────────
+// Pagamento em euros ainda não existe: o botão mostra «Em breve» e nada é ativado.
 async function comprarPremEur() {
-  const ok = confirm(`Comprar Season Pass Premium por €1,99?\n\n✦ 2× diamantes em todos os níveis\n✦ Avatares exclusivos de Frieren\n✦ Títulos e estilos únicos\n✦ Frames de perfil\n✦ +15% XP\n\n(Liga aqui o teu gateway de pagamento)`);
-  if (ok) await ativarPrem();
+  irParaCompra();
 }
 
+function irParaCompra() {
+  document.getElementById('spBuySection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+let _spAComprar = false;
 async function comprarPremGemas() {
-  if (!G.session) { alert('Precisas de fazer login.'); return; }
+  if (!G.session) { await window.anigmaAlert('Precisas de fazer login.'); return; }
+  if (_spAComprar) return;
+  if (spTerminou()) { await window.anigmaAlert('A época já terminou: o Premium desta época já não está à venda.'); return; }
   const custo = SP.price_gems, atual = G.profile?.diamantes || 0;
-  if (atual < custo) { alert(`Precisas de ${custo.toLocaleString()} 💎.\nTens ${atual.toLocaleString()} 💎.`); return; }
-  const ok = confirm(`Comprar Premium por ${custo.toLocaleString()} 💎?\nFicarás com ${(atual - custo).toLocaleString()} 💎.`);
+  if (atual < custo) { await window.anigmaAlert(`Precisas de ${custo.toLocaleString()} 💎.\nTens ${atual.toLocaleString()} 💎.`); return; }
+  const ok = await window.anigmaConfirm(`Comprar Premium por ${custo.toLocaleString()} 💎?\nFicarás com ${(atual - custo).toLocaleString()} 💎.`);
   if (!ok) return;
-  const { error } = await window.supabaseClient.from('profile_stats').update({ diamantes: atual - custo }).eq('user_id', G.session.user.id);
-  if (error) { alert('Erro: ' + error.message); return; }
-  G.profile.diamantes = atual - custo;
-  await ativarPrem();
+
+  _spAComprar = true;
+  try {
+    const rpc = await window.anigmaRpc('anigma_comprar', { p_item: 'sp_premium' });
+    if (rpc.ok) {
+      G.profile.diamantes = rpc.data?.diamantes ?? (atual - custo);
+      mostrarPremAtivado();
+      return;
+    }
+    if (!rpc.semFuncao) { await window.anigmaAlert('Erro: ' + (rpc.error?.message || 'erro')); return; }
+
+    // Fallback (SQL ainda não aplicado)
+    const { error } = await window.supabaseClient.from('profile_stats').update({ diamantes: atual - custo }).eq('user_id', G.session.user.id);
+    if (error) { await window.anigmaAlert('Erro: ' + error.message); return; }
+    G.profile.diamantes = atual - custo;
+    const { error: e2 } = await window.supabaseClient.from('season_pass').update({ season_pass_premium: true }).eq('user_id', G.session.user.id);
+    if (e2) { await window.anigmaAlert('Erro ao ativar: ' + e2.message); return; }
+    mostrarPremAtivado();
+  } finally {
+    _spAComprar = false;
+  }
 }
 
-async function ativarPrem() {
-  const { error } = await window.supabaseClient.from('season_pass').update({ season_pass_premium: true }).eq('user_id', G.session.user.id);
-  if (error) { alert('Erro ao ativar: ' + error.message); return; }
+function mostrarPremAtivado() {
   G.isPrem = true;
-  const t = document.createElement('div');
-  t.className = 'sp-toast';
-  t.innerHTML = `<div class="sp-toast-icon">⭐</div><div class="sp-toast-title">PREMIUM ATIVADO!</div><div class="sp-toast-sub">Todas as recompensas premium disponíveis</div>`;
-  document.body.appendChild(t);
+  _spToast('⭐', 'PREMIUM ATIVADO!', 'Todas as recompensas premium disponíveis', 2800);
   setTimeout(() => location.reload(), 2800);
 }
+
 
 // ── Fundo animado ─────────────────────────────────────
 function initBg() {
@@ -484,22 +566,40 @@ function initDrag() {
 
 function setText(id, val) { const e = document.getElementById(id); if (e) e.textContent = val; }
 
-// ── spAddXp — novas tabelas ───────────────────────────
+// ── spAddXp ───────────────────────────────────────────
+// XP final = base × booster da loja (se ativo) × 1,15 se Premium. Sem efeito depois do fim da época.
 window.spAddXp = async function (tipo) {
-  if (!G.session) return;
-  const ganho = SP_XP[tipo] || 0;
-  if (!ganho) return;
-  const novoXp = (G.profile?.season_pass_xp || 0) + ganho;
-  const novoLv = spLv(novoXp);
+  if (!G.session || !G.profile) return;
+  if (spTerminou()) return;
+  const base = SP_XP[tipo] || 0;
+  if (!base) return;
+
+  const booster = window.anigmaBoosterInfo ? window.anigmaBoosterInfo().multiplicador : 1;
+  const premium = G.isPrem ? 1 + SP.premium_xp_bonus : 1;
+  let ganho = Math.max(1, Math.round(base * booster * premium));
   const velhoLv = G.level;
-  await window.supabaseClient.from('season_pass')
-    .update({ season_pass_xp: novoXp, season_pass_level: novoLv }).eq('user_id', G.session.user.id);
-  if (G.profile) G.profile.season_pass_xp = novoXp;
+  let novoXp;
+
+  // 1) RPC: o servidor aplica o teto por ação e o teto diário e devolve o XP total
+  const rpc = await window.anigmaRpc('anigma_sp_add_xp', { p_fonte: tipo, p_qtd: ganho });
+  if (rpc.ok) {
+    ganho = rpc.data?.ganho ?? 0;
+    novoXp = rpc.data?.season_pass_xp ?? ((G.profile.season_pass_xp || 0) + ganho);
+  } else if (rpc.semFuncao) {
+    // 2) Fallback (SQL ainda não aplicado): UPDATE direto
+    novoXp = (G.profile.season_pass_xp || 0) + ganho;
+    const { error } = await window.supabaseClient.from('season_pass')
+      .update({ season_pass_xp: novoXp, season_pass_level: spLv(novoXp) }).eq('user_id', G.session.user.id);
+    if (error) { console.warn('spAddXp:', error.message); return; }
+  } else {
+    console.warn('spAddXp:', rpc.error?.message);
+    return;
+  }
+  const novoLv = spLv(novoXp);
+  G.profile.season_pass_xp = novoXp;
   G.xp = novoXp; G.level = novoLv;
   if (novoLv > velhoLv) {
-    const t = document.createElement('div'); t.className = 'sp-toast';
-    t.innerHTML = `<div class="sp-toast-icon">⬆️</div><div class="sp-toast-title">SEASON PASS · NÍVEL ${novoLv}!</div><div class="sp-toast-sub">Vai ao Season Pass para receber as tuas recompensas</div>`;
-    document.body.appendChild(t);
-    setTimeout(() => t.remove(), 3200);
+    _spToast('⬆️', `SEASON PASS · NÍVEL ${novoLv}!`, 'Vai ao Season Pass para receber as tuas recompensas', 3200);
   }
+  return ganho;
 };

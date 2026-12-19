@@ -1,56 +1,67 @@
-async function darDiamantes() {
-  const userEmail = document.getElementById('userEmail').value.trim();
-  const amount    = parseInt(document.getElementById('diamondAmount').value);
-  const msg       = document.getElementById('adminMsg');
+// admin.js — dar diamantes a um utilizador.
+// A guarda no cliente (auth.js) só esconde a página; quem protege é o servidor:
+// anigma_admin_dar_diamantes verifica profiles."isAdmin".
 
-  if (!userEmail || isNaN(amount) || amount <= 0) {
-    msg.textContent = 'Por favor insira um email e uma quantidade válida.';
-    msg.style.color = '#f87171';
+function _adminMsg(texto, cor) {
+  const msg = document.getElementById('adminMsg');
+  msg.textContent = texto;
+  msg.style.color = cor;
+}
+
+async function darDiamantes() {
+  const alvo   = document.getElementById('userEmail').value.trim();
+  const amount = parseInt(document.getElementById('diamondAmount').value, 10);
+
+  if (!alvo || isNaN(amount) || amount <= 0) {
+    _adminMsg('Indica um username e uma quantidade válida.', '#f87171');
     return;
   }
 
-  msg.textContent = 'A processar...';
-  msg.style.color = 'rgba(255,255,255,0.6)';
+  _adminMsg('A processar...', 'rgba(255,255,255,0.6)');
 
   try {
-    // 1. Obter o user ID a partir do email
-    const { data: users, error: userError } = await window.supabaseClient
-      .from('auth.users')
-      .select('id')
-      .eq('email', userEmail)
-      .single();
+    // 1. Servidor (função SECURITY DEFINER que verifica isAdmin)
+    const rpc = await window.anigmaRpc('anigma_admin_dar_diamantes', { p_username: alvo, p_qtd: amount });
+    if (rpc.ok) {
+      _adminMsg(`💎 ${amount} diamantes dados a ${rpc.data?.username || alvo}! (total: ${rpc.data?.diamantes ?? '?'})`, '#4ade80');
+      limpar();
+      return;
+    }
+    if (!rpc.semFuncao) throw rpc.error;
 
-    if (userError) throw userError;
-    if (!users) throw new Error('Utilizador não encontrado.');
-
-    const userId = users.id;
-
-    // 2. Obter o perfil do utilizador
+    // 2. Fallback (SQL ainda não aplicado): procura em profiles e escreve em profile_stats
     const { data: profile, error: profileError } = await window.supabaseClient
       .from('profiles')
-      .select('diamantes')
-      .eq('id', userId)
-      .single();
-
+      .select('id, username')
+      .eq('username', alvo)
+      .maybeSingle();
     if (profileError) throw profileError;
+    if (!profile) throw new Error('Utilizador não encontrado.');
 
-    // 3. Dar os diamantes
-    const newDiamonds = (profile.diamantes || 0) + amount;
+    const { data: stats, error: statsError } = await window.supabaseClient
+      .from('profile_stats')
+      .select('diamantes')
+      .eq('user_id', profile.id)
+      .maybeSingle();
+    if (statsError) throw statsError;
+    if (!stats) throw new Error('O utilizador não tem linha em profile_stats.');
+
     const { error: updateError } = await window.supabaseClient
-      .from('profiles')
-      .update({ diamantes: newDiamonds })
-      .eq('id', userId);
-
+      .from('profile_stats')
+      .update({ diamantes: (stats.diamantes || 0) + amount })
+      .eq('user_id', profile.id);
     if (updateError) throw updateError;
 
-    msg.textContent = `💎 ${amount} diamantes dados a ${userEmail}!`;
-    msg.style.color = '#4ade80';
-    document.getElementById('userEmail').value   = '';
-    document.getElementById('diamondAmount').value = '100';
+    _adminMsg(`💎 ${amount} diamantes dados a ${profile.username}!`, '#4ade80');
+    limpar();
 
   } catch (e) {
     console.error('Erro ao dar diamantes:', e);
-    msg.textContent = 'Erro: ' + e.message;
-    msg.style.color = '#f87171';
+    _adminMsg('Erro: ' + (e?.message || e), '#f87171');
   }
+}
+
+function limpar() {
+  document.getElementById('userEmail').value = '';
+  document.getElementById('diamondAmount').value = '100';
 }

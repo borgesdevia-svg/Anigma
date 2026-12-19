@@ -75,7 +75,7 @@ main.login-page {
 }
 
 .input-box input::placeholder {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255,255,255,0.64);
 }
 
 .input-box i {
@@ -83,7 +83,7 @@ main.login-page {
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255,255,255,0.64);
   font-size: 18px;
   pointer-events: none;
 }
@@ -176,7 +176,7 @@ main.login-page {
 }
 .form-divider span {
   font-size: 0.75rem;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.64);
 }
 
 /* REGISTER LINK */
@@ -194,27 +194,6 @@ main.login-page {
 }
 
 .register-link a:hover { opacity: 0.75; }
-
-/* BOTAO LOGIN NO HEADER (nome diferente para nao conflitar) */
-.btn-login-nav {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.30);
-  color: #ffffff;
-  padding: 7px 18px;
-  border-radius: 4px;
-  font-weight: 700;
-  font-size: 0.78rem;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.btn-login-nav:hover { background: #ffffff; color: #111111; }
-.btn-login-nav svg   { width: 14px; height: 14px; }
 
 /* RESPONSIVE */
 @media (max-width: 420px) {
@@ -277,76 +256,17 @@ body.light-mode .form-divider span {
 body.light-mode .register-link { color: #555555; }
 body.light-mode .register-link a { color: #111111; }
 
-body.light-mode .btn-login-nav {
-  border-color: #999999;
-  color: #111111;
-}
-
-body.light-mode .btn-login-nav:hover {
-  background: #111111;
-  color: #ffffff;
-}
-
-/* TEMA SAKURA - login */
-body.theme-sakura .login-card {
-  background: rgba(61, 18, 37, 0.75);
-  border-color: rgba(249, 168, 212, 0.20);
-  color: #f9e4ec;
-}
-
-body.theme-sakura .login-card h1 { color: #f9a8d4; }
-body.theme-sakura .input-box { background: rgba(249,168,212,0.06); border-color: rgba(249,168,212,0.15); }
-body.theme-sakura .input-box:focus-within { border-color: rgba(249,168,212,0.40); }
-body.theme-sakura .input-box input { color: #f9e4ec; }
-body.theme-sakura .input-box input::placeholder { color: rgba(249,168,212,0.45); }
-body.theme-sakura .input-box i { color: rgba(249,168,212,0.55); }
-body.theme-sakura .remember-forgot { color: rgba(249,168,212,0.70); }
-body.theme-sakura .forgot { color: rgba(249,168,212,0.70); }
-body.theme-sakura .forgot:hover { color: #f9a8d4; }
-body.theme-sakura .btn-submit { background: #f9a8d4; color: #2d0a1a; }
-body.theme-sakura .register-link { color: rgba(249,168,212,0.65); }
-body.theme-sakura .form-divider-line {
-  background: rgba(249,168,212,0.20);
-}
-body.theme-sakura .form-divider span {
-  color: rgba(249,168,212,0.50);
-}
-body.theme-sakura .btn-google { background: rgba(249,168,212,0.08); border-color: rgba(249,168,212,0.18); color: #f9e4ec; }
-body.theme-sakura .register-link a { color: #f9a8d4; }
-body.theme-sakura .btn-login-nav { border-color: rgba(249,168,212,0.35); color: #f9a8d4; }
-body.theme-sakura .btn-login-nav:hover { background: #f9a8d4; color: #2d0a1a; }
-
-/* TEMA OCEANO - login */
-body.theme-oceano .login-card {
-  background: rgba(10, 37, 64, 0.75);
-  border-color: rgba(56, 189, 248, 0.20);
-  color: #e0f2fe;
-}
-
-body.theme-oceano .login-card h1 { color: #38bdf8; }
-body.theme-oceano .input-box { background: rgba(56,189,248,0.06); border-color: rgba(56,189,248,0.15); }
-body.theme-oceano .input-box:focus-within { border-color: rgba(56,189,248,0.40); }
-body.theme-oceano .input-box input { color: #e0f2fe; }
-body.theme-oceano .input-box input::placeholder { color: rgba(56,189,248,0.45); }
-body.theme-oceano .input-box i { color: rgba(56,189,248,0.55); }
-body.theme-oceano .remember-forgot { color: rgba(56,189,248,0.70); }
-body.theme-oceano .forgot { color: rgba(56,189,248,0.70); }
-body.theme-oceano .forgot:hover { color: #38bdf8; }
-body.theme-oceano .btn-submit { background: #38bdf8; color: #051525; }
-body.theme-oceano .register-link { color: rgba(56,189,248,0.65); }
-body.theme-oceano .form-divider-line {
-  background: rgba(56,189,248,0.20);
-}
-body.theme-oceano .form-divider span {
-  color: rgba(56,189,248,0.50);
-}
-body.theme-oceano .btn-google { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.18); color: #e0f2fe; }
-body.theme-oceano .register-link a { color: #38bdf8; }
-body.theme-oceano .btn-login-nav { border-color: rgba(56,189,248,0.35); color: #38bdf8; }
-body.theme-oceano .btn-login-nav:hover { background: #38bdf8; color: #051525; }
 .form-msg {
   font-size: 0.80rem;
   margin-top: 10px;
   min-height: 18px;
   text-align: center;
 }
+/* v2 */
+main.login-page { width: 100%; max-width: none; }
+.login-card { width: min(380px, 100%); max-width: 100%; }
+.remember-forgot { flex-wrap: wrap; gap: 8px 12px; }
+.input-box input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 30px; }
+.login-card a:focus-visible, .btn-submit:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.input-box input::placeholder { color: rgba(255,255,255,0.6); }
+body.light-mode .input-box input::placeholder { color: #666; }

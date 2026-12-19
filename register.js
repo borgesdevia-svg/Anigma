@@ -27,6 +27,10 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     return showError('O username deve ter pelo menos 3 caracteres.');
   }
 
+  if (!/^[A-Za-z0-9_.-]{3,20}$/.test(username)) {
+    return showError('O username só pode ter letras, números, "_", "." e "-" (3 a 20 caracteres).');
+  }
+
   if (password !== confirm) {
     return showError('As passwords nao coincidem.');
   }

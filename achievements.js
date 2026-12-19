@@ -240,6 +240,7 @@ const ACHIEVEMENTS = {
     description: 'Entra no Top 100 do ranking geral.',
     icon: '📡', rarity: 'prata',
     reward: { diamonds: 200 },
+    emBreve: true, // ninguém escreve ranking_data.ranking_position ainda
     check: (p) => (p.ranking_position || 9999) <= 100,
   },
   top_10: {
@@ -247,6 +248,7 @@ const ACHIEVEMENTS = {
     description: 'Entra no Top 10 do ranking geral.',
     icon: '🎯', rarity: 'ouro',
     reward: { diamonds: 600, title: 'Predador' },
+    emBreve: true,
     check: (p) => (p.ranking_position || 9999) <= 10,
   },
   top_1: {
@@ -254,6 +256,7 @@ const ACHIEVEMENTS = {
     description: 'Chega ao 1.º lugar do ranking. Um e único.',
     icon: '🥇', rarity: 'lendario',
     reward: { diamonds: 2500, title: 'O Mais Forte' },
+    emBreve: true,
     check: (p) => (p.ranking_position || 9999) === 1,
   },
 
@@ -284,7 +287,7 @@ const ACHIEVEMENTS = {
   },
   noob: {
     name: '🤡 Noob Perfeito',
-    description: 'Erra o mesmo personagem 10 vezes no mesmo jogo.',
+    description: 'Dá 10 palpites errados no mesmo jogo.',
     icon: '🤡', rarity: 'bronze',
     reward: { diamonds: 20 },
     hidden: true,
@@ -292,7 +295,7 @@ const ACHIEVEMENTS = {
   },
   maratonista: {
     name: '🏃 Maratonista',
-    description: 'Joga os dois modos no mesmo dia, 7 dias seguidos.',
+    description: 'Acerta em dois jogos diferentes no mesmo dia, 7 dias seguidos.',
     icon: '🏃', rarity: 'diamante',
     reward: { diamonds: 400, title: 'Maratonista' },
     hidden: true,
@@ -304,6 +307,7 @@ const ACHIEVEMENTS = {
     icon: '🥉', rarity: 'diamante',
     reward: { diamonds: 600, title: 'Pódio' },
     hidden: true,
+    emBreve: true, // ninguém escreve ranking_data.best_weekly_position ainda
     check: (p) => (p.best_weekly_position || 9999) <= 3,
   },
   semanal_1: {
@@ -312,6 +316,7 @@ const ACHIEVEMENTS = {
     icon: '🥇', rarity: 'lendario',
     reward: { diamonds: 1500, title: 'Campeão Semanal' },
     hidden: true,
+    emBreve: true,
     check: (p) => (p.best_weekly_position || 9999) === 1,
   },
 };
@@ -357,6 +362,13 @@ const ACHIEVEMENTS = {
     }
     .ach-card.locked .ach-icon { filter:grayscale(1); opacity:.4; }
     .ach-card.hidden-locked .ach-info { filter:blur(3px); user-select:none; }
+    .ach-card.em-breve { opacity:.6; }
+    .ach-card.em-breve .ach-icon { filter:grayscale(1); opacity:.4; }
+    .ach-em-breve{
+      display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:.8px;
+      text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-left:6px;
+      color:#fbbf24;border:1px solid rgba(251,191,36,.5);
+    }
   `;
   document.head.appendChild(s);
 })();
@@ -395,22 +407,51 @@ async function verificarConquistas(profile) {
   if (!profile?.id) return;
   const unlocked = profile.unlocked_achievements || [];
   console.log(`[Achievements] Verificando para ${profile.username} (${profile.id}). Já desbloqueadas:`, unlocked.length);
-  const novos = []; const recompensas = { diamonds: 0, titles: [] };
-
+  const candidatas = [];
   for (const [id, ach] of Object.entries(ACHIEVEMENTS)) {
     if (unlocked.includes(id)) continue;
-    try {
-      if (ach.check(profile)) {
-        novos.push(id);
-        if ((ach.reward?.diamonds || 0) > 0) recompensas.diamonds += ach.reward.diamonds;
-        if (ach.reward?.title) recompensas.titles.push(ach.reward.title);
-        const idx = novos.length;
-        setTimeout(() => mostrarToastConquista(ach), 900 * idx);
+    if (ach.emBreve) continue; // depende de dados que ainda ninguém escreve
+    try { if (ach.check(profile)) candidatas.push(id); } catch (e) { /* ignora */ }
+  }
+  if (!candidatas.length) return;
+
+  // 1) RPC anigma_reclamar_conquista: o servidor paga cada conquista uma só vez e grava
+  //    a conquista e o título. Se a função ainda não existir, cai no método antigo (abaixo).
+  if (window.anigmaRpc) {
+    const aceites = []; const titulos = []; let diamantes = null; let semFuncao = false;
+    for (const id of candidatas) {
+      const rpc = await window.anigmaRpc('anigma_reclamar_conquista', { p_id: id });
+      if (rpc.ok) {
+        aceites.push(id);
+        if (rpc.data?.titulo) titulos.push(rpc.data.titulo);
+        if (rpc.data?.diamantes != null) diamantes = rpc.data.diamantes;
+        const ach = ACHIEVEMENTS[id];
+        setTimeout(() => mostrarToastConquista(ach), 900 * aceites.length);
+      } else if (rpc.semFuncao) { semFuncao = true; break; }
+      else if (rpc.error?.code === 'AN001') aceites.push(id); // já paga antes: só falta a lista local
+      else console.warn('[Achievements]', id, rpc.error?.message);
+    }
+    if (!semFuncao) {
+      profile.unlocked_achievements = [...unlocked, ...aceites];
+      profile.unlocked_titles = [...new Set([...(profile.unlocked_titles || []), ...titulos])];
+      if (diamantes != null) {
+        profile.diamantes = diamantes;
+        if (typeof atualizarHeaderStats === 'function') atualizarHeaderStats(diamantes, profile.pontos_totais);
       }
-    } catch (e) { /* ignora */ }
+      return;
+    }
   }
 
-  if (!novos.length) return;
+  // 2) Fallback (SQL ainda não aplicado): o cliente grava tudo
+  const novos = []; const recompensas = { diamonds: 0, titles: [] };
+  candidatas.forEach((id) => {
+    const ach = ACHIEVEMENTS[id];
+    novos.push(id);
+    if ((ach.reward?.diamonds || 0) > 0) recompensas.diamonds += ach.reward.diamonds;
+    if (ach.reward?.title) recompensas.titles.push(ach.reward.title);
+    const idx = novos.length;
+    setTimeout(() => mostrarToastConquista(ach), 900 * idx);
+  });
 
   try {
     const novaLista = [...unlocked, ...novos];
@@ -456,6 +497,24 @@ function renderAchievements(profile) {
   const unlocked = profile.unlocked_achievements || [];
   const equippedTitle = profile.equipped_title;
 
+  // Resumo de progresso: conquistas desbloqueadas / disponíveis (só apresentação)
+  {
+    const disponiveis = Object.entries(ACHIEVEMENTS).filter(([, a]) => !a.emBreve);
+    const feitas = disponiveis.filter(([id]) => unlocked.includes(id)).length;
+    const pct = disponiveis.length ? Math.round((feitas / disponiveis.length) * 100) : 0;
+    const antigo = document.getElementById('achSummary');
+    if (antigo) antigo.remove();
+    const resumo = document.createElement('div');
+    resumo.id = 'achSummary';
+    resumo.className = 'ach-summary';
+    resumo.innerHTML = '<div class="ach-summary-top"><strong></strong><span></span></div><div class="bar" role="progressbar" aria-label="Conquistas desbloqueadas" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill"></div></div>';
+    resumo.querySelector('strong').textContent = feitas + ' de ' + disponiveis.length + ' conquistas';
+    resumo.querySelector('span').textContent = pct + '%';
+    resumo.querySelector('.bar').setAttribute('aria-valuenow', String(pct));
+    resumo.querySelector('.bar-fill').style.width = pct + '%';
+    container.parentNode.insertBefore(resumo, container);
+  }
+
   // Separar por raridade para agrupar visualmente
   const order = ['lendario', 'diamante', 'ouro', 'prata', 'bronze'];
 
@@ -467,7 +526,8 @@ function renderAchievements(profile) {
 
     grupo.forEach(([id, ach]) => {
       const isUnlocked = unlocked.includes(id);
-      const isHidden = ach.hidden && !isUnlocked;
+      const emBreve = !!ach.emBreve && !isUnlocked;
+      const isHidden = ach.hidden && !isUnlocked && !emBreve;
 
       const card = document.createElement('div');
       card.className = [
@@ -475,6 +535,7 @@ function renderAchievements(profile) {
         `rarity-${rarity}`,
         isUnlocked ? 'unlocked' : 'locked',
         isHidden ? 'hidden-locked' : '',
+        emBreve ? 'em-breve' : '',
       ].filter(Boolean).join(' ');
 
       const rewardText = [
@@ -485,12 +546,12 @@ function renderAchievements(profile) {
       card.innerHTML = `
         <div class="ach-icon" style="font-size:1.8rem;margin-bottom:6px;">${ach.icon || '🏆'}</div>
         <div class="ach-info">
-          <div class="ach-badge" style="color:${r.color}">${r.label}</div>
+          <div class="ach-badge" style="color:${r.color}">${r.label}</div>${emBreve ? '<span class="ach-em-breve">Em breve</span>' : ''}
           <h4 class="ach-name">${isHidden ? '???' : ach.name}</h4>
-          <p class="ach-desc">${isHidden ? 'Conquista oculta. Descobre como desbloquear.' : ach.description}</p>
+          <p class="ach-desc">${isHidden ? 'Conquista oculta. Descobre como desbloquear.' : ach.description}${emBreve ? ' Ainda não disponível: o ranking ainda não regista posições.' : ''}</p>
           <div class="ach-reward">${rewardText}</div>
         </div>
-        ${isUnlocked ? '' : '<div class="ach-lock-overlay"><span>🔒</span></div>'}
+        ${isUnlocked || emBreve ? '' : '<div class="ach-lock-overlay"><span>🔒</span></div>'}
       `;
 
       // Botão de equipar título

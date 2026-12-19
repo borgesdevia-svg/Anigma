@@ -12,7 +12,7 @@ window.DB = {
       { data: sp },
       { data: rank }
     ] = await Promise.all([
-      window.supabaseClient.from('profiles').select('id,username,email,avatar_url,equipped_title,equipped_name_style,isAdmin,created_at').eq('id', userId).single(),
+      window.supabaseClient.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style,isAdmin,created_at,bio').eq('id', userId).single(),
       window.supabaseClient.from('profile_stats').select('*').eq('user_id', userId).single(),
       window.supabaseClient.from('profile_cosmetics').select('*').eq('user_id', userId).single(),
       window.supabaseClient.from('season_pass').select('*').eq('user_id', userId).single(),

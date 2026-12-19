@@ -49,7 +49,7 @@
 
 .shop-hero-desc {
   font-size: 1rem;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255,255,255,0.64);
   max-width: 480px;
   margin: 0 auto;
   line-height: 1.6;
@@ -83,7 +83,7 @@
 
 .shop-section-sub {
   font-size: 0.82rem;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.64);
 }
 
 /* ── GRID ── */
@@ -187,7 +187,7 @@
 
 .shop-card-desc {
   font-size: 0.85rem;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255,255,255,0.64);
   line-height: 1.55;
   margin-bottom: 16px;
   flex-grow: 1;
@@ -404,28 +404,6 @@
   box-shadow: 0 0 60px rgba(255,255,255,0.1);
 }
 
-/* ── HEADER STATS ── */
-.header-stats {
-  display: flex;
-  align-items: center;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.header-stat {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-right: 1px solid rgba(255,255,255,0.10);
-}
-
-.header-stat:last-child { border-right: none; }
-.header-stat-icon { font-size: 0.85rem; line-height: 1; }
-.header-stat-val  { font-size: 0.82rem; font-weight: 700; color: #fff; min-width: 20px; }
-
 /* ── LIGHT MODE ── */
 body.light-mode .shop-hero-title { color: #111; }
 body.light-mode .shop-hero-desc  { color: #555; }
@@ -436,48 +414,6 @@ body.light-mode .shop-card:hover { box-shadow: 0 12px 28px rgba(0,0,0,0.12); bor
 body.light-mode .shop-card-title { color: #111; }
 body.light-mode .shop-card-desc  { color: #666; }
 body.light-mode .chance-tag { background: #f3f4f6; border-color: #e5e7eb; }
-body.light-mode .header-stats { background: #fff; border-color: #ddd; }
-body.light-mode .header-stat  { border-right-color: #eee; }
-body.light-mode .header-stat-val { color: #111; }
-
-/* ── TEMA SAKURA ── */
-body.theme-sakura .shop-hero-badge { background: rgba(249,168,212,0.15); border-color: rgba(249,168,212,0.3); color: #f9a8d4; }
-body.theme-sakura .shop-card { background: rgba(249,168,212,0.04); border-color: rgba(249,168,212,0.12); }
-body.theme-sakura .shop-card:hover { border-color: rgba(249,168,212,0.3); }
-body.theme-sakura .shop-card-title { color: #f9a8d4; }
-body.theme-sakura .shop-card-desc  { color: rgba(249,168,212,0.6); }
-body.theme-sakura .shop-section-header { border-bottom-color: rgba(249,168,212,0.12); }
-body.theme-sakura .shop-section-title { color: #f9a8d4; }
-body.theme-sakura .shop-section-sub   { color: rgba(249,168,212,0.5); }
-body.theme-sakura .header-stats { background: rgba(249,168,212,0.08); border-color: rgba(249,168,212,0.20); }
-
-/* ── TEMA OCEANO ── */
-body.theme-oceano .shop-hero-badge { background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.3); color: #38bdf8; }
-body.theme-oceano .shop-card { background: rgba(56,189,248,0.04); border-color: rgba(56,189,248,0.12); }
-body.theme-oceano .shop-card:hover { border-color: rgba(56,189,248,0.3); }
-body.theme-oceano .shop-card-title { color: #38bdf8; }
-body.theme-oceano .shop-card-desc  { color: rgba(56,189,248,0.6); }
-body.theme-oceano .shop-section-header { border-bottom-color: rgba(56,189,248,0.12); }
-body.theme-oceano .shop-section-title { color: #38bdf8; }
-body.theme-oceano .shop-section-sub   { color: rgba(56,189,248,0.5); }
-body.theme-oceano .header-stats { background: rgba(56,189,248,0.08); border-color: rgba(56,189,248,0.20); }
-
-/* ── TEMA CYBERPUNK ── */
-body.theme-cyberpunk .shop-hero-badge { background: rgba(252,238,10,0.1); border-color: rgba(252,238,10,0.3); color: #fcee0a; }
-body.theme-cyberpunk .shop-hero-title { color: #fcee0a; text-shadow: 0 0 20px rgba(252,238,10,0.3); }
-body.theme-cyberpunk .shop-card { background: rgba(252,238,10,0.03); border-color: rgba(252,238,10,0.15); }
-body.theme-cyberpunk .shop-card:hover { border-color: rgba(252,238,10,0.35); box-shadow: 0 0 30px rgba(252,238,10,0.1); }
-body.theme-cyberpunk .shop-card-title { color: #fcee0a; }
-body.theme-cyberpunk .shop-card-desc  { color: rgba(252,238,10,0.55); }
-body.theme-cyberpunk .shop-section-title { color: #ff00ff; }
-body.theme-cyberpunk .shop-section-sub   { color: rgba(252,238,10,0.4); }
-body.theme-cyberpunk .shop-section-header { border-bottom-color: rgba(252,238,10,0.1); }
-body.theme-cyberpunk .header-stats { background: rgba(252,238,10,0.06); border-color: rgba(252,238,10,0.3); }
-body.theme-cyberpunk .header-stat  { border-right-color: rgba(252,238,10,0.15); }
-body.theme-cyberpunk .header-stat-val { color: #fcee0a; }
-body.theme-cyberpunk .btn-buy { background: rgba(252,238,10,0.15); color: #fcee0a; border: 1px solid rgba(252,238,10,0.3); box-shadow: none; }
-body.theme-cyberpunk .btn-buy:hover { background: rgba(252,238,10,0.25); }
-
 /* ── PREVIEWS DOS TEMAS NA LOJA ── */
 .shop-card-preview, .bleach-preview, .floresta-preview, .rgb-preview {
   width: 100%;
@@ -509,32 +445,12 @@ body.theme-cyberpunk .btn-buy:hover { background: rgba(252,238,10,0.25); }
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
-}
-
-/* Suporte tema Bleach nos stats do header */
-body.theme-bleach .header-stats { background: rgba(96,144,224,0.08); border-color: rgba(96,144,224,0.2); }
-body.theme-bleach .header-stat  { border-right-color: rgba(96,144,224,0.12); }
-body.theme-bleach .header-stat-val { color: #c8d2ff; }
-body.theme-bleach .shop-card { background: rgba(96,144,224,0.04); border-color: rgba(96,144,224,0.12); }
+}body.theme-bleach .shop-card { background: rgba(96,144,224,0.04); border-color: rgba(96,144,224,0.12); }
 body.theme-bleach .shop-card-title { color: #c8d2ff; }
 body.theme-bleach .shop-card-desc  { color: rgba(200,210,255,0.55); }
 body.theme-bleach .shop-section-title { color: #6090e0; }
 body.theme-bleach .shop-section-sub  { color: rgba(200,210,255,0.45); }
 body.theme-bleach .shop-section-header { border-bottom-color: rgba(96,144,224,0.1); }
-
-/* Suporte tema Floresta na loja */
-body.theme-floresta .header-stats { background: rgba(74,222,128,0.07); border-color: rgba(74,222,128,0.18); }
-body.theme-floresta .shop-card { background: rgba(74,222,128,0.03); border-color: rgba(74,222,128,0.1); }
-body.theme-floresta .shop-card-title { color: #c8ecc8; }
-body.theme-floresta .shop-card-desc  { color: rgba(200,236,200,0.55); }
-body.theme-floresta .shop-section-title { color: #4ade80; }
-body.theme-floresta .shop-section-sub  { color: rgba(200,236,200,0.45); }
-body.theme-floresta .shop-section-header { border-bottom-color: rgba(74,222,128,0.1); }
-
-/* Suporte tema RGB na loja */
-body.theme-rgb .header-stats { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); }
-body.theme-rgb .shop-card { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.08); }
-body.theme-rgb .shop-section-header { border-bottom-color: rgba(255,255,255,0.07); }
 
 /* ═══════════════════════════════════════════════════════════
    THEME PREVIEW PANELS — Anime-Specific Visuals
@@ -1086,4 +1002,13 @@ body.theme-rgb .shop-section-header { border-bottom-color: rgba(255,255,255,0.07
   background: linear-gradient(90deg, #ff4500 0%, #ff6600 50%, #ff4500 100%);
   border-radius: 2px 2px 0 0;
   box-shadow: 0 0 8px rgba(255,69,0,0.8);
+}
+/* v2 */
+.btn-buy, .btn-buy-booster, button[class*="btn-"] { min-height: 44px; }
+.btn-buy:focus-visible, .btn-open:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.btn-buy { transition: transform 0.15s var(--ease), filter 0.15s; }
+.btn-buy:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+@media (max-width: 700px) {
+  .shop-hero-title { font-size: 1.7rem; }
+  .shop-main, main { padding-left: var(--s3); padding-right: var(--s3); }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ANIGMA — Season Pass · Época 1: Frieren</title>
+  <title>ANIGMA — Season Pass · Época 2: Frieren</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&family=Cinzel:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -23,38 +23,12 @@
   <div class="bg-photo"></div>
   <div class="bg-overlay"></div>
 
-  <!-- HEADER -->
-  <header>
-    <div class="logo-wrap">
-      <img src="Imagens/LogoSite/LogoSite.png" alt="Anigma" id="logoImg">
-    </div>
-    <div class="header-right">
-      <a class="btn-nav" href="index.html">Jogar</a>
-      <a class="btn-nav" href="ranking/ranking.html">Ranking</a>
-      <div class="theme-wrap" id="themeWrap">
-        <button class="btn-theme" onclick="toggleThemeMenu()">
-          <span class="theme-indicator"></span>
-          <span id="themeLabel">Dark</span> &#9662;
-        </button>
-        <div class="theme-menu" id="themeMenu"></div>
-      </div>
-      <div class="header-sep"></div>
-      <a class="btn-nav" href="loja/loja.html" id="btnLoja" style="display:none;">💎 Loja</a>
-      <a class="btn-nav active" href="seasonpass.html" id="btnSeasonPass" style="display:none;">🎫 Passe</a>
-      <div class="header-stats" id="headerStats" style="display:none;">
-        <div class="header-stat"><span class="header-stat-icon">⭐</span><span class="header-stat-val" id="headerPontos">0</span></div>
-        <div class="header-stat"><span class="header-stat-icon">💎</span><span class="header-stat-val" id="headerDiamantes">0</span></div>
-      </div>
-      <a class="btn-login" href="login.html" id="btnLogin">Login</a>
-    </div>
-  </header>
-
-  <!-- GUEST WALL -->
+<!-- GUEST WALL -->
   <div class="sp-guest-wall" id="spGuestWall" style="display:none;">
     <div class="sp-guest-inner">
       <div class="sp-guest-icon">✨</div>
       <h2>Season Pass</h2>
-      <p>Cria uma conta gratuita para aceder ao Season Pass e desbloquear recompensas exclusivas da Época Frieren.</p>
+      <p>Cria uma conta gratuita para aceder ao Season Pass e desbloquear recompensas exclusivas da época atual.</p>
       <div class="sp-guest-btns">
         <a href="register.html" class="sp-btn-primary">Criar Conta — É Grátis</a>
         <a href="login.html" class="sp-btn-ghost">Já tenho conta</a>
@@ -67,7 +41,7 @@
 
     <!-- HERO -->
     <section class="sp-hero">
-      <div class="sp-hero-season">✦ ÉPOCA 1 ✦</div>
+      <div class="sp-hero-season" id="spHeroSeason">✦ ÉPOCA 2 ✦</div>
       <h1 class="sp-hero-title">FRIEREN</h1>
       <div class="sp-hero-subtitle">ALÉM DA JORNADA</div>
       <p class="sp-hero-quote">"Ela viajou durante mil anos para encontrar magia que fizesse as pessoas sorrirem."</p>
@@ -130,10 +104,10 @@
       <div class="sp-perks-eyebrow">PORQUE COMPRAR O PREMIUM?</div>
       <h2 class="sp-perks-title">Vale cada diamante</h2>
       <div class="sp-perks-grid">
-        <div class="sp-perk"><div class="sp-perk-icon">💎</div><h3>2× Diamantes</h3><p>O dobro em todos os níveis. Acumula mais rápido que qualquer outro.</p></div>
+        <div class="sp-perk"><div class="sp-perk-icon">💎</div><h3>Mais Diamantes</h3><p>Uma linha extra de recompensas com diamantes em quase todos os níveis.</p></div>
         <div class="sp-perk"><div class="sp-perk-icon">🖼️</div><h3>Avatares Frieren</h3><p>Avatares exclusivos do universo de Frieren. Nunca mais disponíveis.</p></div>
         <div class="sp-perk"><div class="sp-perk-icon">✨</div><h3>Estilos Rúnicos</h3><p>Estilos de nome com magia élfica — rúnico, glacial, transcendente.</p></div>
-        <div class="sp-perk"><div class="sp-perk-icon">🏷️</div><h3>Títulos Animados</h3><p>Títulos exclusivos que só os Premium da Época 1 vão ter para sempre.</p></div>
+        <div class="sp-perk"><div class="sp-perk-icon">🏷️</div><h3>Títulos Animados</h3><p>Títulos exclusivos que só os Premium desta época vão ter para sempre.</p></div>
         <div class="sp-perk"><div class="sp-perk-icon">🪟</div><h3>Frames de Perfil</h3><p>Bordas mágicas exclusivas à volta do teu avatar.</p></div>
         <div class="sp-perk"><div class="sp-perk-icon">⚡</div><h3>+15% XP</h3><p>Sobe de nível mais depressa e desbloqueia mais recompensas.</p></div>
       </div>
@@ -145,6 +119,7 @@
 
   <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
   <script src="supabase.js"></script>
+  <script src="layout.js"></script>
   <script src="Db.js"></script>
   <script src="nameStyles.js"></script>
   <script src="avatars.js"></script>
