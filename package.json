@@ -1,0 +1,28 @@
+{
+  "name": "anigma",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Anigma — jogos de adivinhar personagens de anime, com contas, ranking, loja e Season Pass.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "lint": "eslint .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.39.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  }
+}

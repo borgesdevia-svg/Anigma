@@ -1,0 +1,23 @@
+# Dependências e saídas de build
+node_modules/
+dist/
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Registos e caches
+*.log
+npm-debug.log*
+.eslintcache
+.cache/
+coverage/
+
+# Ficheiros do sistema operativo e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/

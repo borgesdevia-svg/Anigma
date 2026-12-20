@@ -1,0 +1,1670 @@
+{
+ "_origem": "Valores de antes do 07_catalogo.sql: achievements.js (ACHIEVEMENTS), Seasonpass.js (gerarRecompensas, SP, SP_XP), loja.html/loja.js (preços e boosters), 01_seguranca.sql (anigma_comprar, anigma_sp_diamantes/cosmeticos, anigma_sp_terminou) e 04_batota.sql (anigma_sp_xp_dar, anigma_reclamar_conquista). Não editar: é a referência do teste.",
+ "epoca": {
+  "id": "S2_frieren",
+  "numero": 2,
+  "nome": "Frieren",
+  "fim": "2027-03-31"
+ },
+ "precos": {
+  "tema_bleach": 5000,
+  "tema_aot": 8000,
+  "tema_jjk": 12000,
+  "tema_dragonball": 15000,
+  "tema_demonslayer": 18000,
+  "tema_sailormoon": 22000,
+  "tema_chainsawman": 25000,
+  "caixa_avatar_1": 1000,
+  "caixa_nome_1": 650,
+  "booster_xp_2x_1h": 300,
+  "booster_xp_15x_24h": 1500,
+  "sp_premium": 30000
+ },
+ "boosters": {
+  "booster_xp_2x_1h": {
+   "mult": 2,
+   "horas": 1
+  },
+  "booster_xp_15x_24h": {
+   "mult": 1.5,
+   "horas": 24
+  }
+ },
+ "sp_premium_eur": 1.99,
+ "caixas": {
+  "caixa_avatar_1": [
+   {
+    "raridade": "easy",
+    "ate": 60,
+    "reembolso": 15,
+    "premios": [
+     "https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/bulma.webp"
+    ]
+   },
+   {
+    "raridade": "medium",
+    "ate": 90,
+    "reembolso": 25,
+    "premios": [
+     "https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/naruto.webp"
+    ]
+   },
+   {
+    "raridade": "hard",
+    "ate": 99,
+    "reembolso": 40,
+    "premios": [
+     "https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/benimaru.webp"
+    ]
+   },
+   {
+    "raridade": "impossible",
+    "ate": 100,
+    "reembolso": 75,
+    "premios": [
+     "https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/avatares/rengoku.webp"
+    ]
+   }
+  ],
+  "caixa_nome_1": [
+   {
+    "raridade": "comum",
+    "ate": 60,
+    "reembolso": 10,
+    "premios": [
+     "branco",
+     "vermelho",
+     "azul",
+     "verde",
+     "roxo",
+     "laranja",
+     "amarelo",
+     "crimson"
+    ]
+   },
+   {
+    "raridade": "raro",
+    "ate": 85,
+    "reembolso": 25,
+    "premios": [
+     "kira",
+     "ice",
+     "sand",
+     "sage",
+     "ocean_blue",
+     "sunset",
+     "titan",
+     "cosmos",
+     "forest"
+    ]
+   },
+   {
+    "raridade": "epico",
+    "ate": 98,
+    "reembolso": 40,
+    "premios": [
+     "thunder",
+     "sharingan",
+     "void_eye",
+     "demon_moon",
+     "pink_devil",
+     "glitch",
+     "galaxy"
+    ]
+   },
+   {
+    "raridade": "lendario",
+    "ate": 100,
+    "reembolso": 75,
+    "premios": [
+     "gold_king",
+     "rainbow",
+     "ryomen"
+    ]
+   }
+  ]
+ },
+ "sp_xp": {
+  "jogar": 2,
+  "acertar": 15,
+  "acertar_top3": 35,
+  "primeira_tent": 80,
+  "streak": 8,
+  "conquista": 20
+ },
+ "sp_recompensas": [
+  {
+   "nivel": 1,
+   "premium": false,
+   "diamantes": 20,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 1,
+   "premium": true,
+   "diamantes": 60,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "✨ Aprendiz de Magia"
+    }
+   ]
+  },
+  {
+   "nivel": 2,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 2,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 3,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 3,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 4,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 4,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 5,
+   "premium": false,
+   "diamantes": 25,
+   "cosmeticos": [
+    {
+     "type": "banner",
+     "val": "sp_frieren_banner",
+     "name": "Banner Época 2"
+    }
+   ]
+  },
+  {
+   "nivel": 5,
+   "premium": true,
+   "diamantes": 80,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 6,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 6,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 7,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 7,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 8,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 8,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 9,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 9,
+   "premium": true,
+   "diamantes": 28,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 10,
+   "premium": false,
+   "diamantes": 40,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "🌿 Viajante"
+    }
+   ]
+  },
+  {
+   "nivel": 10,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "style",
+     "val": "sp_runico"
+    }
+   ]
+  },
+  {
+   "nivel": 11,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 11,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 12,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 12,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 13,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 13,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 14,
+   "premium": false,
+   "diamantes": 10,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 14,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 15,
+   "premium": false,
+   "diamantes": 30,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 15,
+   "premium": true,
+   "diamantes": 80,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "❄️ Mago Glacial"
+    }
+   ]
+  },
+  {
+   "nivel": 16,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 16,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 17,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 17,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 18,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 18,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 19,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 19,
+   "premium": true,
+   "diamantes": 32,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 20,
+   "premium": false,
+   "diamantes": 50,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "⚔️ Caçador de Demónios"
+    }
+   ]
+  },
+  {
+   "nivel": 20,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "frame",
+     "val": "frame_runico"
+    }
+   ]
+  },
+  {
+   "nivel": 21,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 21,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 22,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 22,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 23,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 23,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 24,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 24,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 25,
+   "premium": false,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 25,
+   "premium": true,
+   "diamantes": 60,
+   "cosmeticos": [
+    {
+     "type": "avatar",
+     "val": "sp_frieren_young"
+    }
+   ]
+  },
+  {
+   "nivel": 26,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 26,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 27,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 27,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 28,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 28,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 29,
+   "premium": false,
+   "diamantes": 13,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 29,
+   "premium": true,
+   "diamantes": 36,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 30,
+   "premium": false,
+   "diamantes": 60,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "🌙 Sábio da Magia"
+    }
+   ]
+  },
+  {
+   "nivel": 30,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "style",
+     "val": "sp_glacial"
+    }
+   ]
+  },
+  {
+   "nivel": 31,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 31,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 32,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 32,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 33,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 33,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 34,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 34,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 35,
+   "premium": false,
+   "diamantes": 50,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 35,
+   "premium": true,
+   "diamantes": 100,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "🌟 Élfico Imortal"
+    }
+   ]
+  },
+  {
+   "nivel": 36,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 36,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 37,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 37,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 38,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 38,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 39,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 39,
+   "premium": true,
+   "diamantes": 40,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 40,
+   "premium": false,
+   "diamantes": 80,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "💜 Discípulo de Frieren"
+    }
+   ]
+  },
+  {
+   "nivel": 40,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "frame",
+     "val": "frame_glacial"
+    }
+   ]
+  },
+  {
+   "nivel": 41,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 41,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 42,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 42,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 43,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 43,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 44,
+   "premium": false,
+   "diamantes": 16,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 44,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 45,
+   "premium": false,
+   "diamantes": 60,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 45,
+   "premium": true,
+   "diamantes": 80,
+   "cosmeticos": [
+    {
+     "type": "avatar",
+     "val": "sp_frieren_adult"
+    }
+   ]
+  },
+  {
+   "nivel": 46,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 46,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 47,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 47,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 48,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 48,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 49,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 49,
+   "premium": true,
+   "diamantes": 44,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 50,
+   "premium": false,
+   "diamantes": 100,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "⚡ Mago de Classe S"
+    }
+   ]
+  },
+  {
+   "nivel": 50,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "style",
+     "val": "sp_frieren_aurora"
+    }
+   ]
+  },
+  {
+   "nivel": 51,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 51,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 52,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 52,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 53,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 53,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 54,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 54,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 55,
+   "premium": false,
+   "diamantes": 70,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 55,
+   "premium": true,
+   "diamantes": 140,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "🔮 Arquimago Élfico"
+    }
+   ]
+  },
+  {
+   "nivel": 56,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 56,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 57,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 57,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 58,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 58,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 59,
+   "premium": false,
+   "diamantes": 19,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 59,
+   "premium": true,
+   "diamantes": 48,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 60,
+   "premium": false,
+   "diamantes": 100,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 60,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "frame",
+     "val": "frame_eterno"
+    }
+   ]
+  },
+  {
+   "nivel": 61,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 61,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 62,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 62,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 63,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 63,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 64,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 64,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 65,
+   "premium": false,
+   "diamantes": 80,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 65,
+   "premium": true,
+   "diamantes": 100,
+   "cosmeticos": [
+    {
+     "type": "avatar",
+     "val": "sp_frieren_staff"
+    }
+   ]
+  },
+  {
+   "nivel": 66,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 66,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 67,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 67,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 68,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 68,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 69,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 69,
+   "premium": true,
+   "diamantes": 52,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 70,
+   "premium": false,
+   "diamantes": 120,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "🌌 Além do Tempo"
+    }
+   ]
+  },
+  {
+   "nivel": 70,
+   "premium": true,
+   "diamantes": 0,
+   "cosmeticos": [
+    {
+     "type": "style",
+     "val": "sp_transcendente"
+    }
+   ]
+  },
+  {
+   "nivel": 71,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 71,
+   "premium": true,
+   "diamantes": 56,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 72,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 72,
+   "premium": true,
+   "diamantes": 56,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 73,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 73,
+   "premium": true,
+   "diamantes": 56,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 74,
+   "premium": false,
+   "diamantes": 22,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 74,
+   "premium": true,
+   "diamantes": 56,
+   "cosmeticos": []
+  },
+  {
+   "nivel": 75,
+   "premium": false,
+   "diamantes": 300,
+   "cosmeticos": [
+    {
+     "type": "title",
+     "val": "🏁 Sobrevivente da Época 2"
+    }
+   ]
+  },
+  {
+   "nivel": 75,
+   "premium": true,
+   "diamantes": 800,
+   "cosmeticos": [
+    {
+     "type": "avatar",
+     "val": "sp_frieren_final"
+    },
+    {
+     "type": "title",
+     "val": "💫 Lenda da Época 2"
+    },
+    {
+     "type": "frame",
+     "val": "frame_divino_frieren"
+    }
+   ]
+  }
+ ],
+ "conquistas": [
+  {
+   "id": "nivel_5",
+   "nome": "Pupilo",
+   "descricao": "Alcança o nível 5. O treino começa.",
+   "icone": "📘",
+   "raridade": "bronze",
+   "diamantes": 30,
+   "titulo": null,
+   "condicao": "nivel",
+   "alvo": 5,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "nivel_15",
+   "nome": "Ninja Genin",
+   "descricao": "Alcança o nível 15. Passaste no exame Chūnin.",
+   "icone": "🥷",
+   "raridade": "bronze",
+   "diamantes": 75,
+   "titulo": null,
+   "condicao": "nivel",
+   "alvo": 15,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "nivel_30",
+   "nome": "Capitão da Soul Society",
+   "descricao": "Alcança o nível 30. A Soul Society aceita-te.",
+   "icone": "⚔️",
+   "raridade": "prata",
+   "diamantes": 150,
+   "titulo": "Capitão",
+   "condicao": "nivel",
+   "alvo": 30,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "nivel_50",
+   "nome": "Guerreiro Z",
+   "descricao": "Alcança o nível 50. O teu ki transborda.",
+   "icone": "💥",
+   "raridade": "ouro",
+   "diamantes": 400,
+   "titulo": "Guerreiro Z",
+   "condicao": "nivel",
+   "alvo": 50,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "nivel_75",
+   "nome": "Hashira",
+   "descricao": "Alcança o nível 75. Apenas 9 em todo o Japão.",
+   "icone": "🗡️",
+   "raridade": "diamante",
+   "diamantes": 800,
+   "titulo": "Hashira",
+   "condicao": "nivel",
+   "alvo": 75,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "nivel_100",
+   "nome": "Rei dos Piratas",
+   "descricao": "Alcança o nível 100. Conquistaste o mundo.",
+   "icone": "👑",
+   "raridade": "lendario",
+   "diamantes": 2000,
+   "titulo": "Rei dos Piratas",
+   "condicao": "nivel",
+   "alvo": 100,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "pontos_5k",
+   "nome": "Iniciante Determinado",
+   "descricao": "Acumula 5.000 pontos totais.",
+   "icone": "⭐",
+   "raridade": "bronze",
+   "diamantes": 50,
+   "titulo": null,
+   "condicao": "pontos",
+   "alvo": 5000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "pontos_25k",
+   "nome": "Veterano do Campo de Batalha",
+   "descricao": "Acumula 25.000 pontos. Sobreviveste a muitos combates.",
+   "icone": "🌟",
+   "raridade": "prata",
+   "diamantes": 150,
+   "titulo": "Veterano",
+   "condicao": "pontos",
+   "alvo": 25000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "pontos_100k",
+   "nome": "Lendário",
+   "descricao": "Acumula 100.000 pontos. O teu nome ficará na história.",
+   "icone": "🏅",
+   "raridade": "ouro",
+   "diamantes": 600,
+   "titulo": "Lendário",
+   "condicao": "pontos",
+   "alvo": 100000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "pontos_500k",
+   "nome": "Ultra Instinto",
+   "descricao": "Acumula 500.000 pontos. Transcendeste os teus limites.",
+   "icone": "✨",
+   "raridade": "lendario",
+   "diamantes": 3000,
+   "titulo": "Ultra Instinto",
+   "condicao": "pontos",
+   "alvo": 500000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "streak_7",
+   "nome": "Semana de Treino",
+   "descricao": "Joga 7 dias seguidos. A disciplina começa aqui.",
+   "icone": "🔥",
+   "raridade": "bronze",
+   "diamantes": 100,
+   "titulo": null,
+   "condicao": "dias_seguidos",
+   "alvo": 7,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "streak_30",
+   "nome": "Modo de Treinamento Duro",
+   "descricao": "Joga 30 dias seguidos. Rock Lee treinaria orgulhoso.",
+   "icone": "💪",
+   "raridade": "prata",
+   "diamantes": 350,
+   "titulo": "Discípulo",
+   "condicao": "dias_seguidos",
+   "alvo": 30,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "streak_100",
+   "nome": "Asceta",
+   "descricao": "Joga 100 dias seguidos. Dedicação sobre-humana.",
+   "icone": "🧘",
+   "raridade": "ouro",
+   "diamantes": 1200,
+   "titulo": "Asceta",
+   "condicao": "dias_seguidos",
+   "alvo": 100,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "streak_365",
+   "nome": "Imortal",
+   "descricao": "Joga 365 dias seguidos. Um ano inteiro. Impossível?",
+   "icone": "♾️",
+   "raridade": "lendario",
+   "diamantes": 10000,
+   "titulo": "Imortal",
+   "condicao": "dias_seguidos",
+   "alvo": 365,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "db_50",
+   "nome": "Estudante de Kame House",
+   "descricao": "Joga Dragon Ball 50 vezes.",
+   "icone": "🐢",
+   "raridade": "bronze",
+   "diamantes": 75,
+   "titulo": null,
+   "condicao": "jogos_db",
+   "alvo": 50,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "db_200",
+   "nome": "Saiyajin de Elite",
+   "descricao": "Joga Dragon Ball 200 vezes. O teu poder de combate é real.",
+   "icone": "🔵",
+   "raridade": "prata",
+   "diamantes": 250,
+   "titulo": "Saiyajin de Elite",
+   "condicao": "jogos_db",
+   "alvo": 200,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "db_500",
+   "nome": "Filho do Kakaroto",
+   "descricao": "Joga Dragon Ball 500 vezes. Tornaste-te a lenda.",
+   "icone": "💫",
+   "raridade": "ouro",
+   "diamantes": 700,
+   "titulo": "Super Saiyajin",
+   "condicao": "jogos_db",
+   "alvo": 500,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "db_pontos_50k",
+   "nome": "Torneio das Artes Marciais",
+   "descricao": "Acumula 50.000 pontos no modo Dragon Ball.",
+   "icone": "🏆",
+   "raridade": "ouro",
+   "diamantes": 500,
+   "titulo": null,
+   "condicao": "pontos_db_total",
+   "alvo": 50000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "jjk_50",
+   "nome": "Estudante de Jujutsu",
+   "descricao": "Joga JJK 50 vezes. A Escola Superior aceita-te.",
+   "icone": "🟣",
+   "raridade": "bronze",
+   "diamantes": 75,
+   "titulo": null,
+   "condicao": "jogos_jjk",
+   "alvo": 50,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "jjk_200",
+   "nome": "Feiticeiro de Grau 2",
+   "descricao": "Joga JJK 200 vezes. As maldições temem-te.",
+   "icone": "🗡️",
+   "raridade": "prata",
+   "diamantes": 250,
+   "titulo": "Feiticeiro",
+   "condicao": "jogos_jjk",
+   "alvo": 200,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "jjk_500",
+   "nome": "Grau Especial",
+   "descricao": "Joga JJK 500 vezes. Apenas 4 no mundo inteiro.",
+   "icone": "☄️",
+   "raridade": "ouro",
+   "diamantes": 700,
+   "titulo": "Grau Especial",
+   "condicao": "jogos_jjk",
+   "alvo": 500,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "avatar_10",
+   "nome": "Colecionador Casual",
+   "descricao": "Desbloqueia 10 avatares diferentes.",
+   "icone": "🖼️",
+   "raridade": "bronze",
+   "diamantes": 100,
+   "titulo": null,
+   "condicao": "avatares",
+   "alvo": 10,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "avatar_25",
+   "nome": "Colecionador Dedicado",
+   "descricao": "Desbloqueia 25 avatares.",
+   "icone": "🎨",
+   "raridade": "prata",
+   "diamantes": 300,
+   "titulo": "Colecionador",
+   "condicao": "avatares",
+   "alvo": 25,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "avatar_50",
+   "nome": "Museu de Anime",
+   "descricao": "Desbloqueia 50 avatares. Uma obra de arte.",
+   "icone": "🏛️",
+   "raridade": "ouro",
+   "diamantes": 800,
+   "titulo": "Curador",
+   "condicao": "avatares",
+   "alvo": 50,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "estilos_5",
+   "nome": "Estilista Ninja",
+   "descricao": "Desbloqueia 5 estilos de nome.",
+   "icone": "✍️",
+   "raridade": "bronze",
+   "diamantes": 60,
+   "titulo": null,
+   "condicao": "estilos",
+   "alvo": 5,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "estilos_15",
+   "nome": "Mestre da Caligrafia",
+   "descricao": "Desbloqueia 15 estilos de nome.",
+   "icone": "🖌️",
+   "raridade": "prata",
+   "diamantes": 200,
+   "titulo": "Calígrafo",
+   "condicao": "estilos",
+   "alvo": 15,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "diamantes_500",
+   "nome": "Caçador de Recompensas",
+   "descricao": "Acumula 500 💎 em simultâneo.",
+   "icone": "💎",
+   "raridade": "bronze",
+   "diamantes": 0,
+   "titulo": null,
+   "condicao": "diamantes",
+   "alvo": 500,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "diamantes_5000",
+   "nome": "Mercador do Mar",
+   "descricao": "Acumula 5.000 💎 em simultâneo. O Barão de Berry aprovaria.",
+   "icone": "💰",
+   "raridade": "prata",
+   "diamantes": 0,
+   "titulo": "Mercador",
+   "condicao": "diamantes",
+   "alvo": 5000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "diamantes_25000",
+   "nome": "Shinigami Abastado",
+   "descricao": "Acumula 25.000 💎 em simultâneo.",
+   "icone": "🌕",
+   "raridade": "ouro",
+   "diamantes": 0,
+   "titulo": "Abastado",
+   "condicao": "diamantes",
+   "alvo": 25000,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "top_100",
+   "nome": "No Radar",
+   "descricao": "Entra no Top 100 do ranking geral.",
+   "icone": "📡",
+   "raridade": "prata",
+   "diamantes": 200,
+   "titulo": null,
+   "condicao": "ranking",
+   "alvo": 100,
+   "disponivel": false,
+   "oculta": false
+  },
+  {
+   "id": "top_10",
+   "nome": "Predador do Ranking",
+   "descricao": "Entra no Top 10 do ranking geral.",
+   "icone": "🎯",
+   "raridade": "ouro",
+   "diamantes": 600,
+   "titulo": "Predador",
+   "condicao": "ranking",
+   "alvo": 10,
+   "disponivel": false,
+   "oculta": false
+  },
+  {
+   "id": "top_1",
+   "nome": "O Mais Forte",
+   "descricao": "Chega ao 1.º lugar do ranking. Um e único.",
+   "icone": "🥇",
+   "raridade": "lendario",
+   "diamantes": 2500,
+   "titulo": "O Mais Forte",
+   "condicao": "ranking",
+   "alvo": 1,
+   "disponivel": false,
+   "oculta": false
+  },
+  {
+   "id": "sp_nivel_10",
+   "nome": "Explorador da Época",
+   "descricao": "Alcança o nível 10 no Season Pass.",
+   "icone": "🎫",
+   "raridade": "bronze",
+   "diamantes": 100,
+   "titulo": null,
+   "condicao": "sp_nivel",
+   "alvo": 10,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "sp_completo",
+   "nome": "Mestre da Época",
+   "descricao": "Completa o Season Pass inteiro.",
+   "icone": "🏁",
+   "raridade": "ouro",
+   "diamantes": 1000,
+   "titulo": "Mestre da Época",
+   "condicao": "sp_nivel",
+   "alvo": 50,
+   "disponivel": true,
+   "oculta": false
+  },
+  {
+   "id": "sniper",
+   "nome": "🎯 Sniper",
+   "descricao": "Acerta o personagem na primeira tentativa.",
+   "icone": "🎯",
+   "raridade": "diamante",
+   "diamantes": 500,
+   "titulo": "Sniper",
+   "condicao": "acertos_1a",
+   "alvo": 1,
+   "disponivel": true,
+   "oculta": true
+  },
+  {
+   "id": "noob",
+   "nome": "🤡 Noob Perfeito",
+   "descricao": "Dá 10 palpites errados no mesmo jogo.",
+   "icone": "🤡",
+   "raridade": "bronze",
+   "diamantes": 20,
+   "titulo": null,
+   "condicao": "max_erros",
+   "alvo": 10,
+   "disponivel": true,
+   "oculta": true
+  },
+  {
+   "id": "maratonista",
+   "nome": "🏃 Maratonista",
+   "descricao": "Acerta em dois jogos diferentes no mesmo dia, 7 dias seguidos.",
+   "icone": "🏃",
+   "raridade": "diamante",
+   "diamantes": 400,
+   "titulo": "Maratonista",
+   "condicao": "dias_maratona",
+   "alvo": 7,
+   "disponivel": true,
+   "oculta": true
+  },
+  {
+   "id": "semanal_top3",
+   "nome": "🥉 Pódio Semanal",
+   "descricao": "Termina no Top 3 do ranking semanal.",
+   "icone": "🥉",
+   "raridade": "diamante",
+   "diamantes": 600,
+   "titulo": "Pódio",
+   "condicao": "semanal",
+   "alvo": 3,
+   "disponivel": false,
+   "oculta": true
+  },
+  {
+   "id": "semanal_1",
+   "nome": "🥇 Campeão Semanal",
+   "descricao": "Termina em 1.º lugar no ranking semanal.",
+   "icone": "🥇",
+   "raridade": "lendario",
+   "diamantes": 1500,
+   "titulo": "Campeão Semanal",
+   "condicao": "semanal",
+   "alvo": 1,
+   "disponivel": false,
+   "oculta": true
+  }
+ ]
+}

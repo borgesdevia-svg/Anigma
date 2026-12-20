@@ -1,0 +1,14 @@
+{
+  "name": "ANIGMA — adivinha o personagem de anime do dia",
+  "short_name": "ANIGMA",
+  "description": "Jogo diário de adivinhar personagens de anime.",
+  "lang": "pt-PT",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#0a0a0f",
+  "icons": [
+    { "src": "/imagens/logo-site.png", "sizes": "1536x1024", "type": "image/png", "purpose": "any" }
+  ]
+}

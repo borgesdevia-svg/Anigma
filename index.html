@@ -5,13 +5,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANIGMA — adivinha o personagem de anime do dia</title>
+  <meta name="theme-color" content="#0a0a0f">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ANIGMA">
+  <meta property="og:title" content="ANIGMA — adivinha o personagem de anime do dia">
+  <meta property="og:description" content="Jogo diário de adivinhar personagens de anime. Cada palpite dá-te pistas por cores e setas.">
+  <meta property="og:locale" content="pt_PT">
+  <link rel="canonical" href="https://anigma-xi.vercel.app/">
+  <meta property="og:url" content="https://anigma-xi.vercel.app/">
+  <meta property="og:image" content="https://anigma-xi.vercel.app/imagens/logo-site.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/imagens/logo-site.png">
   <meta name="description" content="Jogo diário de adivinhar personagens de anime. Cada palpite dá-te pistas por cores e setas.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="Style.css">
+  <link rel="stylesheet" href="/css/base.css">
   </head>
 
 <body>
@@ -27,7 +38,7 @@
         <h1 class="hero-title" id="heroTitulo">Quem é o personagem de hoje?</h1>
         <p class="hero-text">Escreve o nome de um personagem. Cada palpite mostra por cores o que tem em comum com o personagem secreto. Há um novo desafio todos os dias.</p>
         <div class="hero-actions">
-          <a class="btn-hero" id="heroJogar" href="Jogos/dragonball.html"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span id="heroJogarTxt">Jogar o desafio de hoje</span></a>
+          <a class="btn-hero" id="heroJogar" href="/jogos/dragonball.html"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span id="heroJogarTxt">Jogar o desafio de hoje</span></a>
           <a class="btn-ghost" href="#como-jogar">Ver as regras</a>
         </div>
         <p class="hero-meta">Novo personagem em <strong id="heroTimer">--:--:--</strong></p>
@@ -41,15 +52,15 @@
 
     <h2 class="section-label" id="animes">Escolhe um anime</h2>
     <div class="anime-grid">
-      <a class="anime-card" href="Jogos/dragonball.html" data-jogo="Jogos/dragonball.html" data-nome="Dragon Ball">
+      <a class="anime-card" href="/jogos/dragonball.html" data-jogo="/jogos/dragonball.html" data-nome="Dragon Ball">
         <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Dragon_Ball.webp" alt="Dragon Ball" loading="lazy"><span class="badge-estado on">Disponível</span></div>
         <div class="anime-name">Dragon Ball</div>
       </a>
-      <a class="anime-card" href="Jogos/jujutsukaisen.html" data-jogo="Jogos/jujutsukaisen.html" data-nome="Jujutsu Kaisen">
+      <a class="anime-card" href="/jogos/jujutsukaisen.html" data-jogo="/jogos/jujutsukaisen.html" data-nome="Jujutsu Kaisen">
         <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Jujutsu_Kaisen.webp" alt="Jujutsu Kaisen" loading="lazy"><span class="badge-estado on">Disponível</span></div>
         <div class="anime-name">Jujutsu Kaisen</div>
       </a>
-      <a class="anime-card" href="Jogos/demonslayer.html" data-jogo="Jogos/demonslayer.html" data-nome="Demon Slayer">
+      <a class="anime-card" href="/jogos/demonslayer.html" data-jogo="/jogos/demonslayer.html" data-nome="Demon Slayer">
         <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Demon_Slayer.webp" alt="Demon Slayer" loading="lazy"><span class="badge-estado on">Disponível</span></div>
         <div class="anime-name">Demon Slayer</div>
       </a>
@@ -194,7 +205,7 @@
 
     <div class="about-wrap">
       <div class="about-photo">
-        <img src="Imagens/LogoSite/Imagem Borges/Borges.jpg" alt="Borges, criador do projeto" loading="lazy">
+        <img src="/imagens/borges.jpg" alt="Borges, criador do projeto" loading="lazy">
       </div>
       <div class="about-content">
         <div class="about-tag">Criador do projeto</div>
@@ -209,17 +220,8 @@
 
   <footer>&copy; <span data-ano>2025</span> ANIGMA</footer>
 
-  <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
-  <script src="supabase.js"></script>
-  <script src="layout.js"></script>
-  <script src="Db.js"></script>
-  <script src="nameStyles.js"></script>
-  <script src="Seasonpass.js"></script>
-  <script src="auth.js"></script>
-  <script src="Tema.js"></script>
-  <script src="transicao.js"></script>
-  <script src="home.js"></script>
 
+  <script type="module" src="/js/paginas/index.js"></script>
 </body>
 
 </html>

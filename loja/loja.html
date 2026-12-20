@@ -1,17 +1,29 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANIGMA — Loja</title>
+  <meta name="description" content="Loja do ANIGMA: temas, avatares, estilos de nome e boosters com diamantes ganhos a jogar.">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ANIGMA">
+  <meta property="og:title" content="ANIGMA — Loja">
+  <meta property="og:description" content="Loja do ANIGMA: temas, avatares, estilos de nome e boosters com diamantes ganhos a jogar.">
+  <meta property="og:locale" content="pt_PT">
+  <link rel="canonical" href="https://anigma-xi.vercel.app/loja/loja.html">
+  <meta property="og:url" content="https://anigma-xi.vercel.app/loja/loja.html">
+  <meta property="og:image" content="https://anigma-xi.vercel.app/imagens/logo-site.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/imagens/logo-site.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="../Style.css">
-  <link rel="stylesheet" href="loja.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/paginas/loja.css">
 </head>
 
 <body>
@@ -49,13 +61,13 @@
           <div class="shop-card-title">Caixa de Avatar</div>
           <div class="shop-card-desc">Avatar aleatório para o teu perfil. Pode ser animado e de raridade Lendária!</div>
           <div class="shop-card-chances">
-            <span class="chance-tag" style="color:#31f700;">● 60% Comum</span>
-            <span class="chance-tag" style="color:#ffcc00;">● 30% Raro</span>
-            <span class="chance-tag" style="color:#ff4444;">● 9% Épico</span>
-            <span class="chance-tag" style="color:#b44dff;">● 1% Lendário</span>
+            <span class="chance-tag" style="color:#31f700;">● <span data-chance="caixa_avatar_1:easy">…</span>% Comum</span>
+            <span class="chance-tag" style="color:#ffcc00;">● <span data-chance="caixa_avatar_1:medium">…</span>% Raro</span>
+            <span class="chance-tag" style="color:#ff4444;">● <span data-chance="caixa_avatar_1:hard">…</span>% Épico</span>
+            <span class="chance-tag" style="color:#b44dff;">● <span data-chance="caixa_avatar_1:impossible">…</span>% Lendário</span>
           </div>
-          <button class="btn-buy" onclick="comprarItem('caixa_avatar_1', 1000)">
-            <span>1000💎</span> Comprar
+          <button class="btn-buy" data-comprar-item="caixa_avatar_1">
+            <span><span data-preco="caixa_avatar_1">…</span>💎</span> Comprar
           </button>
         </div>
 
@@ -66,13 +78,13 @@
           <div class="shop-card-title">Caixa de Estilo</div>
           <div class="shop-card-desc">Desbloqueia um estilo de nome exclusivo e aleatório para o teu perfil.</div>
           <div class="shop-card-chances">
-            <span class="chance-tag" style="color:#aaa;">● 60% Comum</span>
-            <span class="chance-tag" style="color:#38bdf8;">● 25% Raro</span>
-            <span class="chance-tag" style="color:#a78bfa;">● 13% Épico</span>
-            <span class="chance-tag" style="color:#fbbf24;">● 2% Lendário</span>
+            <span class="chance-tag" style="color:#aaa;">● <span data-chance="caixa_nome_1:comum">…</span>% Comum</span>
+            <span class="chance-tag" style="color:#38bdf8;">● <span data-chance="caixa_nome_1:raro">…</span>% Raro</span>
+            <span class="chance-tag" style="color:#a78bfa;">● <span data-chance="caixa_nome_1:epico">…</span>% Épico</span>
+            <span class="chance-tag" style="color:#fbbf24;">● <span data-chance="caixa_nome_1:lendario">…</span>% Lendário</span>
           </div>
-          <button class="btn-buy" onclick="comprarItem('caixa_nome_1', 650)">
-            <span>650💎</span> Comprar
+          <button class="btn-buy" data-comprar-item="caixa_nome_1">
+            <span><span data-preco="caixa_nome_1">…</span>💎</span> Comprar
           </button>
         </div>
 
@@ -110,9 +122,9 @@
             </div>
             <span class="preview-label" style="color:#6090e0;text-shadow:0 0 10px #6090e0;">A N I G M A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-bleach" onclick="comprarTema('bleach', 5000)"
+          <button class="btn-buy" id="btn-tema-bleach" data-comprar-tema="bleach"
             style="background:linear-gradient(135deg,#6090e0,#3060c0);color:#fff;box-shadow:0 4px 16px rgba(96,144,224,0.3);width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;">
-            <span>5000 💎</span> Desbloquear
+            <span><span data-preco="tema_bleach">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -132,9 +144,9 @@
             <span class="preview-label" style="color:#8acd5a;text-shadow:0 0 10px rgba(90,138,58,0.6);">A N I G M
               A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-aot" onclick="comprarTema('aot', 8000)"
+          <button class="btn-buy" id="btn-tema-aot" data-comprar-tema="aot"
             style="background:linear-gradient(135deg,#5a8a3a,#3a6020);color:#fff;box-shadow:0 4px 16px rgba(90,138,58,0.3);width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;">
-            <span>8000 💎</span> Desbloquear
+            <span><span data-preco="tema_aot">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -156,9 +168,9 @@
             <span class="preview-label" style="color:#c4b5fd;text-shadow:0 0 12px rgba(139,92,246,0.8);">A N I G M
               A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-jjk" onclick="comprarTema('jjk', 12000)"
+          <button class="btn-buy" id="btn-tema-jjk" data-comprar-tema="jjk"
             style="background:linear-gradient(135deg,#8b5cf6,#6328b4);color:#fff;box-shadow:0 4px 16px rgba(139,92,246,0.3);width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;">
-            <span>12000 💎</span> Desbloquear
+            <span><span data-preco="tema_jjk">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -181,9 +193,9 @@
             <span class="preview-label" style="color:#ffb800;text-shadow:0 0 12px rgba(255,184,0,0.8);">A N I G M
               A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-dragonball" onclick="comprarTema('dragonball', 15000)"
+          <button class="btn-buy" id="btn-tema-dragonball" data-comprar-tema="dragonball"
             style="background:linear-gradient(135deg,#ffb800,#ff6b00);color:#0d0800;box-shadow:0 4px 16px rgba(255,184,0,0.3);width:100%;padding:12px;border-radius:8px;border:none;font-weight:800;">
-            <span>15000 💎</span> Desbloquear
+            <span><span data-preco="tema_dragonball">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -206,9 +218,9 @@
             <span class="preview-label" style="color:#6ab0d4;text-shadow:0 0 10px rgba(106,176,212,0.7);">A N I G M
               A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-demonslayer" onclick="comprarTema('demonslayer', 18000)"
+          <button class="btn-buy" id="btn-tema-demonslayer" data-comprar-tema="demonslayer"
             style="background:linear-gradient(135deg,#6ab0d4,#cc2244);color:#fff;box-shadow:0 4px 16px rgba(106,176,212,0.3);width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;">
-            <span>18000 💎</span> Desbloquear
+            <span><span data-preco="tema_demonslayer">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -242,9 +254,9 @@
               style="color:#ff69b4;text-shadow:0 0 12px rgba(255,105,180,0.8), 0 0 24px rgba(255,215,0,0.4);">A N I G M
               A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-sailormoon" onclick="comprarTema('sailormoon', 22000)"
+          <button class="btn-buy" id="btn-tema-sailormoon" data-comprar-tema="sailormoon"
             style="background:linear-gradient(135deg,#ff69b4,#ffd700);color:#150520;box-shadow:0 4px 16px rgba(255,105,180,0.4);width:100%;padding:12px;border-radius:8px;border:none;font-weight:800;">
-            <span>22000 💎</span> Desbloquear
+            <span><span data-preco="tema_sailormoon">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -279,9 +291,9 @@
               style="color:#ff4500;text-shadow:0 0 12px rgba(255,69,0,0.9), 0 0 24px rgba(139,0,0,0.5);">A N I G M
               A</span>
           </div>
-          <button class="btn-buy" id="btn-tema-chainsawman" onclick="comprarTema('chainsawman', 25000)"
+          <button class="btn-buy" id="btn-tema-chainsawman" data-comprar-tema="chainsawman"
             style="background:linear-gradient(135deg,#ff4500,#8b0000);color:#fff;box-shadow:0 4px 16px rgba(255,69,0,0.4);width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;">
-            <span>25000 💎</span> Desbloquear
+            <span><span data-preco="tema_chainsawman">…</span> 💎</span> Desbloquear
           </button>
         </div>
 
@@ -290,33 +302,8 @@
 
   </main>
 
-  <script src="https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
-  <script src="../supabase.js"></script>
-  <script src="../layout.js"></script>
-  <script src="../nameStyles.js"></script>
-  <script src="../Seasonpass.js"></script>
-  <script src="../auth.js"></script>
-  <script src="../Tema.js"></script>
-  <script src="../transicao.js"></script>
-  <script src="../avatars.js"></script>
-  <script src="../achievements.js"></script>
-  <script src="loja.js"></script>
 
-  <script>
-    function atualizarBotoesTemas() {
-      let unlocked = [];
-      try { const s = localStorage.getItem('anigma_unlocked_themes'); if (s) unlocked = JSON.parse(s); } catch (e) { }
-      ['bleach', 'aot', 'jjk', 'dragonball', 'demonslayer', 'sailormoon', 'chainsawman'].forEach(tema => {
-        const btn = document.getElementById(`btn-tema-${tema}`);
-        if (btn && unlocked.includes(tema)) {
-          btn.innerHTML = '✅ Desbloqueado';
-          btn.disabled = true;
-          btn.style.cssText = 'width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;font-family:inherit;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.4);cursor:not-allowed;box-shadow:none;';
-        }
-      });
-    }
-    document.addEventListener('DOMContentLoaded', atualizarBotoesTemas);
-  </script>
+  <script type="module" src="/js/paginas/loja.js"></script>
 </body>
 
 </html>

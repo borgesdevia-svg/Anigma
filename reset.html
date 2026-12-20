@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>ANIGMA — Nova palavra-passe</title>
+  <meta name="description" content="Define uma nova palavra-passe para a tua conta ANIGMA.">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ANIGMA">
+  <meta property="og:title" content="ANIGMA — Nova palavra-passe">
+  <meta property="og:description" content="Define uma nova palavra-passe para a tua conta ANIGMA.">
+  <meta property="og:locale" content="pt_PT">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/imagens/logo-site.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/paginas/login.css">
+</head>
+<body>
+
+  <div class="page-transition" id="pageTransition"></div>
+  <div class="sakura-container" id="sakuraContainer"></div>
+  <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
+  <div class="bg-photo"></div>
+  <div class="bg-overlay"></div>
+
+<!-- MAIN -->
+  <main class="login-page">
+    <div class="login-card">
+
+      <h1>Nova palavra-passe</h1>
+
+      <form id="resetForm" novalidate>
+
+        <p class="reset-intro" id="resetIntro">A confirmar o link do email...</p>
+
+        <label class="input-box">
+          <input type="password" id="resetPassword" placeholder="Nova palavra-passe" aria-label="Nova palavra-passe" autocomplete="new-password" minlength="6" required disabled>
+          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>
+        </label>
+
+        <label class="input-box">
+          <input type="password" id="resetPasswordConfirm" placeholder="Repete a palavra-passe" aria-label="Repete a palavra-passe" autocomplete="new-password" minlength="6" required disabled>
+          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></i>
+        </label>
+
+        <div id="resetMsg" class="form-msg" role="status" aria-live="polite"></div>
+
+        <button type="submit" class="btn-submit" id="btnReset" style="margin-top: 10px;" disabled>Guardar palavra-passe</button>
+
+        <div class="register-link">
+          Lembraste-te? <a href="login.html">Voltar ao login</a>
+        </div>
+
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    &copy; <span data-ano>2025</span> ANIGMA
+  </footer>
+
+
+  <script type="module" src="/js/paginas/reset.js"></script>
+</body>
+</html>

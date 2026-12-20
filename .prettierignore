@@ -1,0 +1,12 @@
+# Dependências e saídas de build
+node_modules/
+dist/
+package-lock.json
+
+# Fora do âmbito do formatador
+docs/
+public/imagens/
+supabase/
+
+# Tabelas de dados alinhadas à mão em colunas (o Prettier desfaria o alinhamento)
+js/jogos/dados/

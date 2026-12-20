@@ -1,0 +1,287 @@
+/* ANIGMA - login.css */
+
+html, body { height: 100%; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+header, footer {
+  flex: 0 0 auto;
+  z-index: 5;
+}
+
+/* MAIN centra o card */
+main.login-page {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  position: relative;
+  z-index: 3;
+}
+
+/* CARD */
+.login-card {
+  width: 360px;
+  max-width: 90%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 36px 30px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px) saturate(120%);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  color: #ffffff;
+}
+
+/* TITULO */
+.login-card h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 24px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* INPUTS */
+.input-box {
+  display: block;
+  position: relative;
+  margin: 12px 0;
+  border-radius: 30px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  transition: border-color 0.15s;
+}
+
+.input-box:focus-within {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.input-box input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  padding: 13px 42px 13px 18px;
+  font-size: 0.88rem;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.input-box input::placeholder {
+  color: rgba(255,255,255,0.64);
+}
+
+.input-box i {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(255,255,255,0.64);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+/* REMEMBER & FORGOT */
+.remember-forgot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.80rem;
+  color: rgba(255, 255, 255, 0.70);
+  margin: 10px 4px 20px;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.remember input[type="checkbox"] {
+  accent-color: #ffffff;
+  width: 13px;
+  height: 13px;
+}
+
+.forgot {
+  color: rgba(255, 255, 255, 0.70);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.forgot:hover {
+  color: #ffffff;
+}
+
+/* BOTAO SUBMIT */
+.btn-submit {
+  width: 100%;
+  background: #ffffff;
+  color: #111111;
+  border: none;
+  padding: 13px;
+  border-radius: 28px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.90rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  transition: opacity 0.15s, transform 0.12s;
+}
+
+.btn-submit:hover   { opacity: 0.90; }
+.btn-submit:active  { transform: translateY(1px); }
+
+/* BOTAO GOOGLE */
+.btn-google {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 11px;
+  border-radius: 28px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-google:hover { background: rgba(255, 255, 255, 0.1); }
+.btn-google img { width: 18px; height: 18px; }
+
+/* DIVISOR "OU" */
+.form-divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 20px 0;
+}
+.form-divider-line {
+  flex-grow: 1;
+  height: 1px;
+  background: rgba(255,255,255,0.15);
+}
+.form-divider span {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.64);
+}
+
+/* REGISTER LINK */
+.register-link {
+  margin-top: 16px;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.register-link a {
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: underline;
+  transition: opacity 0.15s;
+}
+
+.register-link a:hover { opacity: 0.75; }
+
+/* RESPONSIVE */
+@media (max-width: 420px) {
+  .login-card { padding: 26px 20px; }
+  .login-card h1 { font-size: 1.4rem; }
+}
+body.light-mode .login-card {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(0, 0, 0, 0.10);
+  color: #111111;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode .login-card h1 { color: #111111; }
+
+body.light-mode .input-box {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+body.light-mode .input-box:focus-within {
+  border-color: rgba(0, 0, 0, 0.30);
+}
+
+body.light-mode .input-box input {
+  color: #111111;
+}
+
+body.light-mode .input-box input::placeholder {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+body.light-mode .input-box i {
+  color: rgba(0, 0, 0, 0.40);
+}
+
+body.light-mode .remember-forgot { color: #555555; }
+body.light-mode .forgot { color: #555555; }
+body.light-mode .forgot:hover { color: #111111; }
+
+body.light-mode .btn-submit {
+  background: #111111;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+body.light-mode .btn-google {
+  background: rgba(0,0,0,0.04);
+  border-color: rgba(0,0,0,0.12);
+  color: #111111;
+}
+
+body.light-mode .form-divider-line {
+  background: rgba(0,0,0,0.15);
+}
+body.light-mode .form-divider span {
+  color: rgba(0,0,0,0.4);
+}
+
+body.light-mode .register-link { color: #555555; }
+body.light-mode .register-link a { color: #111111; }
+
+.form-msg {
+  font-size: 0.80rem;
+  margin-top: 10px;
+  min-height: 18px;
+  text-align: center;
+}
+/* v2 */
+main.login-page { width: 100%; max-width: none; }
+.login-card { width: min(380px, 100%); max-width: 100%; }
+.remember-forgot { flex-wrap: wrap; gap: 8px 12px; }
+.input-box input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 30px; }
+.login-card a:focus-visible, .btn-submit:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.input-box input::placeholder { color: rgba(255,255,255,0.6); }
+body.light-mode .input-box input::placeholder { color: #666; }
+/* Ícones SVG inline (substituem o Boxicons) */
+.input-box i svg { width: 1em; height: 1em; display: block; }
+/* «Esqueci-me» e «Reenviar email» são botões com aspeto de link */
+button.forgot, .btn-link {
+  background: none; border: 0; padding: 0; margin: 0;
+  font: inherit; cursor: pointer;
+}
+button.forgot:focus-visible, .btn-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.btn-link {
+  display: block; margin: 6px auto 0;
+  color: #ffffff; font-size: 0.80rem; font-weight: 600; text-decoration: underline;
+}
+.btn-link:disabled { opacity: 0.5; cursor: default; }
+body.light-mode .btn-link { color: #111111; }
+.reset-intro { font-size: 0.85rem; text-align: center; opacity: 0.8; margin: 0 0 8px; }

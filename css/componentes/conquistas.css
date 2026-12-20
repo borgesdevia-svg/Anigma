@@ -1,0 +1,43 @@
+/* conquistas.css — toast de conquista e cartões por raridade (js/features/conquistas.js) */
+@keyframes achIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+.achievement-toast{
+  position:fixed;bottom:24px;right:24px;
+  background:linear-gradient(135deg,#0f0f1a,#1a1a2e);
+  border:1px solid var(--ac,#f59e0b);border-radius:14px;
+  padding:14px 18px;display:flex;align-items:center;gap:13px;
+  z-index:99999;max-width:320px;color:#fff;
+  font-family:'DM Sans',sans-serif;
+  box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 24px var(--ag,rgba(245,158,11,.2));
+  animation:achIn .4s cubic-bezier(.2,.8,.2,1) forwards;
+}
+.ach-ti{font-size:2rem;flex-shrink:0;line-height:1;}
+.ach-tl{font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.ach-tn{font-size:.95rem;font-weight:800;margin:3px 0;}
+.ach-td{font-size:.72rem;opacity:.55;margin-bottom:3px;}
+.ach-tr{font-size:.78rem;color:#a3e635;}
+
+/* Cards no perfil */
+.ach-card.rarity-bronze  { border-color:rgba(205,127,50,.4);  }
+.ach-card.rarity-prata   { border-color:rgba(176,184,200,.4); }
+.ach-card.rarity-ouro    { border-color:rgba(255,215,0,.4);   }
+.ach-card.rarity-diamante{ border-color:rgba(56,189,248,.4);  }
+.ach-card.rarity-lendario{ border-color:rgba(167,139,250,.45);}
+.ach-card.rarity-lendario.unlocked{
+  background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(0,0,0,0));
+  box-shadow:0 0 20px rgba(167,139,250,.15);
+}
+.ach-badge{
+  display:inline-block;font-size:.6rem;font-weight:700;
+  letter-spacing:.8px;text-transform:uppercase;
+  padding:2px 7px;border-radius:4px;margin-bottom:5px;
+  border:1px solid currentColor;opacity:.8;
+}
+.ach-card.locked .ach-icon { filter:grayscale(1); opacity:.4; }
+.ach-card.hidden-locked .ach-info { filter:blur(3px); user-select:none; }
+.ach-card.em-breve { opacity:.6; }
+.ach-card.em-breve .ach-icon { filter:grayscale(1); opacity:.4; }
+.ach-em-breve{
+  display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:.8px;
+  text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-left:6px;
+  color:#fbbf24;border:1px solid rgba(251,191,36,.5);
+}

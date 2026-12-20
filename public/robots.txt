@@ -1,0 +1,10 @@
+# ANIGMA — páginas de conta e administração ficam fora dos motores de busca
+# (também têm <meta name="robots" content="noindex">).
+User-agent: *
+Disallow: /admin/
+Disallow: /login.html
+Disallow: /register.html
+Disallow: /reset.html
+Disallow: /perfil.html
+
+Sitemap: https://anigma-xi.vercel.app/sitemap.xml

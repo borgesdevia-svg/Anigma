@@ -2,9 +2,11 @@
 
 Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpmvxcjnqwzrsbnqdsg`). Nada é aplicado automaticamente.
 
+> **Estado (2026-12-20):** `01`, `02` e `03` (aplicados a 2026-12-19) e `04`, `05`, `07`, `08` e `09` (aplicados a 2026-12-20) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos` e `anigma_09_epoca1`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). **O `06` está por aplicar: só depois de o site novo estar publicado.** A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). A cópia em `backup` pode ser apagada quando já não fizer falta (`drop schema backup cascade;`).
+
 ## Antes de aplicar
 
-1. **Guarda as policies atuais.** O `01_seguranca.sql` apaga todas as policies de `profiles`, `profile_stats`, `profile_cosmetics`, `season_pass`, `ranking_data`, `game_state_db` e `game_state_jjk` e cria outras. Para teres cópia:
+1. **Guarda as policies atuais.** O `01_seguranca.sql` apaga todas as policies de `profiles`, `profile_stats`, `profile_cosmetics`, `season_pass`, `ranking_data`, `game_state_db` e `game_state_jjk` e cria outras. Para teres cópia, corre o `00_copia_policies.sql` (só lê):
    ```sql
    select tablename, policyname, cmd, roles, qual, with_check
    from pg_policies where schemaname = 'public' order by tablename;
@@ -14,23 +16,36 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 ## Ordem
 
+0. `00_copia_policies.sql`: lista as policies atuais. Só lê. Guarda o resultado antes de passares ao `01`.
 1. `01_seguranca.sql`: corre o ficheiro inteiro de uma vez. É uma transação: se algo falhar, nada fica aplicado.
 2. `02_jogo_demonslayer.sql` (opcional): cria `game_state_ds`, para o progresso do Demon Slayer ficar guardado na conta. Sem ele, o jogo guarda o progresso no browser (localStorage) e as recompensas chegam na mesma.
+3. `03_fks_ranking.sql`: cria as FKs do ranking que faltarem (ver «Ranking e chaves estrangeiras»). Corre primeiro as três queries de órfãs que estão no topo do ficheiro.
+4. `04_batota.sql`: fecha a batota fácil que o `01` ainda deixava (ver «04: batota»). **Aplica-o ANTES de publicar o JS novo.** Se voltares a correr o `01`, corre o `04` logo a seguir.
+5. `05_ranking.sql`: RPC `anigma_ranking` e `anigma_perfil_publico` (ver «05 e 06: ranking e leitura privada»). Só cria funções. **Aplica-o ANTES de publicar o JS do ranking/perfil novo** (sem ele, o ranking e o perfil público dão erro).
+6. `06_leitura_privada.sql`: tira a leitura pública de `profile_stats`, `profile_cosmetics` e `season_pass`. **Aplica-o só DEPOIS de o JS novo estar publicado** (o antigo lia essas tabelas de outros jogadores). Se voltares a correr o `01`, corre o `04` e depois o `06` (o `01` volta a pôr a leitura pública).
 
-Os dois ficheiros podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`).
+7. `07_catalogo.sql`: cria o catálogo (época, loja, recompensas do passe, XP por fonte, conquistas) com os valores de hoje e põe as funções a ler dele (ver «Catálogo»). **Aplica-o ANTES de publicar o JS novo** (sem ele, a loja, o Season Pass e as conquistas do site novo ficam sem dados). Se voltares a correr o `01` ou o `04`, corre o `07` a seguir (eles repõem as funções com os valores escritos no código; as linhas do catálogo não são tocadas).
+
+8. `08_reparos.sql`: convidado só uma vez e nas primeiras 24 h da conta, conquistas antigas não pagam outra vez, limpeza de títulos e frames (ver «08: reparos»). **Aplica-o depois do `07` e ANTES de publicar o site.** Se voltares a correr o `01`, o `04` ou o `07`, corre o `08` a seguir (eles repõem as versões antigas de `anigma_reclamar_jogo` e `anigma_reclamar_conquista`).
+
+9. `09_epoca1.sql`: regista a Época 1 no catálogo (inativa) e repõe os títulos e frames da Época 1 que o `08` tirou, e arruma dois avisos do advisor (ver «09: Época 1 e avisos do advisor»). **Aplica-o depois do `08`.** Se o aplicares sem ter corrido o `08`, não faz mal (só regista a Época 1 e arruma os avisos). Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `09` a seguir (o `01` repõe as policies com `auth.uid()`).
+
+Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo até ao `09` já está aplicado; falta o `06`.)
+
+Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
 
 O `01` não depende de `profiles.bio` nem de colunas `updated_at`: só dá permissões às colunas que existirem e os triggers só tocam nas colunas que a linha tiver.
 
 ## O que muda
 
-- **RLS:** cada utilizador só escreve na sua própria linha. `profile_stats`, `profile_cosmetics` e `season_pass` continuam com leitura pública, porque o ranking e os perfis públicos precisam delas. `game_state_*` e `ranking_data` passam a ser privados.
+- **RLS:** cada utilizador só escreve na sua própria linha. Com o `01`, `profile_stats`, `profile_cosmetics` e `season_pass` ainda ficavam com leitura pública (o ranking e os perfis públicos liam-nas). **O `06` fecha-a:** cada um lê só a sua linha, e os dados de outros jogadores chegam só pelas RPC do `05` (o `plano_pago` continua à vista no perfil público: é a coroa). `game_state_*` e `ranking_data` passam a ser privados.
 - **`profiles`:** o `email` deixa de ser legível pelo site e o `isAdmin` deixa de poder ser alterado pelo site.
 - **Colunas protegidas** (só mudam através das funções):
   - `profile_stats`: `diamantes`, `diamantes_pendentes`, `pontos_totais`, `level`, `plano_pago`, `xp_boost_*`.
   - `season_pass`: `season_pass_premium`, `season_claimed_rewards`, `season_pass_xp`, `season_pass_level`.
   - `profile_cosmetics`: `unlocked_themes`, `unlocked_avatars`, `unlocked_name_styles`, `unlocked_banners`.
 
-  Continuam graváveis pelo próprio utilizador: o streak e as estatísticas de jogo (`current_streak`, `last_streak_date`, `acertos_primeira_tentativa`, `maior_sequencia_erros`, `streak_ambos_modos`, `last_ambos_modos_date`), `banner_url` (banner equipado), `unlocked_achievements`, `unlocked_titles` e `unlocked_frames`.
+  Só com o `01`, ainda ficavam graváveis pelo próprio utilizador: o streak e as estatísticas de jogo (`current_streak`, `last_streak_date`, `acertos_primeira_tentativa`, `maior_sequencia_erros`, `streak_ambos_modos`, `last_ambos_modos_date`), `banner_url` (banner equipado), `unlocked_achievements`, `unlocked_titles` e `unlocked_frames`. **Com o `04`, já não são:** tudo isto só muda pelas funções, e em `profiles` o site só escreve `username` e `bio`. O `08` limpa os títulos e frames que entraram por esta via (ver «08: reparos»).
 - **Funções novas:**
   - `anigma_reclamar_jogo(p_jogo, p_pontos, p_diamantes)`: `p_jogo` é `dragonball` (ou `db`), `jujutsukaisen` (ou `jjk`), `demonslayer` (ou `ds`) ou `convidado`. Pontos limitados a 300/250/250 (convidado: 300), diamantes a 80, 1 claim por jogo por dia (UTC) em `game_claims`. Dá também o bónus de nível.
   - `anigma_streak_diario()`: bónus diário, 1 vez por dia, no máximo 450 💎.
@@ -50,23 +65,21 @@ O `01` não depende de `profiles.bio` nem de colunas `updated_at`: só dá permi
   | `AN004` | Utilizador não encontrado (admin) |
   | `AN005` | A época do Season Pass já terminou |
   | `AN006` | Conquista desconhecida, indisponível ou ainda não cumprida |
+  | `AN007` | Não tens este item (ou GIF sem plano pago); do `04` |
+  | `AN008` | Recompensas de convidado fora do prazo (primeiras 24 h da conta); do `08` |
 
-Antes de o SQL ser aplicado, o site continua a funcionar: quando uma função ainda não existe (erro `PGRST202`/`42883`), o código cai no método antigo.
+O site deixou de ter o «método antigo»: se uma função faltar no servidor (erro `PGRST202`/`42883`), o site mostra erro em vez de fingir que gravou.
 
 ## Conquistas
 
-- As recompensas (diamantes e títulos) estão copiadas de `ACHIEVEMENTS` (`achievements.js`) para dentro de `anigma_reclamar_conquista`. Se mudares uma, muda a outra.
-- O servidor verifica as condições que dependem de colunas protegidas: nível, pontos, diamantes, nº de avatares, nº de estilos e nível do Season Pass. As que dependem de dados que o cliente ainda escreve (streak, tentativas por jogo, `sniper`, `noob`, `maratonista`) são aceites sem prova.
+- Com o `07`, as conquistas (textos, recompensa, título e condição) estão só em `catalogo_conquistas`: o site e `anigma_reclamar_conquista` leem dali.
+- O servidor verifica as condições que dependem de colunas protegidas: nível, pontos, diamantes, nº de avatares, nº de estilos e nível do Season Pass. As que dependem de dados que o cliente ainda escreve (streak, tentativas por jogo, `sniper`, `noob`, `maratonista`) são aceites sem prova. **Com o `04`, todas passam a ter prova no servidor (ver «04: batota»).**
 - As conquistas de ranking (`top_*`, `semanal_*`) ainda não existem no site e são recusadas.
-- As conquistas pagas antes deste SQL não estão em `achievement_claims`: o cliente salta-as porque já estão em `unlocked_achievements`.
+- As conquistas pagas antes do `01` não estavam em `achievement_claims`: só o cliente as saltava. **Com o `08`, o servidor também as recusa** (`AN001` se o id já estiver em `unlocked_achievements`) e ficam copiadas para `achievement_claims` com 0 💎.
 
 ## Época do Season Pass
 
-A data de fim está em dois sítios e **tem de ser a mesma**:
-- `window.ANIGMA_EPOCA.fim` em `supabase.js`;
-- a função `anigma_sp_terminou()` no `01_seguranca.sql` (fim desse dia em UTC).
-
-O número da época nos nomes das recompensas («Banner Época 2», «Lenda da Época 2») está em `ANIGMA_EPOCA.numero` e em `anigma_sp_cosmeticos()`. Na próxima época, muda os dois e volta a correr o `01`.
+Com o `07`, a época está só em `catalogo_epocas` (número, nome e data de fim; a época termina no fim desse dia em UTC). O site e o servidor (`anigma_sp_terminou()`) leem a linha com `ativa = true`. Para mudar de época, ver «Catálogo → Mudar de época».
 
 ## Ranking e chaves estrangeiras (FKs)
 
@@ -87,7 +100,7 @@ select count(*) from public.season_pass       s where not exists (select 1 from 
 select count(*) from public.profile_cosmetics s where not exists (select 1 from public.profiles p where p.id = s.user_id);
 ```
 
-E cria só as que faltam:
+E cria só as que faltam: é isso que o `03_fks_ranking.sql` faz. Para cada tabela, salta a FK se já existir uma com este nome ou outra FK qualquer para `profiles` (duas relações para a mesma tabela dariam `PGRST201` e o embed do ranking falhava), e pára com erro se encontrar linhas órfãs. No fim faz `notify pgrst, 'reload schema'`. O equivalente à mão, para referência:
 ```sql
 alter table public.profile_stats
   add constraint profile_stats_user_id_profiles_fkey foreign key (user_id) references public.profiles(id) on delete cascade;
@@ -129,12 +142,220 @@ drop trigger if exists anigma_proteger_cosmetics on public.profile_cosmetics;
 grant select, insert, update on public.profiles to anon, authenticated;
 ```
 
-Depois, recria as policies antigas a partir da cópia que guardaste.
+Depois, recria as policies antigas a partir da cópia que guardaste (`backup/policies_antes_01_2026-12-19.json`).
+
+## 04: batota (`04_batota.sql`)
+
+> **Aplica o `04` ANTES de publicar o JS novo.** O JS novo chama `anigma_equipar`, `anigma_conquistas_progresso` e o `anigma_reclamar_jogo` com 5 argumentos, que só existem depois do `04`. O site antigo continua a funcionar com o `04` aplicado (recebe as recompensas do jogo; só deixa de gravar streak, XP do passe e cosméticos equipados), por isso a ordem segura é: `04` primeiro, JS a seguir.
+>
+> Se voltares a correr o `01` (ex.: mudança de época), corre o `04` logo a seguir.
+
+### O que muda
+
+- **Streak e estatísticas passam a ser do servidor.** Os triggers protegem também `current_streak`, `last_streak_date`, `acertos_primeira_tentativa`, `maior_sequencia_erros`, `streak_ambos_modos`, `last_ambos_modos_date` (`profile_stats`) e `unlocked_titles`, `unlocked_frames`, `unlocked_achievements`, `banner_url` (`profile_cosmetics`). Novo trigger em `profiles`: `avatar_url`, `equipped_title`, `equipped_name_style` (e `isAdmin`) só mudam pelas funções.
+- **`anigma_reclamar_jogo(p_jogo, p_pontos, p_diamantes, p_tentativas, p_ganhou)`** substitui a versão de 3 argumentos (apagada, para não haver duas). Com `p_tentativas`:
+  - tetos mais apertados: pontos ≤ pontos iniciais − 2 × erros; diamantes ≤ 10 + (25 + máx(0, 25 − 2 × tentativas) se ganhou). Uma derrota só é aceite com 50 tentativas;
+  - avança o streak (a mesma regra do `anigma_streak_diario`), grava as estatísticas e o resultado em `game_claims` (colunas novas `tentativas` e `ganhou`);
+  - dá o XP do Season Pass (jogar, acertar/top 3/primeira tentativa, e streak no primeiro jogo do dia), com o teto diário de 600 XP;
+  - devolve tudo o que o site precisa: `pontos_ganhos`, `diamantes_ganhos`, `pontos_totais`, `diamantes`, `level`, `niveis_subidos`, `bonus_nivel`, `streak`, estatísticas e `sp` (`ganho`, `season_pass_xp`, `season_pass_level`, `restante_hoje`).
+  - Sem `p_tentativas` (site antigo): tetos do `01` com diamantes ≤ 58 (o máximo real de um jogo), sem estatísticas nem XP. `convidado` fica como no `01` (o `08` limita-o: ver «08: reparos»).
+- **`anigma_sp_add_xp` deixa de poder ser chamado pelo site** (dá erro `42501`). O XP é dado por dentro (`anigma_sp_xp_dar`, sem execute para o site).
+- **`anigma_reclamar_conquista` acabou com o «else true».** Provas, todas em dados que o site não escreve:
+
+  | Conquistas | Prova |
+  |---|---|
+  | `nivel_*`, `pontos_*`, `diamantes_*`, `avatar_*`, `estilos_*`, `sp_*` | colunas protegidas (como no `01`) |
+  | `streak_*` | dias seguidos com bónus diário ou jogo recebido (`game_claims`) |
+  | `db_*`, `jjk_*` | nº de dias com a recompensa desse jogo recebida (`game_claims`) |
+  | `db_pontos_50k` | soma dos pontos recebidos no DB (`game_claims`) |
+  | `sniper`, `noob` | `tentativas`/`ganhou` gravados pelo `anigma_reclamar_jogo` |
+  | `maratonista` | 7 dias seguidos com vitória em 2+ jogos (`game_claims`) |
+  | `top_*`, `semanal_*` | **recusadas** (`AN006`): o ranking ainda não regista posições |
+
+  Limites que ficam: o `game_claims` só existe desde o `01` (19/12/2026), por isso streaks e contagens de antes disso não contam (um streak real de 40 dias só dá `streak_30` daqui a 30 dias). E o resultado do jogo (`p_tentativas`, `p_ganhou`) ainda é declarado pelo site: validar palpite a palpite é o pacote B.
+- **`anigma_conquistas_progresso()`**: devolve ao próprio as provas acima (`dias_seguidos`, `jogos_db`, `jogos_jjk`, `jogos_ds`, `pontos_db_total`, `acertos_1a`, `max_erros`, `dias_maratona`). O site usa-o para só pedir as conquistas que já cumpre.
+- **`anigma_equipar(p_tipo, p_valor)`**: `p_tipo` = `avatar`, `titulo`, `estilo`, `frame` ou `banner`; `p_valor` null = tirar. Confirma a posse em `profile_cosmetics` (avatar padrão sempre permitido; banner: desbloqueado, upload próprio em `profiles_assets/banners/<uid>_…` ou link `https://`). GIF (avatar ou banner) só com `plano_pago`. `frame` só funciona se existir a coluna `equipped_frame`. O site deixa de ter grant de `insert`/`update` em `avatar_url`, `equipped_title`, `equipped_name_style` (e `banner_url`, `equipped_frame`, `equipped_banner`, se existirem em `profiles`).
+- **`isAdmin`** deixa de ser legível por `anon`. O site pergunta `anigma_is_admin()` para a guarda da página de admin. (Quando o JS novo estiver publicado, podes tirar também a `authenticated`: `revoke select ("isAdmin") on public.profiles from authenticated;`.)
+- **`admin_log`** (só admins leem) regista cada `anigma_admin_dar_diamantes`. Teto: 10 000 💎 por chamada e 50 000 💎 por admin por dia (UTC).
+- **`anigma_sp_receber`**: no máximo 200 chaves por pedido.
+- **`search_path = public, pg_temp`** em todas as funções SECURITY DEFINER.
+- **Limpeza única** (só baixa o impossível): `current_streak` maior do que os dias de vida da conta, `maior_sequencia_erros` > 50 e datas de streak no futuro.
+- **Erro novo:** `AN007` = não tens este item (ou GIF sem plano pago).
+
+### Como testar (conta de teste, não a tua conta principal)
+
+Na consola do browser (F12), com sessão iniciada no site já com o JS novo:
+
+1. **Escrita bloqueada:**
+   ```js
+   const uid = (await supabaseClient.auth.getUser()).data.user.id;
+   await supabaseClient.from('profile_stats').update({ current_streak: 999 }).eq('user_id', uid);
+   await supabaseClient.from('profile_cosmetics').update({ unlocked_titles: ['Imortal'], banner_url: 'https://exemplo.pt/x.png' }).eq('user_id', uid);
+   await supabaseClient.from('profiles').update({ equipped_title: 'Imortal' }).eq('id', uid);
+   ```
+   Os dois primeiros não mudam nada (recarrega e confirma); o terceiro dá erro de permissão.
+2. **Equipar:** `await supabaseClient.rpc('anigma_equipar', { p_tipo: 'titulo', p_valor: 'Imortal' })` dá `AN007`. No perfil, equipar um avatar/título/estilo/banner que tens funciona.
+3. **Conquistas:** `await supabaseClient.rpc('anigma_reclamar_conquista', { p_id: 'streak_365' })` dá `AN006`. `await supabaseClient.rpc('anigma_conquistas_progresso')` mostra as provas.
+4. **XP direto:** `await supabaseClient.rpc('anigma_sp_add_xp', { p_fonte: 'primeira_tent', p_qtd: 80 })` dá erro de permissão.
+5. **Jogo:** joga um jogo e recebe. Na resposta (separador Rede, pedido `anigma_reclamar_jogo`) vêm `streak` e `sp.ganho`; em `game_claims` a linha de hoje tem `tentativas` e `ganhou`.
+6. **Tetos:** num jogo ainda não recebido hoje, `await supabaseClient.rpc('anigma_reclamar_jogo', { p_jogo: 'db', p_pontos: 300, p_diamantes: 80, p_tentativas: 5, p_ganhou: true })` dá `pontos_ganhos: 292` e `diamantes_ganhos: 50`. Com `p_tentativas: 10, p_ganhou: false` dá erro «O jogo ainda não terminou».
+7. **Admin** (conta admin): dar 20 000 dá «Quantidade inválida»; dar 100 cria uma linha em `admin_log`.
+8. **isAdmin:** sem sessão, `await supabaseClient.from('profiles').select('isAdmin').limit(1)` dá erro de permissão.
+
+### Desfazer
+
+O JS novo depende do `04`: se desfizeres, volta também a publicar o JS antigo.
+
+```sql
+drop trigger if exists anigma_proteger_profiles on public.profiles;
+drop function if exists public.anigma_reclamar_jogo(text, integer, integer, integer, boolean);
+```
+
+Depois corre o `01_seguranca.sql` inteiro: repõe a versão antiga de `anigma_reclamar_jogo` (3 argumentos), dos triggers, de `anigma_reclamar_conquista`, `anigma_sp_add_xp`, `anigma_sp_receber`, `anigma_admin_dar_diamantes` e os grants de `profiles` (incluindo `isAdmin` para `anon`). Podem ficar: `admin_log`, as colunas novas de `game_claims`, `anigma_equipar`, `anigma_conquistas_progresso` e os helpers.
+
+### Auth: recuperar palavra-passe e reenviar confirmação
+
+O login tem agora «Esqueci-me da palavra-passe» (envia o email com `resetPasswordForEmail`), a página `reset.html` (define a nova palavra-passe com `updateUser`) e o botão «Reenviar email de confirmação» quando o erro é email não confirmado. No dashboard do Supabase:
+
+1. **Authentication → URL Configuration → Site URL:** o endereço público do site: `https://anigma-xi.vercel.app`.
+2. **Redirect URLs:** acrescenta `https://anigma-xi.vercel.app/reset.html`, `https://anigma-xi.vercel.app/login.html` (o reenvio da confirmação volta ao login) e `https://anigma-xi.vercel.app/index.html` (login com Google). Se testares em local, acrescenta também os endereços do Vite: `http://127.0.0.1:5173/reset.html` (`npm run dev`) e `http://127.0.0.1:4173/reset.html` (`npm run preview`). Sem isto, o Supabase manda o link para a Site URL e a página de reset não abre.
+3. **Authentication → Emails → Reset Password:** o modelo por omissão serve (usa `{{ .ConfirmationURL }}`).
+4. **SMTP:** o servidor de email incluído no Supabase só envia para membros da equipa do projeto e com um limite baixo por hora. Para utilizadores reais, configura um SMTP próprio em **Authentication → Emails → SMTP Settings**.
+
+Para testar: no login, escreve o email da conta de teste e carrega em «Esqueci-me»; abre o link do email; define a palavra-passe nova; entra com ela.
+
+## 05 e 06: ranking e leitura privada (`05_ranking.sql`, `06_leitura_privada.sql`)
+
+### O que muda
+
+- **`anigma_ranking(p_tab)`** (`p_tab` = `pontos`, `nivel` ou `streak`): devolve o top 100 já montado, só com `id`, `username`, `avatar_url`, `equipped_name_style`, `pontos_totais`, `current_streak`, `level`, `season_pass_premium` e `banner_url`. A aba **Nível** passa a ordenar pelo nível (fórmula `anigma_nivel`) e, no mesmo nível, pelos pontos; a última coluna mostra o progresso para o nível seguinte. Executável por `anon` (o ranking é público).
+- **`anigma_perfil_publico(p_username)`**: o que a página `perfil.html?username=X` mostra (avatar, título, estilo, banner, pontos, streak, plano pago, premium e nível do passe). Devolve `null` se o username não existir.
+- **O ranking deixa de usar Realtime:** recarrega a cada 60 s, só com o separador visível. O `06` tira `profile_stats` da publicação `supabase_realtime` (cada jogo deixava de ser enviado a todos os clientes ligados).
+- **`06`:** `profile_stats`, `profile_cosmetics` e `season_pass` passam a ser lidas só pelo dono (`user_id = auth.uid()`). Deixam de estar à vista de todos: diamantes, boosters, datas do streak, cosméticos desbloqueados, recompensas do passe recebidas e XP do passe. As escritas não mudam.
+
+### Como testar (conta de teste)
+
+1. **Depois do `05`:** sem sessão, `await supabaseClient.rpc('anigma_ranking', { p_tab: 'nivel' })` devolve uma lista ordenada por `level`; `await supabaseClient.rpc('anigma_perfil_publico', { p_username: '<um username>' })` devolve o objeto. No site, o ranking (3 abas) e o perfil público de outro jogador abrem.
+2. **Depois do `06`:** sem sessão, `await supabaseClient.from('profile_stats').select('diamantes')` devolve `[]`. Com sessão, a mesma query só devolve a tua linha. O header, a loja, o Season Pass e o teu perfil continuam a mostrar os teus diamantes e cosméticos; o ranking e o perfil público de outros continuam a abrir.
+
+### Desfazer
+
+- `06`: corre o bloco das policies públicas do `01_seguranca.sql` (secção `profile_stats / profile_cosmetics / season_pass: leitura pública`) e apaga as `*_select_proprio`. Para voltar ao Realtime: `alter publication supabase_realtime add table public.profile_stats;` (e o JS antigo do ranking).
+- `05`: `drop function if exists public.anigma_ranking(text); drop function if exists public.anigma_perfil_publico(text);` (só depois de voltares a publicar o JS antigo).
+
+## Catálogo (`07_catalogo.sql`)
+
+Uma só fonte de verdade para preços e recompensas. Seis tabelas, com leitura pública e **sem escrita pelo site** (mudam-se no SQL Editor ou no Table Editor do Supabase):
+
+| Tabela | O que tem |
+|---|---|
+| `catalogo_epocas` | época do Season Pass: `id`, `numero`, `nome`, `fim` (data; acaba no fim desse dia, UTC), `ativa` (só uma pode estar ativa). As inativas (como a `S1_frieren`, do `09`) só servem de registo: o site e as funções só leem a ativa, mas o `08` aceita os títulos e frames de todas |
+| `catalogo_loja` | itens da loja: `item` (o id que o site manda a `anigma_comprar`), `tipo` (`tema`, `caixa_avatar`, `caixa_nome`, `booster`, `sp_premium`), `preco` em 💎, `titulo`, `descricao`, `dados` (tema: `{"tema": "bleach"}`; booster: `{"mult": 2, "horas": 1}`; Premium: `{"preco_eur": 1.99}`, só para mostrar), `ordem`, `ativo` |
+| `catalogo_caixas` | prémios das caixas por raridade: `ate` (limite acumulado de 0 a 100: 60, 90, 99, 100 = 60 %, 30 %, 9 %, 1 %), `reembolso` (💎 se o prémio for repetido), `premios` (lista jsonb: URLs de avatares ou ids de estilos) |
+| `catalogo_sp_recompensas` | recompensas do passe por `epoca`, `nivel` (1–75) e `premium`: `diamantes` e `cosmeticos` (lista de `{"type": "title|style|frame|avatar|banner", "val": ..., "name": ...}`; `name` só nos banners) |
+| `catalogo_sp_xp` | XP base do passe por `fonte` (`jogar`, `acertar`, `acertar_top3`, `primeira_tent`, `streak`, `conquista`) |
+| `catalogo_conquistas` | conquistas: textos, `raridade`, `diamantes`, `titulo`, `condicao` + `alvo` (o que o servidor confirma; ver os comentários no `07`), `disponivel`, `oculta`, `ordem` |
+
+O site lê tudo num só pedido (`anigma_catalogo()`) e guarda-o na sessão do browser durante 1 hora: **uma mudança no catálogo chega aos jogadores no máximo uma hora depois** (ou logo, num separador novo).
+
+Funções que passam a ler do catálogo: `anigma_comprar`, `anigma_sp_receber` (através de `anigma_sp_diamantes` e `anigma_sp_cosmeticos`), `anigma_sp_xp_dar` (XP dado por `anigma_reclamar_jogo`), `anigma_reclamar_conquista` e `anigma_sp_terminou`. Ficam no código, por serem regras e não catálogo: 75 níveis × 200 XP por nível, o teto de 600 XP por dia, o bónus de +15 % do Premium e a fórmula de nível.
+
+### Como testar (conta de teste)
+
+1. `await supabaseClient.rpc('anigma_catalogo')` (sem sessão) devolve `epoca`, `loja`, `caixas`, `sp_recompensas` (150), `sp_xp` e `conquistas`.
+2. A loja mostra os mesmos preços e probabilidades de antes; comprar uma caixa de nome desconta 650 💎.
+3. `update public.catalogo_loja set preco = 700 where item = 'caixa_nome_1';` → num separador novo a loja mostra 700 e a compra desconta 700. Volta a pôr 650.
+4. Sem sessão, `await supabaseClient.from('catalogo_loja').update({ preco: 1 }).eq('item', 'caixa_nome_1')` dá erro de permissão.
+5. Season Pass e conquistas no perfil mostram o mesmo de antes; `anigma_reclamar_conquista` continua a dar `AN006` para `top_1`.
+6. `npm test` confirma que o `07` insere os mesmos valores que existiam (`tests/catalogo.test.js`).
+
+### Mudar de época
+
+1. Insere a época nova e as recompensas dela (a época antiga pode ficar, inativa):
+   ```sql
+   insert into public.catalogo_epocas (id, numero, nome, fim) values ('S3_<nome>', 3, '<Nome>', '<aaaa-mm-dd>');
+   insert into public.catalogo_sp_recompensas (epoca, nivel, premium, diamantes, cosmeticos)
+   select 'S3_<nome>', nivel, premium, diamantes, cosmeticos from public.catalogo_sp_recompensas where epoca = 'S2_frieren';
+   -- e depois muda as linhas que forem diferentes (títulos «Época 3», banners, avatares, ...)
+   ```
+2. Ativa-a (numa só transação, para nunca haver duas ativas):
+   ```sql
+   begin;
+   update public.catalogo_epocas set ativa = false where ativa;
+   update public.catalogo_epocas set ativa = true where id = 'S3_<nome>';
+   commit;
+   ```
+3. O que **não** está no catálogo e ainda é da época: a arte e os textos do `season-pass.html` (Frieren), os avatares/frames/estilos novos em `js/features/avatares.js`/`js/features/estilos-nome.js`/`js/paginas/perfil.js`, e o reinício do progresso de cada jogador (`season_pass_xp`, `season_claimed_rewards`), que hoje não é automático.
+
+### Desfazer
+
+Corre o `01` e depois o `04`: repõem as funções com os valores escritos no código (os do teste). As tabelas `catalogo_*` podem ficar (ou `drop table` das seis). O JS novo precisa do `07`: se desfizeres, publica também o JS antigo.
 
 ## Manutenção
 
-- Se acrescentares avatares em `avatars.js` ou estilos em `nameStyles.js`, acrescenta-os também às listas da função `anigma_comprar`.
-- Se mudares os preços em `loja.html`, muda-os também em `anigma_comprar`. O preço que conta é o do servidor.
-- Se mudares as recompensas em `gerarRecompensas()` (`Seasonpass.js`), atualiza `anigma_sp_diamantes` e `anigma_sp_cosmeticos`.
-- Se mudares o XP por ação (`SP_XP` no `Seasonpass.js`), atualiza `anigma_sp_add_xp`.
-- Se mudares as conquistas (`achievements.js`), atualiza `anigma_reclamar_conquista`.
+- **Preços, recompensas do passe, XP por fonte, conquistas e época: muda a linha na tabela `catalogo_*`** (ver «Catálogo»). Não há outro sítio para mudar: o site e o servidor leem dali.
+- Itens novos na loja: uma linha em `catalogo_loja` (e, se for uma caixa, as raridades em `catalogo_caixas`); o cartão no `loja/loja.html` é só apresentação, com o preço em `<span data-preco="<item>">`.
+- Avatares ou estilos novos nas caixas: acrescenta-os à lista `premios` em `catalogo_caixas` **e** a `js/features/avatares.js`/`js/features/estilos-nome.js` (que dizem como se desenham).
+- Se o ranking ou o perfil público passarem a mostrar um campo novo de outro jogador, acrescenta-o a `anigma_ranking` / `anigma_perfil_publico` (`05`): com o `06`, o site já não lê essas tabelas de outros diretamente.
+- Se mudares o número de níveis ou o XP por nível do passe, muda `js/features/season-pass-nucleo.js` e o SQL (`anigma_sp_*`).
+
+## Publicar o site (Vercel)
+
+O site passou a ter um passo de build (Vite): a Vercel corre `npm run build` e publica a pasta `dist` (está no `vercel.json`). A ordem continua a ser **SQL primeiro, JS depois**: aplica os scripts por publicar (ver «Ordem») e só então publica o site. Como publicar está no `README.md` da raiz («Publicar»).
+
+## 08: reparos (`08_reparos.sql`)
+
+Aplica-o depois do `07` e antes de publicar o site. Substitui `anigma_reclamar_jogo` (do `04`) e `anigma_reclamar_conquista` (do `07`), mudando só o que está abaixo.
+
+### O que muda
+
+- **Convidado** (`anigma_reclamar_jogo` com `p_jogo = 'convidado'`, as recompensas ganhas a jogar sem conta): aceite **uma só vez na vida da conta** (outra vez → `AN001`) e **só nas primeiras 24 h** depois de `profiles.created_at` (ou de `auth.users.created_at`, se a coluna faltar; fora do prazo → `AN008`). Tetos: 300 pontos e **58 💎** (antes 80). O site só tira as recompensas do browser quando o servidor as aceita ou as recusa de vez (`AN001`/`AN008`); numa falha de rede, tenta outra vez na próxima página.
+- **Conquistas antigas:** `anigma_reclamar_conquista` dá `AN001` se o id já estiver em `unlocked_achievements`. Cópia única: os ids que já lá estão passam para `achievement_claims` com 0 💎.
+- **Limpeza única de `unlocked_titles` e `unlocked_frames`:** fica só o que tem origem legítima: títulos de `catalogo_conquistas` e dos cosméticos `title` de `catalogo_sp_recompensas` (todas as épocas), frames dos cosméticos `frame` de `catalogo_sp_recompensas`, mais os títulos e frames escritos no código do `01`/`04` (os mesmos de hoje). Um título ou frame equipado que já não esteja na lista do dono é desequipado. **Títulos de épocas antigas que não estejam no catálogo desaparecem:** se houver algum legítimo, acrescenta a época antiga a `catalogo_sp_recompensas` antes de correr o `08`. (Foi o que aconteceu com a Época 1, em produção: o `09` regista-a e repõe o que foi tirado.)
+- Erro novo: `AN008`.
+
+### Como testar (conta de teste)
+
+1. **Convidado numa conta com mais de 24 h:** `await supabaseClient.rpc('anigma_reclamar_jogo', { p_jogo: 'convidado', p_pontos: 300, p_diamantes: 80 })` dá `AN008`.
+2. **Convidado numa conta nova:** a mesma chamada dá `diamantes_ganhos: 58`; repetida, dá `AN001`.
+3. **Conquista antiga:** com um id que já esteja em `unlocked_achievements`, `await supabaseClient.rpc('anigma_reclamar_conquista', { p_id: '<id>' })` dá `AN001`.
+4. **Limpeza:** `select unlocked_titles, unlocked_frames from public.profile_cosmetics where user_id = '<uid>';` só mostra títulos e frames do catálogo.
+
+### Desfazer
+
+Corre o `04` e depois o `07`: repõem as versões anteriores das duas funções. A cópia para `achievement_claims` e a limpeza de títulos e frames não se desfazem (as linhas tiradas não ficam guardadas): se precisares de as recuperar, faz uma cópia de `profile_cosmetics` antes de correr o `08`.
+
+## 09: Época 1 e avisos do advisor (`09_epoca1.sql`)
+
+Aplica-o depois do `08`. Não muda nenhuma regra do jogo: repara o que o `08` tirou e arruma dois avisos do advisor do Supabase.
+
+### O que muda
+
+- **Época 1 no catálogo:** `catalogo_epocas` ganha `S1_frieren` (`numero` 1, `fim` 2025-08-31, **`ativa = false`**) e `catalogo_sp_recompensas` ganha as 23 recompensas dela que tinham cosméticos (os mesmos níveis e diamantes da Época 2, com «🏁 Sobrevivente da Época 1», «💫 Lenda da Época 1» e o «Banner Época 1»). Os valores vêm do `Seasonpass.js` da Época 1 (commit `c6b2a0d`). Como a época está inativa, **não aparece na loja nem no Season Pass atual**: `anigma_catalogo()`, `anigma_sp_diamantes()`, `anigma_sp_cosmeticos()` e `anigma_sp_receber()` só leem a época com `ativa = true`. O `08` aceita títulos e frames de todas as épocas, por isso os da Época 1 deixam de ser limpos.
+- **Reposição:** `profile_cosmetics.unlocked_titles` e `unlocked_frames` recebem de volta o que está em `backup.profile_cosmetics_20261220`, falta agora e tem origem legítima no catálogo (mesmo critério do `08`). Não duplica, mantém a ordem da cópia e o que se ganhou depois dela, e só escreve onde falta algo. Sem a cópia (outra base de dados), salta o passo com um aviso. Em produção repôs 2 títulos a uma conta (`278401d2…`) e 1 à outra (`c98268bb…`); nenhum frame, porque o `08` não tirou nenhum.
+- **Advisor `function_search_path_mutable`:** `search_path = public, pg_temp` em `set_updated_at()` e `create_profile_stats(uuid)`. O corpo das funções não muda.
+- **Advisor `auth_rls_initplan`:** 16 policies passam de `auth.uid()` a `(select auth.uid())` (`alter policy`; o comando, os papéis e a condição são os mesmos). São as de `achievement_claims`, `game_claims`, `game_state_db`, `game_state_ds` (3), `game_state_jjk`, `profile_cosmetics` (2), `profile_stats` (2), `profiles` (2), `ranking_data` e `season_pass` (2).
+### Como testar (conta de teste)
+
+1. `select unlocked_titles from public.profile_cosmetics where user_id = '<uid>';` mostra os títulos da Época 1 de quem os tinha. No perfil, equipar «🏁 Sobrevivente da Época 1» funciona (`anigma_equipar('titulo', …)`).
+2. `await supabaseClient.rpc('anigma_catalogo')` continua a devolver a época `S2_frieren` e 150 `sp_recompensas`; a loja e o Season Pass não mudam.
+3. O advisor já não mostra `auth_rls_initplan` nem `function_search_path_mutable`.
+4. `npm test` (`tests/epoca1.test.js`) confirma que as 16 policies mantêm a mesma lógica e que a Época 1 fica inativa.
+
+### Desfazer
+
+A Época 1 no catálogo pode ficar: `delete from public.catalogo_epocas where id = 'S1_frieren';` apaga-a e as recompensas dela (cascata), mas o `08`, se for corrido outra vez, voltaria a limpar os títulos da Época 1. Os títulos repostos não precisam de ser desfeitos. As policies voltam à forma antiga com o bloco das policies do `01_seguranca.sql`; o `search_path` das duas funções tira-se com `alter function public.set_updated_at() reset search_path;` (idem `create_profile_stats(uuid)`).
+
+## Testar à mão
+
+Com uma conta de teste, depois de `04` → `05` → `07` → `08` → `09` e de publicar o site:
+
+1. Jogar e receber um jogo: header, streak e toast do Season Pass. Receber outra vez noutro separador tem de dar «Já recebido hoje».
+2. Primeira visita do dia: aparece o toast do streak. Ao recarregar, não aparece.
+3. Loja: caixa de nome (−650 💎), um tema (depois aplicá-lo) e um booster (o estado mostra o tempo).
+4. Season Pass: «Receber» de um nível e depois «Receber Tudo». Os diamantes sobem.
+5. Perfil: equipar avatar, estilo, título de uma conquista, banner desbloqueado, banner por link https e banner por upload.
+6. Admin (conta admin): dar 100 💎 a um username de teste.
+7. Ranking: as 3 abas e o perfil público de outro jogador. Depois do `06`, repetir sem sessão.
+8. «Esqueci-me da palavra-passe» → link do email → `reset.html` → entrar com a palavra-passe nova (antes, configurar as Redirect URLs como está em «Auth: recuperar palavra-passe»).
+9. Registar como convidado: jogar sem conta, guardar, criar conta e confirmar que as recompensas entram (com o `08`: no máximo 58 💎, e só nas primeiras 24 h da conta).
