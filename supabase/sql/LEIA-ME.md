@@ -2,7 +2,7 @@
 
 Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpmvxcjnqwzrsbnqdsg`). Nada é aplicado automaticamente.
 
-> **Estado (2026-12-20):** `01`, `02` e `03` (aplicados a 2026-12-19) e `04`, `05`, `07`, `08` e `09` (aplicados a 2026-12-20) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos` e `anigma_09_epoca1`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). **O `06` está por aplicar: só depois de o site novo estar publicado.** A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). A cópia em `backup` pode ser apagada quando já não fizer falta (`drop schema backup cascade;`).
+> **Estado (2026-12-20): tudo aplicado em produção.** `01`, `02` e `03` (a 2026-12-19) e `04`, `05`, `07`, `08`, `09` e `06` (a 2026-12-20, o `06` por último) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos`, `anigma_09_epoca1` e `anigma_06_leitura_privada`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). O `06` só foi aplicado depois de o site novo estar publicado (commit `6c2d6fa`, `https://anigma-xi.vercel.app`); desde então, sem sessão, `profile_stats`, `profile_cosmetics` e `season_pass` devolvem `[]`, e o ranking e o perfil público continuam a responder pelas RPC do `05`. A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). A cópia em `backup` pode ser apagada quando já não fizer falta (`drop schema backup cascade;`).
 
 ## Antes de aplicar
 
@@ -30,7 +30,7 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 9. `09_epoca1.sql`: regista a Época 1 no catálogo (inativa) e repõe os títulos e frames da Época 1 que o `08` tirou, e arruma dois avisos do advisor (ver «09: Época 1 e avisos do advisor»). **Aplica-o depois do `08`.** Se o aplicares sem ter corrido o `08`, não faz mal (só regista a Época 1 e arruma os avisos). Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `09` a seguir (o `01` repõe as policies com `auth.uid()`).
 
-Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo até ao `09` já está aplicado; falta o `06`.)
+Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo já está aplicado, incluindo o `06`.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
 
@@ -231,7 +231,7 @@ Para testar: no login, escreve o email da conta de teste e carrega em «Esqueci-
 - **`anigma_ranking(p_tab)`** (`p_tab` = `pontos`, `nivel` ou `streak`): devolve o top 100 já montado, só com `id`, `username`, `avatar_url`, `equipped_name_style`, `pontos_totais`, `current_streak`, `level`, `season_pass_premium` e `banner_url`. A aba **Nível** passa a ordenar pelo nível (fórmula `anigma_nivel`) e, no mesmo nível, pelos pontos; a última coluna mostra o progresso para o nível seguinte. Executável por `anon` (o ranking é público).
 - **`anigma_perfil_publico(p_username)`**: o que a página `perfil.html?username=X` mostra (avatar, título, estilo, banner, pontos, streak, plano pago, premium e nível do passe). Devolve `null` se o username não existir.
 - **O ranking deixa de usar Realtime:** recarrega a cada 60 s, só com o separador visível. O `06` tira `profile_stats` da publicação `supabase_realtime` (cada jogo deixava de ser enviado a todos os clientes ligados).
-- **`06`:** `profile_stats`, `profile_cosmetics` e `season_pass` passam a ser lidas só pelo dono (`user_id = auth.uid()`). Deixam de estar à vista de todos: diamantes, boosters, datas do streak, cosméticos desbloqueados, recompensas do passe recebidas e XP do passe. As escritas não mudam.
+- **`06`:** `profile_stats`, `profile_cosmetics` e `season_pass` passam a ser lidas só pelo dono (`user_id = (select auth.uid())`). Deixam de estar à vista de todos: diamantes, boosters, datas do streak, cosméticos desbloqueados, recompensas do passe recebidas e XP do passe. As escritas não mudam.
 
 ### Como testar (conta de teste)
 
