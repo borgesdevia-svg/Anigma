@@ -30,33 +30,46 @@
 
 <!-- MAIN -->
   <main class="login-page">
-    <div class="login-card">
-
-      <h1>Nova palavra-passe</h1>
-
-      <form id="resetForm" novalidate>
-
-        <p class="reset-intro" id="resetIntro">A confirmar o link do email...</p>
-
-        <label class="input-box">
-          <input type="password" id="resetPassword" placeholder="Nova palavra-passe" aria-label="Nova palavra-passe" autocomplete="new-password" minlength="6" required disabled>
-          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>
-        </label>
-
-        <label class="input-box">
-          <input type="password" id="resetPasswordConfirm" placeholder="Repete a palavra-passe" aria-label="Repete a palavra-passe" autocomplete="new-password" minlength="6" required disabled>
-          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></i>
-        </label>
-
-        <div id="resetMsg" class="form-msg" role="status" aria-live="polite"></div>
-
-        <button type="submit" class="btn-submit" id="btnReset" style="margin-top: 10px;" disabled>Guardar palavra-passe</button>
-
-        <div class="register-link">
-          Lembraste-te? <a href="login.html">Voltar ao login</a>
+    <!-- Variação: cartão único, mais compacto, com a faixa de pistas no topo -->
+    <div class="auth-shell auth-shell-solo">
+      <div class="login-card">
+        <div class="auth-strip" aria-hidden="true">
+          <span class="t-bad"></span><span class="t-near"></span><span class="t-ok"></span>
+          <span class="auth-strip-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
         </div>
 
-      </form>
+        <div class="auth-head">
+          <p class="eyebrow">Recuperar acesso</p>
+          <h1>Nova palavra-passe</h1>
+          <p class="reset-intro auth-sub" id="resetIntro">A confirmar o link do email...</p>
+        </div>
+
+        <form id="resetForm" novalidate>
+
+          <div class="field">
+            <label class="field-label" for="resetPassword">Nova palavra-passe</label>
+            <div class="input-box">
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>
+              <input type="password" id="resetPassword" placeholder="Mínimo 6 caracteres" autocomplete="new-password" minlength="6" required disabled>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="resetPasswordConfirm">Repete a palavra-passe</label>
+            <div class="input-box">
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></i>
+              <input type="password" id="resetPasswordConfirm" placeholder="Igual à de cima" autocomplete="new-password" minlength="6" required disabled>
+            </div>
+          </div>
+
+          <div id="resetMsg" class="form-msg" role="status" aria-live="polite"></div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block btn-submit" id="btnReset" disabled>Guardar palavra-passe</button>
+
+          <p class="auth-foot">Lembraste-te? <a href="login.html">Voltar ao login</a></p>
+
+        </form>
+      </div>
     </div>
   </main>
 

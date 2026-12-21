@@ -1,4 +1,4 @@
-// layout.js — cabeçalho comum, ícones SVG, modal e toasts acessíveis.
+// layout.js — sidebar comum (logótipo, navegação, gaveta em mobile), ícones SVG, modal e toasts acessíveis.
 // Só apresentação: não toca em pontos, diamantes, Supabase nem estado dos jogos.
 // montarLayout() é chamado pela entrada de cada página (js/paginas/comum.js), depois de
 // a página ter o seu <main> (os jogos desenham-no primeiro).
@@ -29,7 +29,26 @@ const ICONES = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
   refresh: '<polyline points="21 4 21 10 15 10"/><path d="M20 14a8 8 0 1 1-2-8l3 4"/>',
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>',
+  arrowRight: '<line x1="4" y1="12" x2="20" y2="12"/><polyline points="14 6 20 12 14 18"/>',
+  chevronLeft: '<polyline points="15 6 9 12 15 18"/>',
+  chevronRight: '<polyline points="9 6 15 12 9 18"/>',
+  pause: '<line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.5-2-1.5-3.5S14 13 15.5 13H18a3 3 0 0 0 3-3c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10.01"/><line x1="10" y1="10" x2="10" y2="10.01"/><line x1="14" y1="10" x2="14" y2="10.01"/><line x1="18" y1="10" x2="18" y2="10.01"/><line x1="7" y1="14" x2="17" y2="14"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 };
+
+// ── Logótipo: símbolo próprio (Λ com um diamante — o "?" do enigma) ──
+// Usado na sidebar e disponível para as outras páginas (anigmaLogo()).
+let _logoN = 0;
+export function anigmaLogo(tam) {
+  const id = 'anigmaLogoG' + (++_logoN);
+  const t = tam ? ` width="${tam}" height="${tam}"` : '';
+  return `<svg class="logo-mark" viewBox="0 0 32 32"${t} aria-hidden="true" focusable="false"><defs><linearGradient id="${id}" x1="6" y1="3" x2="27" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4a8ff"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><path d="M16 2.5 30 29h-7.2L16 15.6 9.2 29H2z" fill="url(#${id})"/><path d="M16 20.3l3.1 4.3-3.1 4.1-3.1-4.1z" fill="currentColor"/></svg>`;
+}
 export function anigmaIcone(nome, tam) {
   const d = ICONES[nome] || '';
   const t = tam ? ` width="${tam}" height="${tam}"` : '';
@@ -44,7 +63,8 @@ const pasta = (location.pathname.match(/\/(jogos|loja|ranking|admin)\//i) || [])
 const pastaMin = pasta ? pasta.toLowerCase() : '';
 
 function ativo(chave) {
-  if (chave === 'jogar') return pastaMin === 'jogos' || ficheiro === 'index.html' || ficheiro === '';
+  // «Início» só na página inicial: nas páginas de jogo e de autenticação nenhuma entrada fica ativa
+  if (chave === 'jogar') return !pastaMin && (ficheiro === 'index.html' || ficheiro === '');
   if (chave === 'ranking') return pastaMin === 'ranking';
   if (chave === 'loja') return pastaMin === 'loja';
   if (chave === 'passe') return ficheiro === 'season-pass.html';
@@ -55,30 +75,44 @@ function link(chave, href, icone, texto, extra) {
   return `<a class="btn-nav${ativo(chave) ? ' active' : ''}" href="${prefixo}${href}"${ativo(chave) ? ' aria-current="page"' : ''}${extra || ''}>${ico(icone)}<span>${texto}</span></a>`;
 }
 
-// ── Cabeçalho ───────────────────────────────────────────────
+// ── Sidebar (cabeçalho do site) ─────────────────────────────
+// Desktop: barra lateral fixa. Até 960px: barra de topo + gaveta (#navPanel) com o mesmo conteúdo.
+// Os ids (headerStats, headerPontos, headerDiamantes, btnLogin, btnLoja, btnSeasonPass, themeWrap,
+// themeBtn, themeLabel, themeMenu) são usados por auth.js, tema.js e pelos jogos: não mudar.
 function htmlCabecalho() {
   const admin = pastaMin === 'admin' ? link('admin', 'admin/admin.html', 'shield', 'Admin') : '';
   return `
   <a class="logo-wrap" href="${prefixo}index.html" aria-label="Anigma, página inicial">
-    <img src="${prefixo}imagens/logo-site.png" alt="" id="logoImg" width="56" height="56">
+    ${anigmaLogo()}<span class="logo-word" aria-hidden="true">ANIGMA</span>
   </a>
   <div class="header-stats" id="headerStats" style="display:none;" aria-label="Os teus pontos e diamantes">
-    <div class="header-stat" title="Pontos"><span class="header-stat-icon">${ico('star')}</span><span class="header-stat-val" id="headerPontos">0</span></div>
-    <div class="header-stat" title="Diamantes"><span class="header-stat-icon">${ico('gem')}</span><span class="header-stat-val" id="headerDiamantes">0</span></div>
+    <div class="header-stat" title="Pontos"><span class="header-stat-icon">${ico('star')}</span><span class="header-stat-val" id="headerPontos">0</span><span class="sr-only"> pontos</span></div>
+    <div class="header-stat" title="Diamantes"><span class="header-stat-icon">${ico('gem')}</span><span class="header-stat-val" id="headerDiamantes">0</span><span class="sr-only"> diamantes</span></div>
   </div>
   <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navPanel" aria-label="Abrir menu">${ico('menu', 22)}</button>
+  <div class="sb-backdrop" id="navBackdrop" hidden></div>
   <div class="header-right" id="navPanel">
+    <div class="sb-drawer-head">
+      <span class="sb-drawer-title">Menu</span>
+      <button type="button" class="btn btn-icon btn-ghost sb-close" id="navClose" aria-label="Fechar menu">${ico('close', 20)}</button>
+    </div>
     <nav class="header-nav" aria-label="Principal">
-      ${link('jogar', 'index.html', 'play', 'Jogar')}
+      ${link('jogar', 'index.html', 'home', 'Início')}
       ${link('ranking', 'ranking/ranking.html', 'trophy', 'Ranking')}
       ${link('loja', 'loja/loja.html', 'gem', 'Loja', ' id="btnLoja"')}
       ${link('passe', 'season-pass.html', 'ticket', 'Passe', ' id="btnSeasonPass"')}
       ${admin}
     </nav>
+    <a class="sb-promo" href="${prefixo}season-pass.html">
+      <span class="sb-promo-ico">${ico('crown')}</span>
+      <span class="sb-promo-title">Passe Anigma</span>
+      <span class="sb-promo-text">Desbloqueia recompensas exclusivas.</span>
+      <span class="sb-promo-cta">Saber mais ${ico('arrowRight', 14)}</span>
+    </a>
     <div class="header-tools">
       <div class="theme-wrap" id="themeWrap">
         <button type="button" class="btn-theme" id="themeBtn" aria-haspopup="true" aria-expanded="false">
-          <span class="theme-indicator"></span><span id="themeLabel">Dark</span>${ico('chevron', 14)}
+          ${ico('palette', 16)}<span class="btn-theme-txt">Tema: <span id="themeLabel">Dark</span></span><span class="theme-indicator" aria-hidden="true"></span>${ico('chevron', 14)}
         </button>
         <div class="theme-menu" id="themeMenu" role="menu"></div>
       </div>
@@ -86,6 +120,8 @@ function htmlCabecalho() {
     </div>
   </div>`;
 }
+
+const MQ_GAVETA = '(max-width: 960px)';
 
 function montarCabecalho() {
   const antigo = document.querySelector('body > header');
@@ -103,6 +139,8 @@ function montarCabecalho() {
       const l = document.createElement('link'); l.rel = 'icon'; l.href = prefixo + 'imagens/logo-site.png'; document.head.appendChild(l);
     }
   }
+  // O body reserva o espaço da sidebar (css/base.css: body.has-sidebar)
+  document.body.classList.add('has-sidebar');
   // "Skip link" para teclado
   if (!document.querySelector('.skip-link')) {
     const main = document.querySelector('main');
@@ -113,20 +151,50 @@ function montarCabecalho() {
       document.body.insertBefore(a, document.body.firstChild);
     }
   }
+
+  // ── Gaveta (só em ecrãs estreitos) ──
   const btn = h.querySelector('#navToggle');
   const painel = h.querySelector('#navPanel');
-  const fechar = () => { painel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', 'Abrir menu'); btn.innerHTML = ico('menu', 22); };
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const abrir = !painel.classList.contains('open');
-    painel.classList.toggle('open', abrir);
-    btn.setAttribute('aria-expanded', String(abrir));
-    btn.setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
-    btn.innerHTML = ico(abrir ? 'close' : 'menu', 22);
+  const fundo = h.querySelector('#navBackdrop');
+  const btnFechar = h.querySelector('#navClose');
+  const mq = window.matchMedia(MQ_GAVETA);
+  const aberta = () => painel.classList.contains('open');
+  // Em modo gaveta e fechada, o painel sai da ordem de tabulação (inert)
+  const sincronizarInert = () => { painel.inert = mq.matches && !aberta(); };
+  const fechar = (devolverFoco) => {
+    if (!aberta()) return;
+    painel.classList.remove('open');
+    fundo.hidden = true;
+    document.body.classList.remove('nav-aberta');
+    btn.setAttribute('aria-expanded', 'false');
+    sincronizarInert();
+    if (devolverFoco) btn.focus();
+  };
+  const abrir = () => {
+    painel.classList.add('open');
+    fundo.hidden = false;
+    document.body.classList.add('nav-aberta');
+    btn.setAttribute('aria-expanded', 'true');
+    sincronizarInert();
+    (painel.querySelector('.btn-nav.active') || painel.querySelector('.btn-nav'))?.focus();
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (aberta()) fechar(true); else abrir(); });
+  btnFechar.addEventListener('click', () => fechar(true));
+  fundo.addEventListener('click', () => fechar(true));
+  document.addEventListener('keydown', (e) => {
+    if (!aberta()) return;
+    if (e.key === 'Escape') { fechar(true); return; }
+    if (e.key === 'Tab') {
+      // Foco preso na gaveta enquanto está aberta
+      const f = [...painel.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]')].filter((el) => el.offsetParent !== null);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }
   });
-  document.addEventListener('click', (e) => { if (!e.target.closest('.site-header')) fechar(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && painel.classList.contains('open')) { fechar(); btn.focus(); } });
-  window.matchMedia('(min-width: 861px)').addEventListener('change', (e) => { if (e.matches) fechar(); });
+  mq.addEventListener('change', () => { fechar(false); sincronizarInert(); });
+  sincronizarInert();
 }
 
 // ── Rodapé com ano atual ────────────────────────────────────

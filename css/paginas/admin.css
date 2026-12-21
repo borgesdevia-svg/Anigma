@@ -1,85 +1,17 @@
-.admin-main {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 40px 20px;
+/* ANIGMA — css/paginas/admin.css
+   Painel de administração, alinhado ao «Premium Gaming UI»: usa .panel, .field, .input e .btn de
+   css/componentes/ui.css. A cor da mensagem (#adminMsg) é posta por js/paginas/admin.js. */
+
+.admin-main { max-width: 720px; padding: var(--s6) var(--s6) var(--s8); }
+.admin-head { margin-bottom: var(--s5); }
+.admin-head h1 { font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; color: var(--text); margin: 6px 0; }
+.admin-sub { color: var(--text-2); }
+.admin-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s4); align-items: end; }
+.admin-form .btn-give-diamonds { grid-column: 1 / -1; }
+.panel-title .ico { color: var(--accent-text); }
+.form-msg { margin-top: var(--s4); min-height: 1.4em; font-size: var(--fs-sm); color: var(--text-2); text-align: center; }
+
+@media (max-width: 700px) {
+  .admin-main { padding: var(--s4) var(--s4) var(--s7); }
+  .admin-form { grid-template-columns: 1fr; }
 }
-
-.admin-main h1 {
-  font-size: 2rem;
-  margin-bottom: 30px;
-  text-align: center;
-  background: linear-gradient(to right, #fff, #aaa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.admin-main h2 {
-  font-size: 1.4rem;
-  margin-bottom: 20px;
-  color: #fff;
-}
-
-.give-diamonds-wrap {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 12px;
-  padding: 30px;
-  margin-bottom: 30px;
-}
-
-.give-diamonds-wrap input {
-  width: 100%;
-  background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.18);
-  border-radius: 8px;
-  color: #ffffff;
-  padding: 14px 18px;
-  font-size: 0.92rem;
-  font-family: 'DM Sans', sans-serif;
-  margin-bottom: 20px;
-}
-
-.give-diamonds-wrap input::placeholder {
-  color: rgba(255,255,255,0.30);
-}
-
-.btn-give-diamonds {
-  background: #4ade80;
-  color: #111;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-give-diamonds:hover {
-  background: #44bb77;
-}
-
-.form-msg {
-  margin-top: 20px;
-  font-size: 0.8rem;
-  color: rgba(255,255,255,0.6);
-  text-align: center;
-}
-
-/* Light Mode */
-body.light-mode .admin-main h1 { color: #111; background: none; -webkit-text-fill-color: initial; }
-body.light-mode .admin-main h2 { color: #111; }
-body.light-mode .give-diamonds-wrap { background: #fff; border-color: #ddd; }
-body.light-mode .give-diamonds-wrap input { background: #f5f5f5; border-color: #ddd; color: #111; }
-body.light-mode .give-diamonds-wrap input::placeholder { color: #888; }
-
-/* v2 */
-.admin-main { max-width: 640px; padding: var(--s6) var(--s4) var(--s8); }
-.admin-main h1 { font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2rem); background: none; -webkit-text-fill-color: initial; color: var(--text); }
-.give-diamonds-wrap { border-radius: var(--r-lg); padding: var(--s5); background: var(--surface); border-color: var(--line); }
-.give-diamonds-wrap input { border-radius: var(--r-md); }
-.give-diamonds-wrap input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.give-diamonds-wrap input::placeholder { color: var(--text-3); }
-.btn-give-diamonds { border-radius: var(--r-pill); min-height: 44px; width: 100%; font-family: inherit; }
-.btn-give-diamonds:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.form-msg { color: var(--text-2); }
-body.light-mode .admin-main h1 { color: #111; }

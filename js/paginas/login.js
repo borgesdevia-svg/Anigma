@@ -14,6 +14,7 @@ async function handleGoogleAuth() {
     }
   });
   if (error) {
+    document.getElementById('loginMsg').dataset.tipo = 'erro';
     if (error.message.includes('provider is not enabled')) {
       document.getElementById('loginMsg').textContent = 'O Login com Google não está ativado no teu Supabase Dashboard. Ativa-o em Authentication > Providers.';
     } else {
@@ -31,12 +32,12 @@ document.getElementById('loginForm').addEventListener('submit', async function (
 
   if (!email || !password) {
     msg.textContent = 'Preenche todos os campos.';
-    msg.style.color = '#f87171';
+    msg.dataset.tipo = 'erro';
     return;
   }
 
   msg.textContent = 'A entrar...';
-  msg.style.color = 'rgba(255,255,255,0.60)';
+  msg.dataset.tipo = 'info';
 
   const { error } = await supabaseClient.auth.signInWithPassword({
     email: email,
@@ -48,19 +49,19 @@ document.getElementById('loginForm').addEventListener('submit', async function (
       msg.textContent = 'Email ou password incorretos.';
     } else if (error.message.includes('Email not confirmed')) {
       msg.textContent = 'Confirma o teu email antes de fazer login.';
-      msg.style.color = '#f87171';
+      msg.dataset.tipo = 'erro';
       mostrarReenviarConfirmacao(email);
       return;
     } else {
       msg.textContent = 'Erro: ' + error.message;
     }
-    msg.style.color = '#f87171';
+    msg.dataset.tipo = 'erro';
     return;
   }
 
   // Login com sucesso
   msg.textContent = 'Login feito com sucesso!';
-  msg.style.color = '#4ade80';
+  msg.dataset.tipo = 'ok';
 
   // Redireciona para a página de perfil (configurações) após login bem-sucedido
   // (antes ia para index.html — muda para onde o utilizador espera)
@@ -80,14 +81,14 @@ document.getElementById('btnEsqueci').addEventListener('click', async function (
   const email = document.getElementById('loginEmail').value.trim();
   if (!email || !document.getElementById('loginEmail').checkValidity()) {
     msg.textContent = 'Escreve o teu email acima e carrega outra vez em «Esqueci-me da palavra-passe».';
-    msg.style.color = '#fbbf24';
+    msg.dataset.tipo = 'aviso';
     document.getElementById('loginEmail').focus();
     return;
   }
 
   this.disabled = true;
   msg.textContent = 'A enviar...';
-  msg.style.color = 'rgba(255,255,255,0.60)';
+  msg.dataset.tipo = 'info';
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
     redirectTo: urlDaPagina('reset.html'),
   });
@@ -95,13 +96,13 @@ document.getElementById('btnEsqueci').addEventListener('click', async function (
 
   if (error && /rate limit|too many|seconds/i.test(error.message)) {
     msg.textContent = 'Pediste há pouco. Espera um minuto e tenta outra vez.';
-    msg.style.color = '#f87171';
+    msg.dataset.tipo = 'erro';
     return;
   }
   if (error) console.warn('[login] resetPasswordForEmail:', error.message);
   // Mensagem igual exista ou não a conta (não revela que emails estão registados)
   msg.textContent = 'Se existir uma conta com este email, enviámos um link para definires uma nova palavra-passe.';
-  msg.style.color = '#4ade80';
+  msg.dataset.tipo = 'ok';
 });
 
 // ── Reenviar o email de confirmação ─────────────────────────

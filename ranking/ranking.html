@@ -31,29 +31,34 @@
   <div class="bg-overlay"></div>
 
 <!-- MAIN -->
-  <main class="ranking-main">
-    <div class="ranking-header-title">
-      <h1>Ranking Global</h1>
-      <p>Classificação dos melhores jogadores, atualizada em tempo real.</p>
-    </div>
+  <main class="ranking-main" id="conteudo">
+    <header class="rk-head">
+      <div class="rk-head-text">
+        <p class="eyebrow">Classificação global</p>
+        <h1 class="rk-title">Ranking</h1>
+        <p class="rk-sub">Os melhores jogadores do ANIGMA. Atualiza sozinho a cada minuto.</p>
+      </div>
+      <div class="rk-head-side">
+        <button type="button" class="rk-me" id="rkMe" hidden></button>
+        <div class="rk-tabs" role="group" aria-label="Ordenar ranking">
+          <button type="button" class="rk-tab active" data-ranking-tab="pontos" aria-pressed="true">Pontos</button>
+          <button type="button" class="rk-tab" data-ranking-tab="nivel" aria-pressed="false">Nível</button>
+          <button type="button" class="rk-tab" data-ranking-tab="streak" aria-pressed="false">Streak</button>
+        </div>
+      </div>
+    </header>
 
-    <div class="podium" id="rankingPodium" hidden></div>
-
-    <div class="ranking-tabs" aria-label="Ordenar ranking">
-      <button type="button" class="btn-nav active" data-ranking-tab="pontos">Pontos</button>
-      <button type="button" class="btn-nav" data-ranking-tab="nivel">Nível</button>
-      <button type="button" class="btn-nav" data-ranking-tab="streak">Streak</button>
-    </div>
+    <section class="podium" id="rankingPodium" aria-label="Top 3" hidden></section>
 
     <div class="ranking-table-wrap">
-      <div class="ranking-header">
+      <div class="ranking-header" aria-hidden="true">
         <div class="rank-col rank-pos">#</div>
-        <div class="rank-col rank-user">Utilizador</div>
+        <div class="rank-col rank-user">Jogador</div>
         <div class="rank-col rank-level">Nível</div>
         <div class="rank-col rank-points">Pontos Totais</div>
       </div>
-      <div class="ranking-body" id="rankingBody">
-        <div class="loading-spinner"></div>
+      <div class="ranking-body" id="rankingBody" aria-live="polite">
+        <div class="loading-spinner" role="status" aria-label="A carregar o ranking"></div>
       </div>
     </div>
   </main>

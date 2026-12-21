@@ -17,9 +17,9 @@ import { arrancarPagina } from './comum.js';
   const campos = [$('resetPassword'), $('resetPasswordConfirm'), $('btnReset')];
   let pronto = false;
 
-  function mostrar(texto, cor) {
+  function mostrar(texto, tipo) {
     msg.textContent = texto;
-    msg.style.color = cor;
+    msg.dataset.tipo = tipo || '';
   }
 
   function ativar() {
@@ -37,7 +37,7 @@ import { arrancarPagina } from './comum.js';
   const erroLink = paramsHash.get('error_description') || paramsQuery.get('error_description');
   if (erroLink) {
     intro.textContent = 'Este link expirou ou já foi usado.';
-    mostrar('Volta ao login e pede outro em «Esqueci-me da palavra-passe».', '#f87171');
+    mostrar('Volta ao login e pede outro em «Esqueci-me da palavra-passe».', 'erro');
   }
 
   supabaseClient.auth.onAuthStateChange((evento, sessao) => {
@@ -51,7 +51,7 @@ import { arrancarPagina } from './comum.js';
     setTimeout(() => {
       if (pronto) return;
       intro.textContent = 'Abre esta página a partir do link que recebeste por email.';
-      mostrar('Sem link válido não é possível mudar a palavra-passe.', '#fbbf24');
+      mostrar('Sem link válido não é possível mudar a palavra-passe.', 'aviso');
     }, 2000);
   });
 
@@ -61,22 +61,22 @@ import { arrancarPagina } from './comum.js';
     const password = $('resetPassword').value;
     const confirmar = $('resetPasswordConfirm').value;
 
-    if (password.length < 6) { mostrar('A palavra-passe deve ter pelo menos 6 caracteres.', '#f87171'); return; }
-    if (password !== confirmar) { mostrar('As palavras-passe não coincidem.', '#f87171'); return; }
+    if (password.length < 6) { mostrar('A palavra-passe deve ter pelo menos 6 caracteres.', 'erro'); return; }
+    if (password !== confirmar) { mostrar('As palavras-passe não coincidem.', 'erro'); return; }
 
     $('btnReset').disabled = true;
-    mostrar('A guardar...', 'rgba(255,255,255,0.60)');
+    mostrar('A guardar...', 'info');
     const { error } = await supabaseClient.auth.updateUser({ password });
     if (error) {
       $('btnReset').disabled = false;
       const igual = /different from the old|same password/i.test(error.message);
-      mostrar(igual ? 'A nova palavra-passe tem de ser diferente da antiga.' : 'Erro: ' + error.message, '#f87171');
+      mostrar(igual ? 'A nova palavra-passe tem de ser diferente da antiga.' : 'Erro: ' + error.message, 'erro');
       return;
     }
 
     form.reset();
     campos.forEach((el) => { el.disabled = true; });
-    mostrar('Palavra-passe alterada! A entrar...', '#4ade80');
+    mostrar('Palavra-passe alterada! A entrar...', 'ok');
     setTimeout(() => { window.location.href = 'index.html'; }, 1500);
   });
 })();

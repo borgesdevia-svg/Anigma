@@ -21,3 +21,5 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+.playwright-mcp/

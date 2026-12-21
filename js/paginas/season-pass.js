@@ -4,7 +4,7 @@
 
 import { anigmaSessao, anigmaCatalogo, anigmaRpc } from '../core/supabase.js';
 import { anigmaEscape } from '../core/util.js';
-import { anigmaToast, anigmaAlert, anigmaConfirm } from '../ui/layout.js';
+import { anigmaToast, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { ANIGMA_SP_NIVEIS, ANIGMA_SP_XP_POR_NIVEL, anigmaSpNivel } from '../features/season-pass-nucleo.js';
 import { atualizarHeaderStats } from '../core/auth.js';
 import { arrancarPagina } from './comum.js';
@@ -55,6 +55,21 @@ function usarCatalogoSP(cat) {
 
 const MILESTONES = [10, 20, 25, 30, 40, 50, 60, 70, 75];
 
+// Ícones SVG das recompensas (só apresentação). Os que não existem em layout.js ficam aqui.
+const SP_SVG = {
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  frame: '<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+  gift: '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
+};
+function spIco(nome) {
+  if (SP_SVG[nome]) return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${SP_SVG[nome]}</svg>`;
+  return anigmaIcone(nome);
+}
+const SP_ICO_TIPO = { avatar: 'user', title: 'tag', style: 'sparkle', frame: 'frame', banner: 'image' };
+
 const spLv = anigmaSpNivel;
 const spXpInLv = xp => (xp || 0) % SP.xp_per_lv;
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d + 'T23:59:59Z') - new Date()) / 86400000));
@@ -104,13 +119,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ── Hero ──────────────────────────────────────────────
 function renderHero() {
-  setText('spHeroSeason', `✦ ÉPOCA ${SP.numero} ✦`);
+  setText('spHeroSeason', `Época ${SP.numero}`);
   setText('spDaysLeft', spTerminou() ? '0 (época terminada)' : daysLeft(SP.end));
   setText('spHeroLv', G.level);
   const badge = document.getElementById('spPremBadge');
   if (badge) {
-    if (G.isPrem) badge.innerHTML = '<span class="sp-prem-badge">★ PREMIUM ATIVO</span>';
-    else badge.textContent = 'Gratuito';
+    if (G.isPrem) { badge.className = 'badge badge-gold sp-prem-badge'; badge.innerHTML = `${anigmaIcone('crown')} Premium ativo`; }
+    else { badge.className = 'badge'; badge.textContent = 'Plano gratuito'; }
   }
 }
 
@@ -119,47 +134,53 @@ function renderBuy() {
   const el = document.getElementById('spBuySection');
   if (!el) return;
   if (G.isPrem) {
-    el.innerHTML = `<div class="sp-card sp-card-premium" style="grid-column:1/-1;max-width:480px;margin:0 auto;text-align:center;"><div class="sp-card-tag gold">✦ Premium Ativo</div><div class="sp-card-name">Tens o Premium!</div><p style="font-size:.82rem;color:rgba(255,255,255,.38);margin:8px 0 0;line-height:1.6;">Aproveita todas as recompensas exclusivas da Época ${SP.numero} e +15% de XP.</p></div>`;
+    el.classList.add('is-prem');
+    el.innerHTML = `<div class="sp-card sp-card-active">
+      <span class="sp-card-active-ico">${anigmaIcone('crown')}</span>
+      <div><div class="sp-card-name">Tens o Premium</div>
+      <p class="sp-card-note">Aproveita todas as recompensas exclusivas da Época ${SP.numero} e +15% de XP.</p></div>
+      <span class="badge badge-gold">Ativo</span></div>`;
     return;
   }
+  const precoEur = SP.price_eur != null ? '€' + Number(SP.price_eur).toLocaleString('pt-PT', { minimumFractionDigits: 2 }) : '—';
   el.innerHTML = `
-    <div class="sp-card sp-card-free">
-      <div class="sp-card-tag free">Incluído</div>
-      <div class="sp-card-name">Gratuito</div>
-      <div class="sp-card-price freep">€0</div>
-      <div class="sp-card-note">Sempre grátis com conta</div>
+    <article class="sp-card sp-card-free">
+      <span class="sp-card-tag badge">Incluído</span>
+      <h3 class="sp-card-name">Gratuito</h3>
+      <div class="sp-card-price">€0</div>
+      <p class="sp-card-note">Sempre grátis com conta</p>
       <ul class="sp-card-list">
         <li>Acesso a todos os 75 níveis</li><li>Recompensas base por nível</li>
-        <li>Diamantes nos milestones</li><li>Títulos gratuitos desbloqueáveis</li>
+        <li>Diamantes nos marcos</li><li>Títulos gratuitos desbloqueáveis</li>
       </ul>
-      <div class="sp-card-cta owned-cta">✓ Já Incluído</div>
-    </div>
-    <div class="sp-card sp-card-premium">
-      <div class="sp-card-tag gold">★ Recomendado</div>
-      <div class="sp-card-name">Premium</div>
-      <div class="sp-card-price gold">${SP.price_eur != null ? '€' + Number(SP.price_eur).toLocaleString('pt-PT', { minimumFractionDigits: 2 }) : '—'}</div>
-      <div class="sp-card-note">pagamento único · esta época</div>
+      <div class="sp-card-cta sp-card-owned">${anigmaIcone('check')} Já incluído</div>
+    </article>
+    <article class="sp-card sp-card-premium">
+      <span class="sp-card-tag badge badge-gold">${anigmaIcone('star')} Recomendado</span>
+      <h3 class="sp-card-name">Premium</h3>
+      <div class="sp-card-price">${precoEur}</div>
+      <p class="sp-card-note">Pagamento único · esta época</p>
       <ul class="sp-card-list">
         <li>Tudo do plano gratuito</li><li>Linha extra de diamantes por nível</li>
         <li>Avatares exclusivos do universo Frieren</li><li>Títulos animados únicos</li>
-        <li>Estilos de nome rúnicos e élfico</li><li>Frames de perfil exclusivos</li>
-        <li>+15% XP em todas as ações</li><li>Recompensa final lendária (Lv 75)</li>
+        <li>Estilos de nome rúnicos e élficos</li><li>Frames de perfil exclusivos</li>
+        <li>+15% XP em todas as ações</li><li>Recompensa final lendária (nível 75)</li>
       </ul>
-      <button class="sp-card-cta gold-cta" disabled style="opacity:.6;cursor:not-allowed;" title="Pagamentos em euros ainda não estão disponíveis">Em breve</button>
-    </div>
-    <div class="sp-card sp-card-gems">
-      <div class="sp-card-tag magic">💎 Gemas</div>
-      <div class="sp-card-name">Premium</div>
-      <div class="sp-card-price magic">${(SP.price_gems ?? 0).toLocaleString()} 💎</div>
-      <div class="sp-card-note">para os mais dedicados</div>
+      <button type="button" class="btn btn-secondary btn-block sp-card-cta" disabled title="Pagamentos em euros ainda não estão disponíveis">${anigmaIcone('clock')} Em breve</button>
+    </article>
+    <article class="sp-card sp-card-gems">
+      <span class="sp-card-tag badge badge-accent">${anigmaIcone('gem')} Com gemas</span>
+      <h3 class="sp-card-name">Premium</h3>
+      <div class="sp-card-price">${(SP.price_gems ?? 0).toLocaleString()} <span class="sp-card-gem">${anigmaIcone('gem')}</span></div>
+      <p class="sp-card-note">Para os mais dedicados</p>
       <ul class="sp-card-list">
         <li>Exatamente igual ao Premium pago</li><li>Sem gastar dinheiro real</li>
-        <li>Requer muito grind — és capaz?</li><li>Apenas para verdadeiros fãs</li>
+        <li>Requer muito grind: és capaz?</li><li>Apenas para verdadeiros fãs</li>
       </ul>
       ${spTerminou()
-        ? '<button class="sp-card-cta magic-cta" disabled style="opacity:.6;cursor:not-allowed;">Época terminada</button>'
-        : '<button class="sp-card-cta magic-cta" data-sp-acao="comprar-gemas">Comprar com Gemas</button>'}
-    </div>`;
+        ? '<button type="button" class="btn btn-secondary btn-block sp-card-cta" disabled>Época terminada</button>'
+        : `<button type="button" class="btn btn-primary btn-block sp-card-cta" data-sp-acao="comprar-gemas">${anigmaIcone('gem')} Comprar com gemas</button>`}
+    </article>`;
 }
 
 // ── Progresso ─────────────────────────────────────────
@@ -171,13 +192,20 @@ function renderProgress() {
   setText('spProgXp', `${xpInLv} / ${SP.xp_per_lv} XP`);
   setText('spHeroLv', G.level);
   setTimeout(() => { const bar = document.getElementById('spBarInner'); if (bar) bar.style.width = pct + '%'; }, 300);
+  const ring = document.getElementById('spRing');
+  if (ring) {
+    ring.style.setProperty('--p', Math.round((Math.min(G.level, SP.levels) / SP.levels) * 100));
+    ring.setAttribute('aria-label', `Nível ${G.level} de ${SP.levels} do passe`);
+  }
 }
 
 // ── Níveis ────────────────────────────────────────────
 function renderLevels(scrollToLv) {
   const scroll = document.getElementById('spLevelsScroll');
   if (!scroll) return;
-  const savedScroll = scrollToLv !== undefined ? null : scroll.scrollLeft;
+  // 1.ª vez (ainda sem trilho): vai para o nível atual em vez de repor scrollLeft = 0
+  const primeira = !scroll.querySelector('.sp-levels-inner');
+  const savedScroll = (scrollToLv !== undefined || primeira) ? null : scroll.scrollLeft;
   const claimed = Array.isArray(G.profile?.season_claimed_rewards) ? G.profile.season_claimed_rewards : [];
 
   const temPendentes = REWARDS.some(r => {
@@ -190,13 +218,15 @@ function renderLevels(scrollToLv) {
     const trackHeader = document.querySelector('.sp-track-header');
     if (trackHeader) {
       btnTudo = document.createElement('button');
-      btnTudo.id = 'spBtnReceberTudo'; btnTudo.className = 'sp-btn-tudo'; btnTudo.onclick = receberTudo;
-      trackHeader.appendChild(btnTudo);
+      btnTudo.id = 'spBtnReceberTudo'; btnTudo.type = 'button'; btnTudo.className = 'btn btn-primary btn-sm sp-btn-tudo'; btnTudo.onclick = receberTudo;
+      (trackHeader.querySelector('.sp-track-tools') || trackHeader).prepend(btnTudo);
     }
   }
   if (btnTudo) {
-    btnTudo.textContent = temPendentes ? '✦ Receber Tudo' : '✓ Tudo Recebido';
-    btnTudo.disabled = !temPendentes; btnTudo.style.opacity = temPendentes ? '1' : '0.4';
+    btnTudo.innerHTML = temPendentes ? `${spIco('gift')} Receber tudo` : `${anigmaIcone('check')} Tudo recebido`;
+    btnTudo.disabled = !temPendentes;
+    btnTudo.classList.toggle('btn-primary', temPendentes);
+    btnTudo.classList.toggle('btn-secondary', !temPendentes);
   }
 
   const inner = document.createElement('div');
@@ -211,11 +241,13 @@ function renderLevels(scrollToLv) {
 
     const cell = document.createElement('div');
     cell.dataset.lv = r.lv;
-    cell.className = ['sp-level-cell', unlocked ? 'unlocked' : '', current ? 'current' : '', milestone ? 'milestone' : ''].filter(Boolean).join(' ');
+    cell.className = ['sp-level-cell', unlocked ? 'unlocked' : '', current ? 'current' : '', milestone ? 'milestone' : '', r.lv === SP.levels ? 'final' : ''].filter(Boolean).join(' ');
+    cell.setAttribute('role', 'group');
+    cell.setAttribute('aria-label', `Nível ${r.lv}${current ? ' (atual)' : ''}`);
     cell.innerHTML = `
-      ${buildRew(r.prem, unlocked, G.isPrem, claimedP, true, r.lv)}
-      <div class="sp-lv-badge">${r.lv === 75 ? '🏁' : r.lv}</div>
-      ${buildRew(r.free, unlocked, true, claimedF, false, r.lv)}
+      <div class="sp-slot sp-slot-prem">${buildRew(r.prem, unlocked, G.isPrem, claimedP, true, r.lv)}</div>
+      <div class="sp-lv-badge"><span>${r.lv === SP.levels ? spIco('flag') : r.lv}</span></div>
+      <div class="sp-slot sp-slot-free">${buildRew(r.free, unlocked, true, claimedF, false, r.lv)}</div>
     `;
     inner.appendChild(cell);
   });
@@ -232,7 +264,7 @@ function renderLevels(scrollToLv) {
     } else {
       const idx = Math.max(0, G.level - 3);
       const cells = inner.querySelectorAll('.sp-level-cell');
-      if (cells[idx]) scroll.scrollLeft = cells[idx].offsetLeft - 40;
+      if (cells[idx]) scroll.scrollLeft = cells[idx].offsetLeft - 16;
     }
   }, 80);
 }
@@ -242,26 +274,26 @@ function buildRew(rew, unlocked, hasAccess, claimed, isPrem, lv) {
   const btnCls = isPrem ? 'prem-btn' : 'free-btn';
 
   if (claimed) {
-    return `<div class="${cls} claimed"><div class="sp-rew-icon">✅</div></div><button class="sp-rew-btn done-btn" disabled>✓ Recebido</button>`;
+    return `<div class="${cls} claimed"><div class="sp-rew-icon">${anigmaIcone('check')}</div><div class="sp-rew-sub">Recebido</div></div><button type="button" class="sp-rew-btn done-btn" disabled>Recebido</button>`;
   }
   if (!hasAccess && isPrem) {
-    return `<div class="${cls} locked-prem"><div class="sp-rew-icon">🔒</div><div class="sp-rew-sub">Premium</div></div><button class="sp-rew-btn prem-btn" data-sp-acao="ir-compra" style="${!unlocked ? 'display:none;' : ''}">Desbloquear</button>`;
+    return `<div class="${cls} locked-prem"><div class="sp-rew-icon">${anigmaIcone('lock')}</div><div class="sp-rew-sub">Premium</div></div><button type="button" class="sp-rew-btn prem-btn" data-sp-acao="ir-compra" style="${!unlocked ? 'display:none;' : ''}">Desbloquear</button>`;
   }
 
-  let content;
+  let content, vazio = false;
   if (rew.special) {
-    const icons = { avatar: '🖼️', title: '🏷️', style: '✨', frame: '🪟' };
-    const icon = icons[rew.special.type] || '🎁';
+    const icon = spIco(SP_ICO_TIPO[rew.special.type] || 'gift');
     const label = rew.special.type === 'title' ? rew.special.val.slice(0, 14) : capType(rew.special.type);
     content = `<div class="sp-rew-icon">${icon}</div><div class="sp-rew-val">${anigmaEscape(label)}</div>`;
     if (rew.special2) content += `<div class="sp-rew-sub">+${anigmaEscape(capType(rew.special2.type))}</div>`;
   } else if (rew.d) {
-    content = `<div class="sp-rew-icon">💎</div><div class="sp-rew-val">${rew.d}</div>`;
+    content = `<div class="sp-rew-icon sp-rew-gem">${anigmaIcone('gem')}</div><div class="sp-rew-val num">${rew.d}</div>`;
   } else {
-    content = `<div class="sp-rew-icon">—</div>`;
+    vazio = true;
+    content = `<div class="sp-rew-icon sp-rew-none" aria-label="Sem recompensa">—</div>`;
   }
 
-  return `<div class="${cls}">${content}</div><button class="sp-rew-btn ${btnCls}" style="${!unlocked ? 'display:none;' : ''}" data-sp-receber="${isPrem ? 'p' : 'f'}${lv}" data-lv="${lv}">Receber</button>`;
+  return `<div class="${cls}${vazio ? ' empty' : ''}${unlocked && !vazio ? ' ready' : ''}">${content}</div><button type="button" class="sp-rew-btn ${btnCls}" style="${!unlocked ? 'display:none;' : ''}" data-sp-receber="${isPrem ? 'p' : 'f'}${lv}" data-lv="${lv}">Receber</button>`;
 }
 
 function capType(t) { return { avatar: 'Avatar', title: 'Título', style: 'Estilo', frame: 'Frame', banner: 'Banner' }[t] || t; }
@@ -339,6 +371,7 @@ function _spToast(icon, title, sub, ms) {
   document.querySelectorAll('.sp-toast').forEach(t => t.remove());
   const t = document.createElement('div');
   t.className = 'sp-toast';
+  t.setAttribute('role', 'status');
   [['sp-toast-icon', icon], ['sp-toast-title', title], ['sp-toast-sub', sub]].forEach(([cls, txt]) => {
     const d = document.createElement('div'); d.className = cls; d.textContent = txt; t.appendChild(d);
   });
@@ -446,6 +479,15 @@ document.addEventListener('click', (e) => {
     receber(chave, chave[0] === 'p', Number(b.dataset.lv));
   } else if (b.dataset.spAcao === 'comprar-gemas') comprarPremGemas();
   else if (b.dataset.spAcao === 'ir-compra') irParaCompra();
+});
+
+// Setas do trilho: deslizam ~80% da largura visível
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sp-scroll]');
+  const el = document.getElementById('spLevelsScroll');
+  if (!b || !el) return;
+  const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollBy({ left: Number(b.dataset.spScroll) * el.clientWidth * 0.8, behavior: reduzir ? 'auto' : 'smooth' });
 });
 
 // ── Comprar Premium ───────────────────────────────────

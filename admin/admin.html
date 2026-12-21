@@ -30,18 +30,32 @@
 
 <!-- MAIN -->
   <main class="admin-main">
-    <h1>Painel de Administração</h1>
+    <header class="admin-head">
+      <p class="eyebrow">Administração</p>
+      <h1>Painel de administração</h1>
+      <p class="admin-sub">Ferramentas reservadas a administradores. Todas as ações ficam registadas.</p>
+    </header>
 
-    <div class="give-diamonds-wrap">
-      <h2>Dar Diamantes a um Utilizador</h2>
-      <input type="text" id="userEmail" placeholder="Username do utilizador" autocomplete="off">
-      <input type="number" id="diamondAmount" placeholder="Quantidade de Diamantes" value="100" min="1" max="10000">
-      <button type="button" class="btn-give-diamonds" id="btnDarDiamantes">Dar Diamantes</button>
-      <div id="adminMsg" class="form-msg"></div>
-    </div>
+    <section class="give-diamonds-wrap panel" aria-labelledby="adminDarTitulo">
+      <div class="panel-head">
+        <h2 class="panel-title" id="adminDarTitulo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg> Dar diamantes a um utilizador</h2>
+      </div>
+      <div class="admin-form">
+        <label class="field">
+          <span class="field-label">Username</span>
+          <input type="text" id="userEmail" class="input" placeholder="Username do utilizador" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Quantidade</span>
+          <input type="number" id="diamondAmount" class="input" placeholder="Quantidade de diamantes" value="100" min="1" max="10000">
+        </label>
+        <button type="button" class="btn btn-primary btn-lg btn-give-diamonds" id="btnDarDiamantes">Dar diamantes</button>
+      </div>
+      <div id="adminMsg" class="form-msg" role="status"></div>
+    </section>
   </main>
 
-  <footer>&copy; 2025 ANIGMA</footer>
+  <footer>&copy; <span data-ano>2025</span> ANIGMA</footer>
 
   <script type="module" src="/js/paginas/admin.js"></script>
 </body>

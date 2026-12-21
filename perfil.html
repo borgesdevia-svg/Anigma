@@ -34,23 +34,14 @@
 
 <main class="perfil-main">
 
-        <!--
-          ┌─────────────────────────────────────────────────┐
-          │  BLOCO BANNER + CARD  (colados, sem gap)        │
-          │                                                  │
-          │  [ BANNER 220px com botões de edição ]          │
-          │  ┌──────────────────────────────────────────┐   │
-          │  │ 🟣  Nome     [barra XP]                  │   │
-          │  └──────────────────────────────────────────┘   │
-          └─────────────────────────────────────────────────┘
-        -->
-        <div class="perfil-banner-card-wrap">
+        <!-- CABEÇALHO: banner + avatar + nome + nível -->
+        <section class="perfil-banner-card-wrap" aria-label="Perfil">
 
             <!-- BANNER -->
             <div id="profileBannerWrap" class="profile-banner-wrap-custom">
                 <!-- conteúdo do banner (img/video/placeholder) -->
                 <div id="bannerContent" class="banner-dynamic-content">
-                    <!-- preenchido pelo JS -->
+                    <div class="banner-placeholder" aria-hidden="true"></div>
                 </div>
 
                 <!-- Botões de edição — só visíveis no perfil próprio -->
@@ -58,19 +49,19 @@
                     <div class="banner-edit-buttons">
                         <label for="bannerInput" class="btn-edit-banner">
                             <span class="edit-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></span>
-                            <span>Alterar Banner</span>
-                            <input type="file" id="bannerInput" accept="image/*,image/gif" style="display:none;">
+                            <span>Alterar banner</span>
+                            <input type="file" id="bannerInput" accept="image/*,image/gif" class="sr-only">
                         </label>
-                        <button id="btnExternalBanner" class="btn-edit-banner">
-                            <span class="edit-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg></span>
-                            <span>Link Externo</span>
+                        <button type="button" id="btnExternalBanner" class="btn-edit-banner">
+                            <span class="edit-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
+                            <span>Link externo</span>
                         </button>
                     </div>
                 </div>
             </div>
             <!-- /BANNER -->
 
-            <!-- CABEÇALHO DO PERFIL (SOBREPOSTO AO BANNER) -->
+            <!-- CARTÃO DO PERFIL (avatar sobreposto ao banner) -->
             <div class="profile-header-card profile-card-with-banner">
                 <div class="profile-avatar-row">
                     <div class="profile-avatar-wrap">
@@ -80,62 +71,65 @@
                 </div>
 
                 <div class="profile-user-info">
-                    <h1 id="pUsername">Carregando...</h1>
-                    <span id="pTitle" class="profile-title-badge" style="display:none;">Título</span>
+                    <div class="profile-name-row">
+                        <h1 id="pUsername">A carregar…</h1>
+                        <span id="pTitle" class="profile-title-badge" style="display:none;">Título</span>
+                    </div>
 
-                    <div class="profile-level-bar-wrap">
-                        <div id="pLevelFill" class="level-progress-fill" style="width:0%"></div>
-                        <div class="level-bar-text">
-                            <span><span id="pCurrentXP">0</span> / <span id="pNextXP">0</span> XP</span>
-                            <span>LVL <span id="pLevel">1</span> (Próximo: <span id="pNextLevel">2</span>)</span>
+                    <div class="profile-level">
+                        <div class="profile-level-top">
+                            <span class="profile-level-lv">Nível <strong id="pLevel">1</strong></span>
+                            <span class="profile-level-xp num"><span id="pCurrentXP">0</span> / <span id="pNextXP">0</span> XP · próximo: <span id="pNextLevel">2</span></span>
+                        </div>
+                        <div class="profile-level-bar-wrap">
+                            <div id="pLevelFill" class="level-progress-fill" style="width:0%"></div>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- /CARD -->
 
-        </div>
-        <!-- /perfil-banner-card-wrap -->
+        </section>
 
-        <!-- ESTATÍSTICAS (Toggle) -->
-        <div class="stats-toggle-wrap">
-            <button id="toggleStatsBtn" class="btn-toggle-stats"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg> Ver estatísticas</button>
-        </div>
-
-        <div id="statsContainer" class="stats-container">
+        <!-- ESTATÍSTICAS -->
+        <section id="statsContainer" class="stats-container open" aria-label="Estatísticas">
             <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-card-label">Pontos Totais</div>
+                <div class="stat-card stat-points">
+                    <span class="stat-card-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+                    <div class="stat-card-label">Pontos totais</div>
                     <div class="stat-card-value"><span id="pPoints">0</span></div>
                 </div>
-                <div class="stat-card">
+                <div class="stat-card stat-gems">
+                    <span class="stat-card-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg></span>
                     <div class="stat-card-label">Diamantes</div>
                     <div class="stat-card-value"><span id="pDiamonds">0</span></div>
                 </div>
-                <div class="stat-card">
-                    <div class="stat-card-label">Streak Atual</div>
-                    <div class="stat-card-value"><span id="pStreak">0</span> dias</div>
+                <div class="stat-card stat-streak">
+                    <span class="stat-card-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></svg></span>
+                    <div class="stat-card-label">Streak atual</div>
+                    <div class="stat-card-value"><span id="pStreak">0</span> <small>dias</small></div>
                 </div>
-                <div class="stat-card">
+                <a class="stat-card stat-pass" href="season-pass.html">
+                    <span class="stat-card-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v2z"/><path d="M14 5v14" stroke-dasharray="2 3"/></svg></span>
                     <div class="stat-card-label">Passe da época</div>
                     <div class="stat-card-value">Nível <span id="pSpLevel">1</span></div>
                     <div class="bar" id="pSpBarWrap" role="progressbar" aria-label="Progresso do passe" aria-valuemin="0" aria-valuemax="75" aria-valuenow="1"><div class="bar-fill" id="pSpBar" style="width:0%"></div></div>
                     <div class="bar-legend"><span id="pSpBarTxt">1 / 75 níveis</span></div>
-                </div>
+                </a>
             </div>
 
             <div class="profile-section">
-                <div class="section-label">Histórico de Jogos</div>
+                <h2 class="section-label">Jogos de hoje</h2>
                 <div class="game-stats-grid">
                     <div class="game-stat-card">
                         <div class="game-stat-header">
                             <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Dragon_Ball.webp"
-                                alt="DB">
+                                alt="" loading="lazy">
                             <h3>Dragon Ball</h3>
                         </div>
                         <div class="game-stat-body">
                             <div class="stat-item">
-                                <span class="stat-item-label">Pontos Hoje</span>
+                                <span class="stat-item-label">Pontos hoje</span>
                                 <span id="pDbPoints" class="stat-item-value">0</span>
                             </div>
                             <div class="stat-item">
@@ -147,12 +141,12 @@
                     <div class="game-stat-card">
                         <div class="game-stat-header">
                             <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Jujutsu_Kaisen.webp"
-                                alt="JJK">
+                                alt="" loading="lazy">
                             <h3>Jujutsu Kaisen</h3>
                         </div>
                         <div class="game-stat-body">
                             <div class="stat-item">
-                                <span class="stat-item-label">Pontos Hoje</span>
+                                <span class="stat-item-label">Pontos hoje</span>
                                 <span id="pJjkPoints" class="stat-item-value">0</span>
                             </div>
                             <div class="stat-item">
@@ -163,28 +157,28 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- TABS -->
-        <nav class="perfil-tabs-nav">
-            <button class="tab-btn active" type="button" data-tab="avatars">
+        <!-- COLEÇÃO: separadores -->
+        <nav class="perfil-tabs-nav" aria-label="Coleção">
+            <button class="tab-btn active" type="button" data-tab="conquistas">
+                <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span> Conquistas
+            </button>
+            <button class="tab-btn" type="button" data-tab="avatars">
                 <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Avatares
             </button>
             <button class="tab-btn" type="button" data-tab="banners">
                 <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></span> Banners <span id="countBanners" class="tab-count">0</span>
             </button>
             <button class="tab-btn" type="button" data-tab="nameStyles">
-                <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.500-12.500z"/></svg></span> Estilos
-            </button>
-            <button class="tab-btn" type="button" data-tab="conquistas">
-                <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span> Conquistas
+                <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></span> Estilos de nome
             </button>
         </nav>
 
         <!-- PAINÉIS -->
-        <div id="panel-avatars" class="tab-panel active">
+        <div id="panel-avatars" class="tab-panel">
             <div class="avatar-tab-header">
-                <p class="section-desc">Escolhe o teu avatar para exibires no ranking e perfil.</p>
+                <p class="section-desc">Escolhe o avatar que aparece no ranking e no perfil.</p>
             </div>
             <div id="avatarGrid">
                 <div class="loading-spinner"></div>
@@ -193,7 +187,7 @@
 
         <div id="panel-banners" class="tab-panel">
             <div class="avatar-tab-header">
-                <p class="section-desc">Banners desbloqueados na loja ou eventos.</p>
+                <p class="section-desc">Banners desbloqueados na loja, no passe ou em eventos.</p>
             </div>
             <div id="bannersGrid" class="banners-grid">
                 <div class="loading-spinner"></div>
@@ -209,9 +203,9 @@
             </div>
         </div>
 
-        <div id="panel-conquistas" class="tab-panel">
+        <div id="panel-conquistas" class="tab-panel active">
             <div class="avatar-tab-header">
-                <p class="section-desc">Os teus marcos e feitos no Anigma.</p>
+                <p class="section-desc">Os teus marcos e feitos no ANIGMA.</p>
             </div>
             <div id="achievementsGrid" class="achievements-grid">
                 <div class="loading-spinner"></div>

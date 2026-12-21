@@ -13,6 +13,7 @@ async function handleGoogleAuth() {
     }
   });
   if (error) {
+    document.getElementById('registerMsg').dataset.tipo = 'erro';
     if (error.message.includes('provider is not enabled')) {
       document.getElementById('registerMsg').textContent = 'O Login com Google não está ativado no teu Supabase Dashboard. Ativa-o em Authentication > Providers.';
     } else {
@@ -39,7 +40,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
   }
 
   if (password !== confirm) {
-    return showError('As passwords nao coincidem.');
+    return showError('As palavras-passe não coincidem.');
   }
 
   if (password.length < 6) {
@@ -47,7 +48,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
   }
 
   msg.textContent = 'A verificar username...';
-  msg.style.color = 'white';
+  msg.dataset.tipo = 'info';
 
   // 🔎 Verificar se username já existe
   const { data: existingUser } = await supabaseClient
@@ -57,7 +58,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     .maybeSingle();
 
   if (existingUser) {
-    return showError('Este username ja esta em uso.');
+    return showError('Este nome de utilizador já está em uso.');
   }
 
   msg.textContent = 'A criar conta...';
@@ -75,7 +76,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
   }
 
   msg.textContent = 'Conta criada com sucesso! A redirecionar para o login...';
-  msg.style.color = '#4ade80';
+  msg.dataset.tipo = 'ok';
 
   setTimeout(() => {
     window.location.href = 'login.html';
@@ -85,7 +86,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
 function showError(text) {
   const msg = document.getElementById('registerMsg');
   msg.textContent = text;
-  msg.style.color = '#f87171';
+  msg.dataset.tipo = 'erro';
 }
 
 document.getElementById('regUsername').addEventListener('blur', async function () {
@@ -101,11 +102,11 @@ document.getElementById('regUsername').addEventListener('blur', async function (
     .maybeSingle();
 
   if (data) {
-    msg.textContent = 'Username indisponivel.';
-    msg.style.color = '#f87171';
+    msg.textContent = 'Nome de utilizador indisponível.';
+    msg.dataset.tipo = 'erro';
   } else {
-    msg.textContent = 'Username disponivel!';
-    msg.style.color = '#4ade80';
+    msg.textContent = 'Nome de utilizador disponível!';
+    msg.dataset.tipo = 'ok';
   }
 });
 

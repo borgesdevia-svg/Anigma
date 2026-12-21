@@ -30,54 +30,81 @@
 
 <!-- MAIN -->
   <main class="login-page">
-    <div class="login-card">
+    <div class="auth-shell">
 
-      <h1>Entrar</h1>
+      <!-- Painel visual (decorativo): capas dos jogos + grelha de pistas -->
+      <section class="auth-visual" aria-labelledby="authVisualTitulo">
+        <div class="auth-visual-bg" aria-hidden="true"></div>
+        <div class="auth-mosaic" aria-hidden="true">
+          <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Jujutsu_Kaisen.webp" alt="" width="400" height="500" decoding="async">
+          <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Dragon_Ball.webp" alt="" width="400" height="500" decoding="async">
+          <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Demon_Slayer.webp" alt="" width="400" height="500" decoding="async">
+        </div>
+        <div class="auth-tiles" aria-hidden="true">
+          <span class="t-bad"></span><span class="t-bad"></span><span class="t-near"></span><span class="t-bad"></span><span class="t-bad"></span><span class="t-near"></span>
+          <span class="t-near"></span><span class="t-ok"></span><span class="t-bad"></span><span class="t-ok"></span><span class="t-bad"></span><span class="t-ok"></span>
+          <span class="t-ok">A</span><span class="t-ok">N</span><span class="t-ok">I</span><span class="t-ok">G</span><span class="t-ok">M</span><span class="t-ok">A</span>
+        </div>
+        <div class="auth-visual-txt">
+          <h2 id="authVisualTitulo">O personagem de hoje está à tua espera.</h2>
+          <p>Com conta, os teus pontos, diamantes e streak ficam guardados em qualquer dispositivo.</p>
+        </div>
+      </section>
 
-      <form id="loginForm">
+      <div class="login-card">
+        <div class="auth-head">
+          <p class="eyebrow">Bem-vindo de volta</p>
+          <h1>Entrar</h1>
+          <p class="auth-sub">Ainda não tens conta? <a href="register.html">Criar conta</a></p>
+        </div>
 
-        <label class="input-box">
-          <input type="email" id="loginEmail" placeholder="Email" aria-label="Email" autocomplete="email" required>
-          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg></i>
-        </label>
+        <form id="loginForm">
 
-        <label class="input-box">
-          <input type="password" id="loginPassword" placeholder="Palavra-passe" aria-label="Palavra-passe" autocomplete="current-password" required>
-          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>
-        </label>
+          <div class="field">
+            <label class="field-label" for="loginEmail">Email</label>
+            <div class="input-box">
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg></i>
+              <input type="email" id="loginEmail" placeholder="nome@exemplo.com" autocomplete="email" required>
+            </div>
+          </div>
 
-        <div class="remember-forgot">
+          <div class="field">
+            <div class="field-row">
+              <label class="field-label" for="loginPassword">Palavra-passe</label>
+              <button type="button" class="forgot" id="btnEsqueci">Esqueci-me da palavra-passe</button>
+            </div>
+            <div class="input-box">
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>
+              <input type="password" id="loginPassword" placeholder="A tua palavra-passe" autocomplete="current-password" required>
+            </div>
+          </div>
+
           <label class="remember">
             <input type="checkbox"> Lembrar-me
           </label>
-          <button type="button" class="forgot" id="btnEsqueci">Esqueci-me da palavra-passe</button>
-        </div>
 
-        <div id="loginMsg" class="form-msg" role="status" aria-live="polite"></div>
+          <div id="loginMsg" class="form-msg" role="status" aria-live="polite"></div>
 
-        <button type="submit" class="btn-submit" style="margin-top: 10px;">Entrar</button>
+          <button type="submit" class="btn btn-primary btn-lg btn-block btn-submit">Entrar</button>
 
-        <div class="form-divider">
-          <div class="form-divider-line"></div>
-          <span>OU</span>
-          <div class="form-divider-line"></div>
-        </div>
+          <div class="form-divider">
+            <div class="form-divider-line"></div>
+            <span>ou</span>
+            <div class="form-divider-line"></div>
+          </div>
 
-        <button type="button" class="btn-google" id="googleAuthBtn">
-          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google">
-          Continuar com Google
-        </button>
+          <button type="button" class="btn btn-secondary btn-lg btn-block btn-google" id="googleAuthBtn">
+            <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="" width="18" height="18">
+            Continuar com Google
+          </button>
 
-        <div class="register-link">
-          Ainda não tens conta? <a href="register.html">Criar conta</a>
-        </div>
-
-      </form>
+        </form>
+      </div>
     </div>
   </main>
 
   <footer>
-    &copy; 2025 ANIGMA
+    &copy; <span data-ano>2025</span> ANIGMA
   </footer>
 
 

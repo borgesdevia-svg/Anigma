@@ -6,35 +6,60 @@
   <meta name="robots" content="noindex">
   <title>ANIGMA — Página não encontrada</title>
   <meta name="description" content="Esta página não existe no ANIGMA.">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#07070b">
   <link rel="icon" type="image/png" href="/imagens/logo-site.png">
   <!-- Página servida em qualquer caminho (vercel.json devolve-a com estado 404): sem CSS/JS
-       externos e só com caminhos absolutos, para funcionar em qualquer pasta -->
+       externos e só com caminhos absolutos, para funcionar em qualquer pasta.
+       Cores e formas copiadas dos tokens de css/base.css (sistema de design). -->
 
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: dark;
+      --bg: #07070b; --panel: #0f0f16; --line: rgba(255,255,255,0.08); --line-strong: rgba(255,255,255,0.18);
+      --text: #f4f3f8; --text-2: rgba(244,243,248,0.74);
+      --accent: #7c3aed; --accent-hi: #8b5cf6; --focus: #a78bfa;
+      --pista-verde: #15803d; --pista-amarelo: #b7791f; --pista-vermelho: #a3222a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      background: #0a0a0f; color: #f1f1f4;
-      font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center;
+      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      background: var(--bg) radial-gradient(900px 480px at 50% -160px, rgba(124,58,237,0.18), transparent 70%) no-repeat;
+      color: var(--text); text-align: center;
+      font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
-    main { padding: 24px; max-width: 480px; }
-    .codigo { font-size: 4.5rem; font-weight: 800; letter-spacing: 12px; margin: 0; color: #a78bfa; }
-    h1 { font-size: 1.4rem; margin: 8px 0 12px; }
-    p { color: rgba(241,241,244,0.7); line-height: 1.6; margin: 0 0 24px; }
-    a {
-      display: inline-block; padding: 12px 22px; border-radius: 10px; font-weight: 700;
-      background: #f1f1f4; color: #0a0a0f; text-decoration: none;
+    main {
+      width: min(460px, 100%); padding: 40px 28px 32px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
     }
-    a:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
+    .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 800; letter-spacing: 0.14em; font-size: 0.95rem; margin-bottom: 28px; border-radius: 8px; }
+    .logo svg { width: 30px; height: 30px; }
+    .pistas { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; }
+    .pistas span {
+      width: 56px; height: 56px; display: grid; place-items: center; border-radius: 10px;
+      font-weight: 800; font-size: 1.6rem; color: #fff;
+      border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25);
+    }
+    .v { background: var(--pista-vermelho); } .a { background: var(--pista-amarelo); } .g { background: var(--pista-verde); }
+    h1 { font-size: 1.4rem; margin-bottom: 10px; }
+    p { color: var(--text-2); line-height: 1.6; margin-bottom: 26px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 22px; border-radius: 999px;
+      background: var(--accent); color: #fff; font-weight: 700; text-decoration: none;
+    }
+    .btn:hover { background: var(--accent-hi); }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
-    <p class="codigo" aria-hidden="true">404</p>
+    <a class="logo" href="/" aria-label="Anigma, página inicial">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="lg404" x1="6" y1="3" x2="27" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4a8ff"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><path d="M16 2.5 30 29h-7.2L16 15.6 9.2 29H2z" fill="url(#lg404)"/><path d="M16 20.3l3.1 4.3-3.1 4.1-3.1-4.1z" fill="#fff"/></svg>
+      <span aria-hidden="true">ANIGMA</span>
+    </a>
+    <div class="pistas" aria-hidden="true"><span class="v">4</span><span class="a">0</span><span class="v">4</span></div>
     <h1>Esta página não existe</h1>
     <p>O endereço pode estar errado ou a página mudou de sítio. O personagem de hoje continua à tua espera.</p>
-    <a href="/">Voltar ao início</a>
+    <a class="btn" href="/">Voltar ao início</a>
   </main>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // loja.js — compras pelo RPC anigma_comprar (o preço e o prémio são do servidor).
 // Preços, probabilidades das caixas e boosters mostrados vêm do catálogo (anigmaCatalogo, 07_catalogo.sql).
 
-import { supabaseClient, anigmaItemLoja, anigmaCatalogo, anigmaRpc, anigmaGuardarBooster, anigmaBoosterInfo } from '../core/supabase.js';
+import { supabaseClient, anigmaItemLoja, anigmaCatalogo, anigmaRpc, anigmaGuardarBooster, anigmaBoosterInfo, anigmaSessao } from '../core/supabase.js';
 import { anigmaCriarMedia } from '../core/util.js';
-import { anigmaAlert, anigmaConfirm } from '../ui/layout.js';
+import { anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { atualizarHeaderStats } from '../core/auth.js';
 import { setTheme, desbloquearTema } from '../ui/tema.js';
 import { AVATARES, RARITY_CONFIG } from '../features/avatares.js';
@@ -22,20 +22,28 @@ document.addEventListener('click', e => {
   else comprarItem(b.dataset.comprarItem, b);
 });
 
-// Temas já desbloqueados: o botão fica desativado
+// Estados dos cartões de tema (só apresentação): desbloqueado → botão desativado;
+// equipado = o tema aplicado agora (anigma_tema). O botão continua a ser o mesmo elemento.
 function atualizarBotoesTemas() {
   let unlocked = [];
   try { const s = localStorage.getItem('anigma_unlocked_themes'); if (s) unlocked = JSON.parse(s); } catch (e) { /* cache inválida */ }
+  const atual = localStorage.getItem('anigma_tema') || 'escuro';
   ['bleach', 'aot', 'jjk', 'dragonball', 'demonslayer', 'sailormoon', 'chainsawman'].forEach(tema => {
     const btn = document.getElementById(`btn-tema-${tema}`);
-    if (btn && unlocked.includes(tema)) {
-      btn.innerHTML = '✅ Desbloqueado';
-      btn.disabled = true;
-      btn.style.cssText = 'width:100%;padding:12px;border-radius:8px;border:none;font-weight:700;font-family:inherit;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.4);cursor:not-allowed;box-shadow:none;';
-    }
+    const card = document.getElementById(`card-tema-${tema}`);
+    if (!btn || !unlocked.includes(tema)) return;
+    const equipado = atual === tema;
+    card?.classList.add('is-owned');
+    card?.classList.toggle('is-equipped', equipado);
+    card?.classList.remove('is-short');
+    btn.innerHTML = `${anigmaIcone('check')} ${equipado ? 'Equipado' : 'Desbloqueado'}`;
+    btn.disabled = true;
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-secondary');
+    const estado = card?.querySelector('.shop-card-state');
+    if (estado) estado.textContent = equipado ? 'Equipado' : 'Tens este tema';
   });
 }
-document.addEventListener('DOMContentLoaded', atualizarBotoesTemas);
 
 function _botao(btnArg) {
   return btnArg instanceof HTMLElement ? btnArg : null;
@@ -52,8 +60,31 @@ async function _sessaoOuLogin() {
 }
 
 function _restaurar(btn, html) {
-  if (btn) { btn.disabled = false; btn.innerHTML = html; btn.style.background = ''; }
+  if (btn) { btn.disabled = false; btn.innerHTML = html; btn.style.background = ''; btn.classList.remove('is-success'); }
   isPurchasing = false;
+}
+
+// Saldo: marca os cartões que ainda não dá para comprar («bloqueado», com quanto falta).
+// Só apresentação: o botão continua ativo e é o servidor que decide a compra.
+let saldoDiamantes = null;
+function marcarSaldo(diamantes) {
+  if (diamantes != null && !Number.isNaN(Number(diamantes))) saldoDiamantes = Number(diamantes);
+  if (saldoDiamantes == null) return;
+  document.querySelectorAll('.shop-card').forEach((card) => {
+    const precoEl = card.querySelector('[data-preco], [data-preco-booster]');
+    const preco = Number(precoEl?.dataset.valor);
+    const falta = Number.isFinite(preco) && preco > 0 && !card.classList.contains('is-owned') ? preco - saldoDiamantes : 0;
+    card.classList.toggle('is-short', falta > 0);
+    let nota = card.querySelector('.shop-short');
+    if (falta > 0) {
+      if (!nota) {
+        nota = document.createElement('span');
+        nota.className = 'shop-short';
+        card.querySelector('.shop-card-foot')?.prepend(nota);
+      }
+      nota.innerHTML = `${anigmaIcone('lock')} Faltam ${falta.toLocaleString('pt-PT')}`;
+    } else nota?.remove();
+  });
 }
 
 function _msgErro(e) {
@@ -74,7 +105,9 @@ async function preencherCatalogoLoja() {
   document.querySelectorAll('[data-preco]').forEach((el) => {
     const l = cat?.loja?.find((x) => x.item === el.dataset.preco);
     el.textContent = l ? fmt(l.preco) : '—';
-    const btn = el.closest('button');
+    if (l) el.dataset.valor = String(l.preco);
+    // o preço está fora do botão: o botão do mesmo cartão fica desativado se o item faltar
+    const btn = el.closest('button') || el.closest('.shop-card')?.querySelector('.btn-buy');
     if (btn && !l) btn.disabled = true;
   });
   // «ate» é o limite acumulado (0–100): a probabilidade de cada raridade é a diferença
@@ -90,7 +123,12 @@ async function preencherCatalogoLoja() {
     el.textContent = v == null ? '—' : v.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
   });
 }
-document.addEventListener('DOMContentLoaded', preencherCatalogoLoja);
+document.addEventListener('DOMContentLoaded', async () => {
+  await preencherCatalogoLoja();
+  atualizarBotoesTemas();
+  const sessao = await anigmaSessao().catch(() => null);
+  if (sessao?.stats) marcarSaldo(sessao.stats.diamantes ?? 0);
+});
 
 // ── COMPRAR TEMA ──────────────────────────────────────────────
 async function comprarTema(temaId, btnArg) {
@@ -127,12 +165,10 @@ async function comprarTema(temaId, btnArg) {
     atualizarHeaderStats(novosDiamantes, null);
     desbloquearTema(temaId);
 
-    if (btn) {
-      btn.textContent = '✅ Desbloqueado!';
-      btn.style.background = 'rgba(255,255,255,0.1)'; btn.style.color = 'rgba(255,255,255,0.5)'; btn.style.cursor = 'not-allowed';
-    }
+    atualizarBotoesTemas();
+    marcarSaldo(novosDiamantes);
     setTimeout(async () => {
-      if (await anigmaConfirm('Tema desbloqueado! Queres aplicá-lo agora?')) setTheme(temaId);
+      if (await anigmaConfirm('Tema desbloqueado! Queres aplicá-lo agora?')) { setTheme(temaId); atualizarBotoesTemas(); }
       isPurchasing = false;
     }, 500);
 
@@ -177,8 +213,9 @@ async function comprarItem(itemId, btnArg) {
       _restaurar(btn, textoOriginal); return;
     }
 
-    if (btn) { btn.style.background = '#4ade80'; btn.textContent = successMessage; }
+    if (btn) { btn.classList.add('is-success'); btn.textContent = successMessage; }
     atualizarHeaderStats(novosDiamantes, null);
+    marcarSaldo(novosDiamantes);
 
     if (avatarGanhoUrl) iniciarRoleta(avatarGanhoUrl, overlayMessage);
     if (estiloGanhoId) mostrarAnimacaoEstilo(estiloGanhoId, overlayMessage);
@@ -300,8 +337,9 @@ async function comprarBoosterXP(itemId, btnArg) {
     }
 
     atualizarHeaderStats(novosDiamantes, null);
+    marcarSaldo(novosDiamantes);
     atualizarEstadoBooster();
-    if (btn) { btn.textContent = '✅ Ativo!'; btn.style.background = '#a78bfa'; }
+    if (btn) { btn.classList.add('is-success'); btn.textContent = 'Ativo!'; }
     setTimeout(() => _restaurar(btn, textoOriginal), 2500);
   } catch (e) {
     console.error(e);
@@ -314,7 +352,8 @@ function atualizarEstadoBooster() {
   const el = document.getElementById('boosterEstado');
   if (!el) return;
   const info = anigmaBoosterInfo();
-  el.textContent = info.ativo ? `⚡ Booster ${info.multiplicador}× ativo · faltam ${info.restante}` : 'Nenhum booster ativo.';
+  el.textContent = info.ativo ? `Booster ${info.multiplicador}× ativo · faltam ${info.restante}` : 'Multiplicam o XP do passe durante algumas horas. Nenhum booster ativo.';
+  el.classList.toggle('is-active', !!info.ativo);
 }
 
 // Secção do booster criada aqui (o loja.html não tem de mudar)
@@ -324,40 +363,50 @@ async function montarSecaoBooster() {
   await carregarBoosters();
   if (!BOOSTERS.length || document.getElementById('shopBoosters')) return;
 
-  const sec = document.createElement('div');
+  const sec = document.createElement('section');
   sec.className = 'shop-section';
   sec.id = 'shopBoosters';
+  sec.setAttribute('aria-labelledby', 'shopBoostersTitulo');
 
   const header = document.createElement('div');
-  header.className = 'shop-section-header';
-  const icon = document.createElement('span');
-  icon.className = 'shop-section-icon'; icon.textContent = '⚡';
+  header.className = 'shop-section-header section-head';
   const txt = document.createElement('div');
-  const t = document.createElement('div'); t.className = 'shop-section-title'; t.textContent = 'Boosters de XP';
-  const sub = document.createElement('div'); sub.className = 'shop-section-sub'; sub.id = 'boosterEstado';
+  const t = document.createElement('h2'); t.className = 'shop-section-title section-title'; t.id = 'shopBoostersTitulo'; t.textContent = 'Boosters de XP';
+  const sub = document.createElement('p'); sub.className = 'shop-section-sub section-sub booster-estado'; sub.id = 'boosterEstado';
   txt.append(t, sub);
-  header.append(icon, txt);
+  header.append(txt);
 
   const grid = document.createElement('div');
-  grid.className = 'shop-grid';
+  grid.className = 'shop-grid shop-grid-boosters';
   BOOSTERS.forEach(b => {
-    const card = document.createElement('div');
-    card.className = 'shop-card';
-    const glow = document.createElement('div'); glow.className = 'shop-card-glow'; glow.style.setProperty('--glow', 'rgba(167,139,250,0.3)');
-    const ic = document.createElement('div'); ic.className = 'shop-card-icon'; ic.textContent = '⚡';
-    const ti = document.createElement('div'); ti.className = 'shop-card-title'; ti.textContent = b.titulo;
-    const de = document.createElement('div'); de.className = 'shop-card-desc'; de.textContent = b.desc;
-    const bt = document.createElement('button'); bt.className = 'btn-buy'; bt.type = 'button';
-    const preco = document.createElement('span'); preco.textContent = `${b.custo}💎`;
-    bt.append(preco, ' Comprar');
+    const card = document.createElement('article');
+    card.className = 'shop-card shop-booster';
+    const ic = document.createElement('div'); ic.className = 'shop-booster-ico'; ic.setAttribute('aria-hidden', 'true');
+    ic.innerHTML = `${anigmaIcone('flame')}<span class="shop-booster-mult">${b.mult}×</span>`;
+    const body = document.createElement('div'); body.className = 'shop-booster-body';
+    const ti = document.createElement('h3'); ti.className = 'shop-card-title'; ti.textContent = b.titulo;
+    const de = document.createElement('p'); de.className = 'shop-card-desc'; de.textContent = b.desc || `${b.mult}× XP durante ${b.horas} h`;
+    const foot = document.createElement('div'); foot.className = 'shop-card-foot';
+    const preco = document.createElement('span'); preco.className = 'shop-price';
+    preco.innerHTML = anigmaIcone('gem');
+    const valor = document.createElement('span'); valor.dataset.precoBooster = b.item; valor.dataset.valor = String(b.custo); valor.textContent = String(b.custo);
+    const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' diamantes';
+    preco.append(valor, sr);
+    const bt = document.createElement('button'); bt.className = 'btn btn-primary btn-sm btn-buy'; bt.type = 'button';
+    bt.textContent = 'Ativar';
     bt.addEventListener('click', () => comprarBoosterXP(b.item, bt));
-    card.append(glow, ic, ti, de, bt);
+    foot.append(preco, bt);
+    body.append(ti, de, foot);
+    card.append(ic, body);
     grid.appendChild(card);
   });
 
   sec.append(header, grid);
   primeira.insertAdjacentElement('afterend', sec);
+  const cat = document.getElementById('shopCatBoosters');
+  if (cat) cat.hidden = false;
   atualizarEstadoBooster();
+  marcarSaldo();
 }
 
 document.addEventListener('DOMContentLoaded', montarSecaoBooster);

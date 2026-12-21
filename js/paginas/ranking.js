@@ -1,10 +1,11 @@
 // ranking.js — top 100 por Pontos / Nível / Streak, montado no servidor (RPC anigma_ranking,
 // 05_ranking.sql) e atualizado por polling a cada 60 s (só com a página visível).
 
-import { supabaseClient, anigmaEpoca } from '../core/supabase.js';
+import { supabaseClient, anigmaEpoca, anigmaSessao } from '../core/supabase.js';
 import { anigmaUrlSegura, anigmaCriarMedia } from '../core/util.js';
 import { anigmaNivelInfo, anigmaNivel } from '../core/nivel.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
+import { anigmaIcone } from '../ui/layout.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
@@ -22,6 +23,7 @@ let rankingTab = 'pontos';
 let rankingPoll = null;
 let rankingPedido = 0;
 let rankingEpoca = null; // número da época (catálogo), para o selo ★ S<n>
+let meuId = null;        // jogador com sessão: a linha dele fica realçada (só apresentação)
 
 // Texto da última coluna (e do pódio) para a aba atual
 function rankingValor(p, curto) {
@@ -41,11 +43,13 @@ async function carregarRanking() {
   }
 
   try {
-    const [res, ep] = await Promise.all([
+    const [res, ep, sessao] = await Promise.all([
       supabaseClient.rpc('anigma_ranking', { p_tab: rankingTab }),
       anigmaEpoca(),
+      anigmaSessao().catch(() => null),
     ]);
     rankingEpoca = ep?.numero ?? null;
+    meuId = sessao?.session?.user?.id || null;
     if (res.error) throw res.error;
     if (pedido !== rankingPedido) return; // chegou um pedido mais recente
 
@@ -63,6 +67,7 @@ async function carregarRanking() {
 
     renderRanking(lista);
     renderPodio(lista);
+    mostrarMinhaPosicao(lista);
     ligarPolling();
 
   } catch (e) {
@@ -93,9 +98,11 @@ function renderRanking(data) {
 
   data.forEach((profile, index) => {
     const isPrem = profile.season_pass_premium === true;
+    const souEu = !!meuId && profile.id === meuId;
     const row = document.createElement('div');
-    row.className = 'ranking-row' + (index < 3 ? ` top-${index + 1}` : '') + (isPrem ? ' rank-prem' : '');
+    row.className = 'ranking-row' + (index < 3 ? ` top-${index + 1}` : '') + (isPrem ? ' rank-prem' : '') + (souEu ? ' is-me' : '');
     row.dataset.userId = profile.id;
+    if (souEu) row.id = 'rkMinhaLinha';
 
     // ── Banner de fundo (URL validado, só como atributo) ──
     const bannerSeguro = anigmaUrlSegura(profile.banner_url);
@@ -131,6 +138,12 @@ function renderRanking(data) {
     userLink.className = 'rank-col rank-user';
     userLink.appendChild(avatarEl);
     userLink.appendChild(usernameSpan);
+    if (souEu) {
+      const tu = document.createElement('span');
+      tu.className = 'rank-me-badge';
+      tu.textContent = 'Tu';
+      userLink.appendChild(tu);
+    }
     if (isPrem) {
       const badge = document.createElement('span');
       badge.className = 'rank-prem-badge';
@@ -171,7 +184,8 @@ function renderPodio(lista) {
   ordem.forEach(i => {
     const p = lista[i];
     const item = document.createElement('a');
-    item.className = 'podium-item podium-' + (i + 1);
+    item.className = 'podium-item podium-' + (i + 1) + (meuId && p.id === meuId ? ' is-me' : '');
+    item.setAttribute('aria-label', `${i + 1}.º lugar: ${p.username}, ${rankingValor(p, false)}`);
     item.href = `../perfil.html?username=${encodeURIComponent(p.username)}`;
     const av = anigmaCriarMedia(p.avatar_url, 'podium-avatar', 'Avatar de ' + p.username);
     const medalha = document.createElement('span');
@@ -190,16 +204,41 @@ function renderPodio(lista) {
     const base = document.createElement('span');
     base.className = 'podium-base';
     base.appendChild(medalha);
-    item.append(av, nome, valor, nivel, base);
+    const avWrap = document.createElement('span');
+    avWrap.className = 'podium-avatar-wrap';
+    avWrap.appendChild(av);
+    if (i === 0) avWrap.insertAdjacentHTML('beforeend', `<span class="podium-crown">${anigmaIcone('crown')}</span>`);
+    item.append(avWrap, nome, valor, nivel, base);
     el.appendChild(item);
   });
+}
+
+// ── «A tua posição»: atalho para a linha do jogador com sessão (só apresentação) ──
+function mostrarMinhaPosicao(lista) {
+  const btn = document.getElementById('rkMe');
+  if (!btn) return;
+  const idx = meuId ? lista.findIndex(p => p.id === meuId) : -1;
+  if (idx < 0) { btn.hidden = true; return; }
+  btn.hidden = false;
+  btn.innerHTML = `<span class="rk-me-label">A tua posição</span><strong class="num">#${idx + 1}</strong>`;
+  btn.onclick = () => {
+    const linha = document.getElementById('rkMinhaLinha');
+    if (!linha) return;
+    const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    linha.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center' });
+    linha.classList.remove('is-flash'); void linha.offsetWidth; linha.classList.add('is-flash');
+  };
 }
 
 // ── Tabs Pontos / Nível / Streak ──
 function mudarTabRanking(tab) {
   if (!RANKING_TABS[tab] || tab === rankingTab) return;
   rankingTab = tab;
-  document.querySelectorAll('[data-ranking-tab]').forEach(b => b.classList.toggle('active', b.dataset.rankingTab === tab));
+  document.querySelectorAll('[data-ranking-tab]').forEach(b => {
+    const ativo = b.dataset.rankingTab === tab;
+    b.classList.toggle('active', ativo);
+    b.setAttribute('aria-pressed', String(ativo));
+  });
   const colHeader = document.querySelector('.ranking-header .rank-points');
   if (colHeader) colHeader.textContent = RANKING_TABS[tab].coluna;
   document.getElementById('rankingBody').innerHTML = '<div class="loading-spinner"></div>';

@@ -1,0 +1,240 @@
+/* ANIGMA — css/componentes/ui.css
+   Componentes do sistema de design «Premium Gaming UI». Importado por css/base.css (todas as
+   páginas o recebem). Os tokens (--accent, --panel, --r-*, --s*…) estão em base.css :root e os
+   temas de anime (js/ui/tema.js) mudam-nos por classe do body: usa sempre os tokens, nunca cores
+   fixas, para o componente seguir o tema. Guia rápido no fim deste ficheiro. */
+
+/* ── Botões ─────────────────────────────────────────────────
+   .btn + uma variante (.btn-primary | .btn-secondary | .btn-ghost) + tamanho opcional
+   (.btn-sm | .btn-lg) + forma opcional (.btn-icon | .btn-block). */
+.btn {
+  --btn-h: 40px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--btn-h); padding: 0 18px;
+  border-radius: var(--r-pill); border: 1px solid transparent;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 700; line-height: 1; white-space: nowrap;
+  color: var(--text); background: transparent; cursor: pointer; text-decoration: none;
+  transition: background-color .16s, border-color .16s, color .16s, transform .16s var(--ease), box-shadow .16s;
+}
+.btn .ico { width: 16px; height: 16px; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px -8px var(--accent-glow); }
+.btn-primary:hover { background: var(--accent-hi); box-shadow: 0 10px 24px -10px var(--accent-glow); }
+.btn-secondary { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); }
+.btn-secondary:hover { background: var(--surface-3); border-color: var(--accent-line); }
+.btn-ghost { color: var(--text-2); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+.btn-sm { --btn-h: 32px; padding: 0 12px; font-size: var(--fs-xs); gap: 6px; }
+.btn-sm .ico { width: 14px; height: 14px; }
+.btn-lg { --btn-h: 48px; padding: 0 24px; font-size: var(--fs-md); }
+.btn-lg .ico { width: 18px; height: 18px; }
+.btn-icon { padding: 0; width: var(--btn-h); }
+.btn-block { width: 100%; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Link discreto de secção («Ver todos →») */
+.link-more {
+  display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 700;
+  color: var(--accent-text); border-radius: var(--r-sm); transition: gap .16s var(--ease), color .16s;
+}
+.link-more .ico { width: 16px; height: 16px; }
+.link-more:hover { gap: 10px; color: var(--text); }
+
+/* ── Títulos de secção ─────────────────────────────────────── */
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); flex-wrap: wrap; }
+.section-title, .section-label {
+  position: relative; padding-left: 14px;
+  font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2;
+  color: var(--text);
+}
+.section-title::before, .section-label::before {
+  content: ''; position: absolute; left: 0; top: .12em; bottom: .12em; width: 4px; border-radius: 4px;
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+}
+.section-label { margin-bottom: var(--s4); }
+.section-sub { font-size: var(--fs-sm); color: var(--text-3); margin-top: 4px; }
+.eyebrow { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+
+/* ── Painéis e cartões ─────────────────────────────────────────
+   .panel = superfície base; .panel-feature = destaque roxo (usar 1 por ecrã, no máximo 2). */
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: var(--s5); position: relative;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s4); }
+.panel-title { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.panel-title .ico { width: 22px; height: 22px; color: var(--gold); }
+.panel-feature {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 45%, transparent) 0%, transparent 55%),
+    linear-gradient(150deg, color-mix(in srgb, var(--accent) 28%, var(--panel)) 0%, var(--panel) 70%);
+  border-color: var(--accent-line);
+  overflow: hidden;
+}
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.card-media { aspect-ratio: 16 / 9; background: var(--panel-2); overflow: hidden; }
+.card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-body { padding: var(--s4); }
+
+/* ── Cartão de anime (home e «Outros jogos» do motor) ───────────
+   <a class="anime-card"><div class="anime-thumb"><img><span class="badge-estado on">…</span></div>
+   <div class="anime-name">Nome</div></a> — imagem sempre 4:5 com object-fit: cover. */
+.anime-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s4); margin-bottom: var(--s7); }
+.anime-card {
+  position: relative; display: block; border-radius: var(--r-lg); isolation: isolate;
+  transition: transform .2s var(--ease);
+}
+.anime-thumb {
+  position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden;
+  border-radius: var(--r-lg); background: var(--panel-2); border: 1px solid var(--line);
+  transition: border-color .2s, box-shadow .2s;
+}
+.anime-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s var(--ease), filter .3s; }
+.anime-name {
+  position: absolute; left: 1px; right: 1px; bottom: 1px; z-index: 2;
+  padding: 36px 10px 12px; border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px);
+  background: linear-gradient(180deg, transparent, rgba(6, 6, 10, .78) 45%, rgba(6, 6, 10, .94));
+  color: #fff; font-weight: 700; font-size: var(--fs-sm); text-align: center; line-height: 1.25;
+  pointer-events: none;
+}
+a.anime-card:hover { transform: translateY(-4px); }
+a.anime-card:hover .anime-thumb { border-color: var(--accent-line); box-shadow: 0 14px 30px -12px var(--accent-glow); }
+a.anime-card:hover .anime-thumb img { transform: scale(1.06); }
+a.anime-card:focus-visible { outline-offset: 3px; border-radius: var(--r-lg); }
+.anime-card.em-breve { cursor: default; }
+.anime-card.em-breve .anime-thumb img { filter: grayscale(1) brightness(.55) contrast(1.05); }
+.anime-card.em-breve .anime-name { color: rgba(255, 255, 255, .78); }
+
+/* estado do cartão: disponível / em breve */
+.badge-estado, .badge-new {
+  position: absolute; top: 8px; left: 8px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: var(--r-pill);
+  font-size: .7rem; font-weight: 700; line-height: 1.5;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.badge-estado.on { background: rgba(6, 30, 16, .82); color: #a7f3c4; border: 1px solid rgba(52, 209, 122, .45); }
+.badge-estado.on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 209, 122, .2); }
+.badge-estado.soon, .badge-new { background: rgba(8, 8, 12, .8); color: rgba(255, 255, 255, .85); border: 1px solid rgba(255, 255, 255, .22); }
+
+/* Fila deslizável (scroll-snap horizontal). Em desktop pode ter setas (.rail-nav). */
+.rail {
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--rail-col, 168px); gap: var(--s4);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 2px;
+  padding: 6px 2px 10px; margin: -6px -2px -10px; scrollbar-width: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { scroll-snap-align: start; }
+.rail-nav { display: inline-flex; gap: var(--s2); }
+
+/* ── Badges, chips e pontos de estado ───────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-pill);
+  font-size: var(--fs-xs); font-weight: 700; line-height: 1.5;
+  background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line);
+}
+.badge .ico { width: 13px; height: 13px; }
+.badge-accent { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-line); }
+.badge-ok { background: var(--ok-bg); color: #a7f3c4; border-color: rgba(52, 209, 122, .45); }
+.badge-gold { background: rgba(255, 213, 74, .12); color: var(--gold); border-color: rgba(255, 213, 74, .35); }
+.badge-muted { background: transparent; color: var(--text-3); }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; border-radius: var(--r-sm); padding: 4px 10px; font-size: var(--fs-xs); font-weight: 700; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); }
+.chip.green, .chip-verde { background: var(--ok-bg); border-color: rgba(34, 197, 94, .5); color: #86efac; }
+.chip.yellow, .chip-amarelo { background: var(--near-bg); border-color: rgba(245, 184, 61, .5); color: #ffd987; }
+.chip.red, .chip-vermelho { background: var(--bad-bg); border-color: rgba(242, 98, 107, .5); color: #fca5a5; }
+.chip-accent { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+.arrow-up { color: #4ade80; }
+.arrow-down { color: #fca5a5; }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); display: inline-block; flex-shrink: 0; }
+.dot-live { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 209, 122, .18); }
+
+/* Pill de informação (ex.: «● Desafio diário ativo») */
+.pill {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px;
+  border-radius: var(--r-pill); background: var(--panel); border: 1px solid var(--line);
+  font-size: var(--fs-sm); font-weight: 600; color: var(--text-2);
+}
+.pill strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ── Pistas (verde / amarelo / vermelho) — mesmo código de cores do jogo ── */
+.pista {
+  display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--r-sm);
+  font-family: var(--font-display); font-weight: 800; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .14); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25);
+}
+.pista-verde { background: var(--pista-verde); }
+.pista-amarelo { background: var(--pista-amarelo); }
+.pista-vermelho { background: var(--pista-vermelho); }
+.pista-vazia { background: var(--surface-2); border-color: var(--line); box-shadow: none; }
+
+/* ── Formulários ───────────────────────────────────────────── */
+.field { display: grid; gap: 6px; }
+.field-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.input {
+  width: 100%; min-height: 44px; padding: 0 14px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--text);
+  font: inherit; font-size: var(--fs-md); transition: border-color .16s, background .16s, box-shadow .16s;
+}
+.input::placeholder { color: var(--text-3); }
+.input:hover { border-color: var(--text-3); }
+.input:focus-visible { outline: none; border-color: var(--accent-hi); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* Caixa de pesquisa com ícone: <label class="search"><svg class="ico">…</svg><input class="input" type="search"></label> */
+.search { position: relative; display: block; }
+.search > .ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-3); pointer-events: none; }
+.search .input { padding-left: 46px; border-radius: var(--r-pill); background: var(--panel); border-color: var(--line); }
+
+/* ── Tabelas ───────────────────────────────────────────────── */
+.table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.table th { text-align: left; padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); border-bottom: 1px solid var(--line); background: var(--surface); }
+.table td { padding: 12px 16px; color: var(--text-2); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table tr:last-child td { border-bottom: none; }
+.table tbody tr:hover td { background: var(--surface); }
+
+/* ── Listas (ranking, definições) ─────────────────────────────
+   .list > .list-row: linha com avatar/ícone à esquerda e valor à direita. */
+.list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.list-row {
+  display: flex; align-items: center; gap: var(--s3); padding: 10px 12px;
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid transparent;
+  transition: background .16s, border-color .16s;
+}
+.list-row:hover { background: var(--surface-2); border-color: var(--line); }
+
+.avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--panel-2); border: 1px solid var(--line-strong); }
+.avatar-sm { width: 32px; height: 32px; }
+
+/* ── Diversos ──────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--line); margin: 0 0 var(--s7); border: 0; }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+  background-size: 200% 100%; animation: skeleton 1.4s ease-in-out infinite; border-radius: var(--r-md);
+}
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.muted { color: var(--text-3); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ── Tema claro: componentes que usam cores fixas ── */
+body.light-mode .chip.green, body.light-mode .chip-verde { color: #166534; }
+body.light-mode .chip.yellow, body.light-mode .chip-amarelo { color: #854d0e; }
+body.light-mode .chip.red, body.light-mode .chip-vermelho { color: #991b1b; }
+body.light-mode .badge-ok { color: #166534; }
+body.light-mode .badge-gold { color: #7a5200; }
+body.light-mode .arrow-up { color: #15803d; }
+body.light-mode .arrow-down { color: #b91c1c; }
+
+/* ═══════════════════════════════════════════════════════════
+   GUIA RÁPIDO
+   Botões ........ .btn + .btn-primary | .btn-secondary | .btn-ghost (+ .btn-sm | .btn-lg | .btn-icon | .btn-block)
+   Secção ........ .section-head > .section-title (+ .section-sub) + .link-more
+   Superfícies ... .panel (+ .panel-head > .panel-title) | .panel-feature | .card > .card-media + .card-body
+   Anime ......... .anime-card > .anime-thumb > img + .badge-estado.on|.soon ; .anime-name
+   Fila móvel .... .rail (scroll-snap; --rail-col define a largura de cada item)
+   Etiquetas ..... .badge(-accent|-ok|-gold|-muted) · .chip(.green|.yellow|.red|-accent) · .pill · .dot.dot-live
+   Pistas ........ .pista.pista-verde|.pista-amarelo|.pista-vermelho|.pista-vazia
+   Formulários ... .field > .field-label + .input ; .search > svg.ico + input.input
+   Tabelas ....... .table-wrap > table.table
+   Listas ........ ul.list > li.list-row ; .avatar(.avatar-sm)
+   ═══════════════════════════════════════════════════════════ */

@@ -4,7 +4,7 @@ import { ANIGMA_AVATAR_PADRAO } from '../core/config.js';
 import { supabaseClient, anigmaSessao, anigmaRpc } from '../core/supabase.js';
 import { anigmaCriarMedia, anigmaAvatarUrl, anigmaUrlSegura, anigmaEscape } from '../core/util.js';
 import { anigmaNivelInfo } from '../core/nivel.js';
-import { anigmaPrompt, anigmaAlert, anigmaConfirm } from '../ui/layout.js';
+import { anigmaPrompt, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { anigmaAplicarEstiloNome, NAME_STYLES } from '../features/estilos-nome.js';
 import { AVATARES, RARITY_CONFIG } from '../features/avatares.js';
 import { renderAchievements, verificarConquistas } from '../features/conquistas.js';
@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const panel = document.getElementById(panelId);
     if (panel) panel.classList.add('active');
     if (btn) btn.classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
   };
   document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.addEventListener('click', () => mudarTab(b.dataset.tab, b)));
 
@@ -150,18 +151,18 @@ async function carregarPerfilPublico(username) {
 
     // Botão voltar
     const backRow = document.createElement('div');
-    backRow.style.cssText = 'text-align:center;margin-top:24px;';
-    backRow.innerHTML = `<a href="ranking/ranking.html" style="color:rgba(255,255,255,.5);font-size:.85rem;text-decoration:none;">← Voltar ao Ranking</a>`;
+    backRow.className = 'perfil-back';
+    backRow.innerHTML = `<a href="ranking/ranking.html" class="btn btn-secondary">${anigmaIcone('chevronLeft')} Voltar ao ranking</a>`;
     main.appendChild(backRow);
 
   } catch (e) {
     if (e && e.message !== 'Perfil não encontrado') console.error('Erro ao carregar perfil público:', e);
     main.innerHTML = `
-      <div style="color:white;text-align:center;padding:80px 20px;">
-        <div style="font-size:3rem;margin-bottom:16px;">🔍</div>
-        <h3>Utilizador não encontrado</h3>
-        <p style="opacity:.6;" id="pNaoEncontrado"></p>
-        <a href="index.html" style="color:#a78bfa;text-decoration:none;margin-top:16px;display:inline-block;">← Voltar ao início</a>
+      <div class="perfil-vazio panel">
+        <span class="perfil-vazio-ico">${anigmaIcone('search')}</span>
+        <h1>Utilizador não encontrado</h1>
+        <p id="pNaoEncontrado"></p>
+        <a href="index.html" class="btn btn-secondary">${anigmaIcone('chevronLeft')} Voltar ao início</a>
       </div>`;
     document.getElementById('pNaoEncontrado').textContent = `O utilizador "${username}" não existe.`;
   }
@@ -182,7 +183,7 @@ async function carregarPerfilProprio(session) {
   ]);
 
   if (!profileRes.data) {
-    document.querySelector('.perfil-main').innerHTML = '<div style="color:white;text-align:center;padding-top:50px;"><h3>Erro ao Carregar Perfil</h3></div>';
+    document.querySelector('.perfil-main').innerHTML = `<div class="perfil-vazio panel"><span class="perfil-vazio-ico">${anigmaIcone('alert')}</span><h1>Erro ao carregar o perfil</h1><p>Tenta novamente daqui a pouco.</p></div>`;
     return;
   }
 
@@ -288,9 +289,10 @@ async function carregarPerfilProprio(session) {
         if (!isUnlocked) {
           const lock = document.createElement('div');
           lock.className = 'lock-icon';
-          lock.textContent = '🔒';
+          lock.innerHTML = anigmaIcone('lock');
           div.appendChild(lock);
         }
+        div.title = isUnlocked ? (url === currentAvatar ? 'Equipado' : 'Equipar avatar') : 'Bloqueado';
         if (isUnlocked) {
           div.onclick = e => equiparAvatar(url, e.currentTarget);
           div.tabIndex = 0; div.setAttribute('role', 'button');
@@ -474,6 +476,15 @@ async function equiparBannerPorURL(url, isPlanoPago) {
   }
 }
 
+// Cartão clicável também com teclado (Enter/Espaço chamam o mesmo onclick)
+function tornarClicavel(el) {
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+  });
+}
+
 // ════════════════════════════════════════════════════════════
 // BANNERS GRID
 // ════════════════════════════════════════════════════════════
@@ -497,6 +508,7 @@ function renderBannersGrid(profile) {
   defaultItem.className = `banner-item ${!current ? 'equipped' : ''}`;
   defaultItem.appendChild(criarInfo('Padrão / Season Pass'));
   defaultItem.onclick = () => equiparBanner(null, defaultItem, profile.season_pass_premium);
+  tornarClicavel(defaultItem);
   container.appendChild(defaultItem);
 
   unlocked.forEach(banner => {
@@ -519,6 +531,7 @@ function renderBannersGrid(profile) {
     }
     item.appendChild(criarInfo(String(bannerName)));
     item.onclick = () => equiparBanner(bannerUrl, item, profile.season_pass_premium);
+    tornarClicavel(item);
     container.appendChild(item);
   });
 
@@ -622,6 +635,7 @@ function renderNameStyles(profile) {
   defaultCard.className = `name-style-item unlocked${!equipped ? ' equipped' : ''}`;
   defaultCard.innerHTML = `<div class="name-style-preview">Username</div><div class="name-style-info"><h4>Padrão</h4><p>Visual simples e clássico.</p></div>`;
   defaultCard.onclick = e => equiparNameStyle(null, e.currentTarget);
+  tornarClicavel(defaultCard);
   container.appendChild(defaultCard);
 
   Object.values(NAME_STYLES).forEach(style => {
@@ -632,8 +646,8 @@ function renderNameStyles(profile) {
     card.innerHTML = `
       <div class="name-style-preview ${anigmaEscape(style.className || '')}" style="${anigmaEscape(style.style || '')}" ${style.dataText ? 'data-text-effect' : ''}>Username</div>
       <div class="name-style-info"><h4>${anigmaEscape(style.name)}</h4><p>${anigmaEscape(style.rarity)}</p></div>
-      ${isUnlocked ? '' : '<div class="lock-icon">&#128274;</div>'}`;
-    if (isUnlocked) card.onclick = e => equiparNameStyle(style.id, e.currentTarget);
+      ${isUnlocked ? '' : `<div class="lock-icon">${anigmaIcone('lock')}</div>`}`;
+    if (isUnlocked) { card.onclick = e => equiparNameStyle(style.id, e.currentTarget); tornarClicavel(card); }
     container.appendChild(card);
   });
 }

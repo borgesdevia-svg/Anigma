@@ -1,0 +1,390 @@
+/* ANIGMA — css/paginas/index.css (página inicial)
+   Usa os tokens de base.css e os componentes de css/componentes/ui.css. O hero é sempre escuro
+   (tem imagem por trás), por isso usa cores claras fixas; o resto segue os tokens e os temas. */
+
+/* A homepage usa a largura da janela quase toda (como no mockup): só trava em ecrãs muito largos */
+main.home { max-width: 1640px; padding: 0 var(--s7) var(--s8); }
+.home-sec { margin-bottom: var(--s7); }
+
+/* ── Palco do topo ─────────────────────────────────────────────
+   Barra de topo + hero. O carrossel (slides + sombra) está posicionado em relação a este
+   bloco e sai dele: ocupa a janela TODA (de margem a margem, também por trás da sidebar, que
+   na homepage fica translúcida), começa no topo da página e desce por trás da fila de animes,
+   a desvanecer. */
+.home-stage {
+  /* largura da janela (index.js põe em --scrollbar-w a largura da barra de scroll) */
+  --area-w: calc(100vw - var(--scrollbar-w, 0px));
+  /* main.home está centrado na área à direita da sidebar: puxa a arte meia sidebar para a esquerda */
+  --stage-shift: calc(var(--sidebar-w) / 2);
+  --stage-top: 0px;                           /* em mobile sobe por trás da barra de topo */
+  --stage-bleed: 230px;                       /* quanto a arte desce para lá do hero */
+  position: relative; padding-top: var(--s5); margin-bottom: var(--s5);
+}
+
+/* Sidebar (e, em mobile, a barra de topo) translúcida só na homepage: a arte do carrossel vê-se
+   por trás, desfocada. Mantém fundo escuro suficiente para o texto ficar AA. O tema claro fica
+   com a sidebar opaca (texto escuro não pode assentar na arte escura).
+   O desfoque vai num ::before e não no próprio header: backdrop-filter no header prenderia a
+   gaveta mobile e o fundo dela (são position: fixed lá dentro). */
+body.pagina-home:not(.light-mode) header.site-header {
+  background: transparent; border-right-color: rgba(255, 255, 255, 0.08); box-shadow: none;
+}
+body.pagina-home:not(.light-mode) header.site-header::before {
+  content: ''; position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w); z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--header-bg) 62%, transparent);
+  backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2);
+}
+@media (max-width: 960px) {
+  body.pagina-home:not(.light-mode) header.site-header { border-bottom-color: rgba(255, 255, 255, 0.08); }
+  body.pagina-home:not(.light-mode) header.site-header::before {
+    position: absolute; inset: 0; width: auto;
+    background: color-mix(in srgb, var(--header-bg) 72%, transparent);
+  }
+}
+
+/* ── Barra de topo ─────────────────────────────────────────── */
+.home-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); }
+.home-live { background: rgba(7, 7, 11, 0.55); border-color: rgba(255, 255, 255, 0.14); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.home-search { width: min(440px, 100%); }
+.home-search .input { background: color-mix(in srgb, var(--panel) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.home-search > .ico { z-index: 1; }
+.home-live { flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════════════════
+   HERO com carrossel de fundo em ecrã inteiro
+   O hero já não é um cartão: o texto e o tabuleiro assentam diretamente na arte.
+   ═══════════════════════════════════════════════════════════ */
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; column-gap: var(--s6); row-gap: var(--s5);
+  min-height: clamp(380px, calc(100vh - 330px), 470px);
+  padding: var(--s6) 0 0 var(--s5);
+  color: #fff;
+}
+.hero-content { grid-row: 1; grid-column: 1; }
+.hero-board { grid-row: 1; grid-column: 2; }
+/* O carrossel é a 2.ª linha (só os controlos ocupam espaço); slides e sombra saem para o palco */
+.hero-carousel { grid-row: 2; grid-column: 1 / -1; }
+.hero-slides, .hero-shade {
+  position: absolute; z-index: -1; pointer-events: none;
+  top: calc(-1 * var(--stage-top)); bottom: calc(-1 * var(--stage-bleed));
+  left: 50%; width: var(--area-w); transform: translateX(calc(-50% - var(--stage-shift)));
+  /* desvanece para o fundo da página (respeita o tema) */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
+}
+.hero-slides { overflow: hidden; background: #0a0a10; }
+/* Tema claro: o texto da página é escuro, por isso a arte não desce para lá do hero */
+body.light-mode .home-stage { --stage-bleed: 40px; }
+body.light-mode .hero .hero-title { color: #fff; }   /* base.css escurece-o no tema claro; aqui o fundo é sempre escuro */
+body.light-mode .hero-slides, body.light-mode .hero-shade {
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
+}
+.hero-slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 0.9s ease; overflow: hidden; }
+.hero-slide.is-active { opacity: 1; }
+/* Brilho ambiente a toda a largura com a cor da imagem (index.js define --slide-img) */
+.hero-slide::before {
+  content: ''; position: absolute; inset: -80px; background: var(--slide-img, none) center / cover no-repeat;
+  filter: blur(60px) saturate(1.25); opacity: 0.55;
+}
+/* A arte propriamente dita: ocupa quase a janela toda, a fundir-se com o brilho à esquerda
+   (por trás da sidebar e do texto) para não ficar nenhuma faixa preta nos lados */
+.hero-slide img {
+  position: absolute; top: 0; right: 0; height: 100%; width: 84%;
+  object-fit: cover; object-position: center 22%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 22%, #000 46%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 22%, #000 46%);
+  filter: saturate(0.78) brightness(0.66) contrast(1.06);
+  transform: scale(1.08); transition: transform 7s linear;
+}
+.hero-slide.is-active img { transform: scale(1); }
+.hero-shade {
+  background:
+    linear-gradient(90deg, rgba(7, 7, 11, 0.55) 0%, rgba(7, 7, 11, 0.82) 22%, rgba(7, 7, 11, 0.72) 40%, rgba(7, 7, 11, 0.2) 64%, rgba(7, 7, 11, 0.36) 100%),
+    linear-gradient(180deg, rgba(7, 7, 11, 0.55) 0%, transparent 140px),
+    linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent));
+}
+
+.hero-content { position: relative; z-index: 2; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45); }
+.hero-title {
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 3.6vw, 3.3rem);
+  line-height: 1.04; letter-spacing: -0.025em; max-width: 14ch; margin-bottom: var(--s4); color: #fff;
+}
+.hero-title em {
+  font-style: italic; padding-right: 0.08em;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-text) 55%, #fff), var(--accent-hi) 70%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-text { font-size: var(--fs-md); line-height: 1.65; color: rgba(255, 255, 255, 0.78); max-width: 46ch; margin-bottom: var(--s5); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.hero .btn-secondary { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
+.hero .btn-secondary:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.36); }
+.hero-meta { margin-top: var(--s4); display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.72); }
+.hero-meta .ico { width: 16px; height: 16px; color: var(--accent-hi); }
+.hero-meta strong { color: #fff; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: 0.02em; }
+
+/* Tabuleiro decorativo: as pistas do jogo a formar ANIGMA */
+.hero-board {
+  position: relative; z-index: 2; justify-self: end; width: min(330px, 100%);
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55));
+}
+.hero-board .pista { font-size: clamp(1rem, 1.9vw, 1.5rem); animation: tile-flip 0.7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes tile-flip {
+  0% { transform: rotateX(90deg); opacity: 0; }
+  60% { transform: rotateX(-12deg); opacity: 1; }
+  100% { transform: rotateX(0); opacity: 1; }
+}
+
+/* Controlos do carrossel */
+.hero-controls {
+  position: relative; z-index: 3;
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--s3);
+}
+.hero-caption {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--r-pill);
+  background: rgba(7, 7, 11, 0.6); border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  font-size: var(--fs-xs); font-weight: 700; color: #fff; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.hero-caption-estado { color: rgba(255, 255, 255, 0.7); font-weight: 600; }
+.hero-caption-estado::before { content: '·'; margin-right: 8px; }
+.hero-caption.em-breve .dot { background: rgba(255, 255, 255, 0.5); box-shadow: none; }
+.hero-ctl-group {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--r-pill);
+  background: rgba(7, 7, 11, 0.6); border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.hero-ctl {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: transparent; border: 0; color: #fff; transition: background 0.15s;
+}
+.hero-ctl .ico { width: 16px; height: 16px; }
+.hero-ctl:hover { background: rgba(255, 255, 255, 0.14); }
+.hero-ctl[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); }
+.hero-dots { display: inline-flex; align-items: center; }
+.hero-dot { width: 22px; height: 28px; display: grid; place-items: center; background: none; border: 0; padding: 0; }
+.hero-dot::before { content: ''; width: 7px; height: 7px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.4); transition: width 0.25s var(--ease), background 0.2s; }
+.hero-dot:hover::before { background: rgba(255, 255, 255, 0.75); }
+.hero-dot[aria-current="true"]::before { width: 18px; background: var(--accent-hi); }
+
+/* ── Animes (fila) ─────────────────────────────────────────── */
+.anime-rail { --rail-col: clamp(150px, calc((100% - 5 * var(--s4)) / 6), 190px); }
+.anime-vazio { padding: var(--s5); text-align: center; color: var(--text-3); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+.rail-nav .btn:disabled { opacity: 0.35; }
+
+/* ═══════════════════════════════════════════════════════════
+   Como jogar · Passe · Ranking
+   ═══════════════════════════════════════════════════════════ */
+.home-trio {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--s5); margin-bottom: var(--s7); align-items: stretch;
+}
+
+/* Passos numerados, ligados por setas */
+.home-steps .section-title { font-size: var(--fs-lg); margin-bottom: var(--s4); }
+.home-steps { display: flex; flex-direction: column; }
+.steps { flex: 1; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; gap: var(--s5); }
+.step {
+  position: relative; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s4); text-align: left;
+  padding: var(--s4) var(--s5); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line);
+}
+.step:not(:last-child)::after {
+  content: ''; position: absolute; left: 50%; bottom: calc(-1 * var(--s5) / 2 - 3px); width: 8px; height: 8px;
+  border-right: 2px solid var(--accent-hi); border-bottom: 2px solid var(--accent-hi); transform: translateX(-50%) rotate(45deg);
+}
+.step-n {
+  display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-size: var(--fs-xs); font-weight: 800;
+}
+.step-ico { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; color: var(--text-2); }
+.step-ico > .ico { width: 34px; height: 34px; }
+.step-ico-gold { color: var(--gold); }
+.step-ico-pistas { grid-template-columns: repeat(2, 20px); gap: 4px; }
+.step-ico-pistas .pista { width: 20px; border-radius: 5px; }
+.step-txt { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text); font-weight: 600; line-height: 1.4; }
+
+/* Passe (destaque) */
+.home-pass { display: flex; }
+.home-pass-art {
+  position: absolute; right: -14%; bottom: -10%; width: 62%; height: auto; aspect-ratio: 1; object-fit: cover; z-index: 0;
+  opacity: 0.38; border-radius: 50%;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 70%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 70%);
+}
+.home-pass-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
+.home-pass-text { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6; max-width: 34ch; }
+.home-pass-prog { width: 100%; max-width: 320px; }
+.home-pass-prog .bar { margin-top: 6px; }
+.home-pass-prog .bar-legend { margin-top: 0; color: var(--text-2); font-weight: 600; }
+.pass-track {
+  list-style: none; position: relative; display: flex; justify-content: space-between; width: 100%; max-width: 320px;
+  margin: var(--s2) 0 var(--s3);
+}
+.pass-track::before { content: ''; position: absolute; top: 19px; left: 20px; right: 20px; height: 2px; background: linear-gradient(90deg, var(--accent-hi), var(--gold)); opacity: 0.6; }
+.pass-track li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pass-node {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--panel); border: 1px solid var(--accent-line); color: var(--accent-text);
+}
+.pass-node .ico { width: 18px; height: 18px; }
+.pass-node-top { color: var(--gold); border-color: rgba(255, 213, 74, 0.5); box-shadow: 0 0 18px -4px rgba(255, 213, 74, 0.5); }
+.pass-lv { font-size: 0.7rem; font-weight: 600; color: var(--text-3); white-space: nowrap; }
+
+/* Ranking (lista) */
+.rank-list { gap: 6px; }
+.rank-row { padding: 8px 8px; gap: 6px; }
+.rank-pos {
+  display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px;
+  background: var(--surface-2); color: var(--text-2); font-size: var(--fs-xs); font-weight: 800;
+}
+.rank-row:nth-child(1) .rank-pos { background: linear-gradient(135deg, #ffe27a, #d9a400); color: #2a1d00; }
+.rank-row:nth-child(2) .rank-pos { background: linear-gradient(135deg, #eef1f6, #a4adbb); color: #1b1f27; }
+.rank-row:nth-child(3) .rank-pos { background: linear-gradient(135deg, #f3b387, #b0622e); color: #2a1304; }
+.rank-row .avatar { width: 30px; height: 30px; }
+.rank-nome { flex: 1; min-width: 0; font-weight: 700; font-size: var(--fs-sm); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-pts {
+  flex-shrink: 0; padding: 2px 6px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line);
+  font-size: 0.7rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.rank-vazio { font-size: var(--fs-sm); color: var(--text-3); padding: var(--s3) 0; }
+.rank-skel { min-height: 50px; }
+.rank-skel-a { width: 34px; height: 34px; border-radius: 50%; }
+.rank-skel-b { flex: 1; height: 12px; }
+
+/* ═══════════════════════════════════════════════════════════
+   Pistas: exemplo + legenda em lista + setas
+   ═══════════════════════════════════════════════════════════ */
+.pistas-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s5); margin-bottom: var(--s6); align-items: start; }
+.pistas-demo { margin: 0; display: grid; gap: var(--s3); }
+.demo-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.demo-cell {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 84px; padding: 10px;
+  border-radius: var(--r-md); color: #fff; border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+}
+.demo-cell.pista-verde { background: var(--pista-verde); }
+.demo-cell.pista-amarelo { background: var(--pista-amarelo); }
+.demo-cell.pista-vermelho { background: var(--pista-vermelho); }
+.demo-k { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; }
+.demo-v { font-size: var(--fs-sm); font-weight: 800; line-height: 1.2; }
+
+.pistas-legend { list-style: none; display: grid; gap: var(--s3); }
+.pista-item { display: flex; align-items: flex-start; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.pista-item:last-child { border-bottom: 0; }
+.pista-item > .pista { width: 40px; flex-shrink: 0; font-size: 1.2rem; }
+.pista-item > .pista .ico { width: 20px; height: 20px; }
+.pista-item strong { display: block; font-size: var(--fs-md); color: var(--text); margin-bottom: 2px; }
+.pista-item p { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.55; }
+
+.sub-title { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; color: var(--text); margin-bottom: var(--s3); }
+.setas-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s5); }
+.setas-list li { display: flex; align-items: center; gap: var(--s3); padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); color: var(--text-2); }
+.setas-list li .chip { flex-shrink: 0; min-width: 120px; justify-content: space-between; }
+.setas-list strong { color: var(--text); }
+
+/* ── Pontos e regras: faixa de números ─────────────────────── */
+.home-sec > .section-title { margin-bottom: var(--s3); }
+.rules-intro { font-size: var(--fs-md); color: var(--text-2); line-height: 1.7; max-width: 70ch; margin-bottom: var(--s5); }
+.stat-strip {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden;
+}
+.stat { padding: var(--s5); display: grid; gap: 4px; align-content: start; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat-big { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1.1; color: var(--accent-text); letter-spacing: -0.02em; }
+.stat-label { font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
+.stat p { margin-top: 6px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6; }
+
+/* ── Notas: conta, ranking e loja ──────────────────────────── */
+.home-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+.note {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2);
+  padding: var(--s5); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line);
+}
+.note-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--gold); margin-bottom: 4px; }
+.note-ico .ico { width: 20px; height: 20px; }
+.note-ico-gem { color: #7dd3fc; }
+.note-title { font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.note-text { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6; margin-bottom: var(--s2); }
+.note .btn { margin-top: auto; }
+
+/* ── Criador ───────────────────────────────────────────────── */
+.about-wrap { display: flex; align-items: center; gap: var(--s5); padding-top: var(--s6); border-top: 1px solid var(--line); }
+.about-photo { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: var(--panel-2); border: 1px solid var(--line-strong); }
+.about-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.about-content { flex: 1; min-width: 0; }
+.about-tag { font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+.about-name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.about-text { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.7; max-width: 70ch; }
+.about-link { flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVO
+   ═══════════════════════════════════════════════════════════ */
+@media (max-width: 1240px) {
+  .home-trio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-steps { grid-column: 1 / -1; }
+}
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; padding: var(--s5) 0 0; }
+  .hero-board { display: none; }
+  .hero-slide img { width: 82%; }
+  .pistas-wrap { grid-template-columns: 1fr; }
+}
+/* Sem sidebar lateral (passa a barra de topo): a área de conteúdo é o ecrã todo */
+@media (max-width: 960px) {
+  .home-stage { --stage-shift: 0px; --stage-top: var(--header-h); }
+}
+@media (max-width: 860px) {
+  .home-notes { grid-template-columns: 1fr; }
+  .stat-strip { grid-template-columns: 1fr; }
+  .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
+  .setas-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  main.home { padding: 0 var(--s4) var(--s7); }
+  .home-stage { padding-top: var(--s4); --stage-bleed: 150px; }
+  .home-top { flex-direction: column; align-items: stretch; gap: var(--s3); }
+  .home-search { width: 100%; }
+  .home-live { align-self: flex-start; min-height: 32px; font-size: var(--fs-xs); }
+  .hero { min-height: 0; padding: var(--s5) 0 0; }
+  /* Arte no topo, a toda a largura; o brilho desfocado preenche o resto */
+  .hero-slide img {
+    width: 100%; height: 72%; object-position: center 20%;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  }
+  .hero-shade {
+    background:
+      linear-gradient(180deg, rgba(7, 7, 11, 0.5) 0%, rgba(7, 7, 11, 0.62) 30%, rgba(7, 7, 11, 0.86) 62%, rgba(7, 7, 11, 0.7) 100%),
+      linear-gradient(color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
+  }
+  .hero-title { font-size: clamp(1.8rem, 8.4vw, 2.4rem); }
+  .hero-actions .btn { flex: 1 1 auto; }
+  .hero-controls { flex-wrap: wrap; justify-content: space-between; row-gap: var(--s2); }
+  .home-trio { grid-template-columns: 1fr; gap: var(--s4); }
+  .home-steps { grid-column: auto; }
+  .steps { gap: var(--s4); }
+  .step { padding: var(--s3); gap: var(--s3); }
+  .step-ico { width: 40px; height: 40px; }
+  .step-ico > .ico { width: 28px; height: 28px; }
+  .step-ico-pistas { grid-template-columns: repeat(2, 16px); gap: 3px; }
+  .step-ico-pistas .pista { width: 16px; border-radius: 4px; }
+  .anime-rail { --rail-col: 40%; }
+  .rail-nav { display: none; }
+  .demo-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .setas-list li { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .setas-list li .chip { min-width: 0; }
+  .about-wrap { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+  .about-content { flex: none; width: 100%; }
+}
+@media (max-width: 420px) {
+  .hero-caption-estado { display: none; }
+  .anime-rail { --rail-col: 44%; }
+}
+
+/* Movimento reduzido: sem zoom lento nem viragem das peças */
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide img, .hero-slide.is-active img { transform: none; transition: none; }
+  .hero-board .pista { animation: none; }
+}
