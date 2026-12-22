@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANIGMA — adivinha o personagem de anime do dia</title>
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#050505">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ANIGMA">
   <meta property="og:title" content="ANIGMA — adivinha o personagem de anime do dia">
@@ -17,11 +17,6 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/imagens/logo-site.png">
   <meta name="description" content="Jogo diário de adivinhar personagens de anime. Cada palpite dá-te pistas por cores e setas.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap"
-    rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/paginas/index.css">
 </head>
@@ -29,10 +24,6 @@
 
 <body class="pagina-home">
   <div class="page-transition" id="pageTransition"></div>
-  <div class="sakura-container" id="sakuraContainer"></div>
-  <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
-  <div class="bg-photo"></div>
-  <div class="bg-overlay"></div>
 
   <main id="conteudo" class="home">
     <!-- Palco do topo: o carrossel do hero ocupa a largura toda, por trás da barra de topo e do hero -->
@@ -51,20 +42,29 @@
     <section class="hero" aria-labelledby="heroTitulo">
       <div class="hero-carousel" id="heroCarrossel" role="region" aria-roledescription="carrossel" aria-label="Animes em destaque">
         <div class="hero-slides">
-          <figure class="hero-slide is-active" role="group" aria-roledescription="slide" aria-label="1 de 5: Dragon Ball" data-nome="Dragon Ball" data-estado="Disponível">
-            <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Dragon_Ball.webp" alt="Arte de Dragon Ball" width="400" height="400" fetchpriority="high" decoding="async">
+          <figure class="hero-slide is-active" role="group" aria-roledescription="slide" aria-label="1 de 8: Dragon Ball" data-nome="Dragon Ball" data-estado="Disponível" style="--foco:60% 50%;--foco-m:93% 50%;--alt-m:104vw">
+            <img src="/imagens/animes/dragon-ball.webp" alt="Arte de Dragon Ball" width="1920" height="1080" fetchpriority="high" decoding="async">
           </figure>
-          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="2 de 5: Jujutsu Kaisen" data-nome="Jujutsu Kaisen" data-estado="Disponível" aria-hidden="true">
-            <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Jujutsu_Kaisen.webp" alt="Arte de Jujutsu Kaisen" width="400" height="400" decoding="async">
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="2 de 8: Jujutsu Kaisen" data-nome="Jujutsu Kaisen" data-estado="Disponível" style="--foco:50% 20%;--foco-m:50% 50%;--alt-m:70vw;--topo-m:124px" aria-hidden="true">
+            <img data-src="/imagens/animes/jujutsu-kaisen.webp" alt="Arte de Jujutsu Kaisen" width="1920" height="1080" decoding="async">
           </figure>
-          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="3 de 5: Demon Slayer" data-nome="Demon Slayer" data-estado="Disponível" aria-hidden="true">
-            <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Demon_Slayer.webp" alt="Arte de Demon Slayer" width="400" height="400" decoding="async">
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="3 de 8: Demon Slayer" data-nome="Demon Slayer" data-estado="Disponível" style="--foco:10% 20%;--foco-m:13% 20%" aria-hidden="true">
+            <img data-src="/imagens/animes/demon-slayer.webp" alt="Arte de Demon Slayer" width="1920" height="1080" decoding="async">
           </figure>
-          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="4 de 5: One Piece" data-nome="One Piece" data-estado="Em breve" aria-hidden="true">
-            <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/One_Piece.webp" alt="Arte de One Piece" width="400" height="400" loading="lazy" decoding="async">
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="4 de 8: Naruto" data-nome="Naruto" data-estado="Em breve" style="--foco:50% 55%;--foco-m:48% 50%;--alt-m:100vw" aria-hidden="true">
+            <img data-src="/imagens/animes/naruto.webp" alt="Arte de Naruto" width="1920" height="1080" decoding="async">
           </figure>
-          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="5 de 5: Sousou no Frieren" data-nome="Sousou no Frieren" data-estado="Em breve" aria-hidden="true">
-            <img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Sousou_no_Frieren.webp" alt="Arte de Sousou no Frieren" width="400" height="400" loading="lazy" decoding="async">
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="5 de 8: One Piece" data-nome="One Piece" data-estado="Em breve" style="--foco:50% 25%;--foco-m:62% 25%;--alt-m:88vw;--topo-m:112px" aria-hidden="true">
+            <img data-src="/imagens/animes/one-piece.webp" alt="Arte de One Piece" width="1920" height="1080" decoding="async">
+          </figure>
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="6 de 8: Attack on Titan" data-nome="Attack on Titan" data-estado="Em breve" style="--foco:55% 10%;--foco-m:100% 50%;--alt-m:68vw;--topo-m:124px" aria-hidden="true">
+            <img data-src="/imagens/animes/attack-on-titan.webp" alt="Arte de Attack on Titan" width="1920" height="1080" decoding="async">
+          </figure>
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="7 de 8: JoJo's Bizarre Adventure" data-nome="JoJo's Bizarre Adventure" data-estado="Em breve" style="--foco:40% 60%;--foco-m:40% 60%;--alt-m:100vw" aria-hidden="true">
+            <img data-src="/imagens/animes/jojo.webp" alt="Arte de JoJo's Bizarre Adventure" width="1920" height="1080" decoding="async">
+          </figure>
+          <figure class="hero-slide slide-nitida" role="group" aria-roledescription="slide" aria-label="8 de 8: Sousou no Frieren" data-nome="Sousou no Frieren" data-estado="Em breve" style="--foco:50% 30%;--foco-m:50% 30%" aria-hidden="true">
+            <img data-src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Sousou_no_Frieren.webp" alt="Arte de Sousou no Frieren" width="400" height="400" decoding="async">
           </figure>
         </div>
         <div class="hero-shade" aria-hidden="true"></div>
@@ -76,7 +76,10 @@
               <button type="button" class="hero-dot" aria-label="Mostrar Dragon Ball" aria-current="true"></button>
               <button type="button" class="hero-dot" aria-label="Mostrar Jujutsu Kaisen"></button>
               <button type="button" class="hero-dot" aria-label="Mostrar Demon Slayer"></button>
+              <button type="button" class="hero-dot" aria-label="Mostrar Naruto"></button>
               <button type="button" class="hero-dot" aria-label="Mostrar One Piece"></button>
+              <button type="button" class="hero-dot" aria-label="Mostrar Attack on Titan"></button>
+              <button type="button" class="hero-dot" aria-label="Mostrar JoJo's Bizarre Adventure"></button>
               <button type="button" class="hero-dot" aria-label="Mostrar Sousou no Frieren"></button>
             </div>
             <button type="button" class="hero-ctl" id="heroSeguinte" aria-label="Anime seguinte" aria-controls="heroCarrossel"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
@@ -308,7 +311,7 @@
       <article class="note">
         <span class="note-ico note-ico-gem" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg></span>
         <h3 class="note-title">Diamantes e loja</h3>
-        <p class="note-text">Ao completares cada Anigma ganhas diamantes, que podes gastar na loja em dicas extras, temas e itens de perfil.</p>
+        <p class="note-text">Ao completares cada Anigma ganhas diamantes, que podes gastar em dicas extra, avatares, estilos de nome e boosters.</p>
         <a class="btn btn-secondary btn-sm" href="/loja/loja.html">Ir à loja</a>
       </article>
     </section>

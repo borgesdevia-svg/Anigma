@@ -1,18 +1,10 @@
-// jogo-demonslayer.js — entrada da página jogos/demonslayer.html: configuração do jogo + motor partilhado.
+// jogo-demonslayer.js — entrada da página jogos/demonslayer.html: dados do jogo + motor partilhado.
 
 import DADOS from '../jogos/dados/demonslayer.js';
+import { JOGOS } from '../jogos/jogos.js';
 import { iniciarMotor } from '../jogos/motor.js';
 import { arrancarPagina } from './comum.js';
 
-// O motor desenha a página primeiro; depois o cabeçalho, a sessão e o tema
-iniciarMotor({
-  id: 'demonslayer',
-  nome: 'Demon Slayer',
-  subtitulo: 'Adivinha o caçador ou demónio de hoje',
-  tabela: 'game_state_ds',
-  sufixo: 'ds',
-  chaveLocal: 'anigma_demonslayer_save',
-  pontosIniciais: 250,
-  cores: {},
-}, DADOS);
+// Primeiro o motor (a página já vem no HTML); depois o cabeçalho, a sessão e o tema
+iniciarMotor(JOGOS.demonslayer, DADOS);
 arrancarPagina();

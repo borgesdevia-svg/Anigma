@@ -1,8 +1,7 @@
 /* ANIGMA — css/componentes/ui.css
    Componentes do sistema de design «Premium Gaming UI». Importado por css/base.css (todas as
-   páginas o recebem). Os tokens (--accent, --panel, --r-*, --s*…) estão em base.css :root e os
-   temas de anime (js/ui/tema.js) mudam-nos por classe do body: usa sempre os tokens, nunca cores
-   fixas, para o componente seguir o tema. Guia rápido no fim deste ficheiro. */
+   páginas o recebem). Os tokens (--accent, --panel, --r-*, --s*…) estão em base.css :root e o
+   tema claro (js/ui/tema.js) muda alguns: usa sempre os tokens, nunca cores fixas. Guia rápido no fim deste ficheiro. */
 
 /* ── Botões ─────────────────────────────────────────────────
    .btn + uma variante (.btn-primary | .btn-secondary | .btn-ghost) + tamanho opcional
@@ -56,7 +55,7 @@
 .eyebrow { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
 
 /* ── Painéis e cartões ─────────────────────────────────────────
-   .panel = superfície base; .panel-feature = destaque roxo (usar 1 por ecrã, no máximo 2). */
+   .panel = superfície base; .panel-feature = destaque com brilho cinza (usar 1 por ecrã, no máximo 2). */
 .panel {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl);
   padding: var(--s5); position: relative;
@@ -66,8 +65,8 @@
 .panel-title .ico { width: 22px; height: 22px; color: var(--gold); }
 .panel-feature {
   background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 45%, transparent) 0%, transparent 55%),
-    linear-gradient(150deg, color-mix(in srgb, var(--accent) 28%, var(--panel)) 0%, var(--panel) 70%);
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--tint) 45%, transparent) 0%, transparent 55%),
+    linear-gradient(150deg, color-mix(in srgb, var(--tint) 28%, var(--panel)) 0%, var(--panel) 70%);
   border-color: var(--accent-line);
   overflow: hidden;
 }
@@ -93,7 +92,7 @@
 .anime-name {
   position: absolute; left: 1px; right: 1px; bottom: 1px; z-index: 2;
   padding: 36px 10px 12px; border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px);
-  background: linear-gradient(180deg, transparent, rgba(6, 6, 10, .78) 45%, rgba(6, 6, 10, .94));
+  background: linear-gradient(180deg, transparent, rgba(5, 5, 5, .78) 45%, rgba(5, 5, 5, .94));
   color: #fff; font-weight: 700; font-size: var(--fs-sm); text-align: center; line-height: 1.25;
   pointer-events: none;
 }
@@ -115,7 +114,7 @@ a.anime-card:focus-visible { outline-offset: 3px; border-radius: var(--r-lg); }
 }
 .badge-estado.on { background: rgba(6, 30, 16, .82); color: #a7f3c4; border: 1px solid rgba(52, 209, 122, .45); }
 .badge-estado.on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 209, 122, .2); }
-.badge-estado.soon, .badge-new { background: rgba(8, 8, 12, .8); color: rgba(255, 255, 255, .85); border: 1px solid rgba(255, 255, 255, .22); }
+.badge-estado.soon, .badge-new { background: rgba(8, 8, 8, .8); color: rgba(255, 255, 255, .85); border: 1px solid rgba(255, 255, 255, .22); }
 
 /* Fila deslizável (scroll-snap horizontal). Em desktop pode ter setas (.rail-nav). */
 .rail {

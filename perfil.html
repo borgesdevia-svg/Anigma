@@ -7,7 +7,7 @@
     <title>Perfil - ANIGMA</title>
     <meta name="description" content="Perfil de jogador ANIGMA: nível, conquistas, títulos e cosméticos.">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#0a0a0f">
+    <meta name="theme-color" content="#050505">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ANIGMA">
     <meta property="og:title" content="Perfil - ANIGMA">
@@ -15,11 +15,6 @@
     <meta property="og:locale" content="pt_PT">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="/imagens/logo-site.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&family=Cinzel:wght@400;700;900&display=swap"
-        rel="stylesheet">
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/paginas/perfil.css">
     <link rel="stylesheet" href="/css/paginas/perfil-banner.css">
@@ -27,12 +22,8 @@
 
 <body>
     <div class="page-transition" id="pageTransition"></div>
-    <div class="sakura-container" id="sakuraContainer"></div>
-    <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
-    <div class="bg-photo"></div>
-    <div class="bg-overlay"></div>
 
-<main class="perfil-main">
+<main class="perfil-main" id="conteudo">
 
         <!-- CABEÇALHO: banner + avatar + nome + nível -->
         <section class="perfil-banner-card-wrap" aria-label="Perfil">
@@ -170,6 +161,9 @@
             <button class="tab-btn" type="button" data-tab="banners">
                 <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></span> Banners <span id="countBanners" class="tab-count">0</span>
             </button>
+            <button class="tab-btn" type="button" data-tab="titulos">
+                <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg></span> Títulos <span id="countTitulos" class="tab-count">0</span>
+            </button>
             <button class="tab-btn" type="button" data-tab="nameStyles">
                 <span class="tab-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></span> Estilos de nome
             </button>
@@ -190,6 +184,15 @@
                 <p class="section-desc">Banners desbloqueados na loja, no passe ou em eventos.</p>
             </div>
             <div id="bannersGrid" class="banners-grid">
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <div id="panel-titulos" class="tab-panel">
+            <div class="avatar-tab-header">
+                <p class="section-desc">O título aparece por baixo do teu nome no perfil. Ganha-os em conquistas e no passe, ou compra-os na loja.</p>
+            </div>
+            <div id="titulosGrid" class="titulos-grid">
                 <div class="loading-spinner"></div>
             </div>
         </div>

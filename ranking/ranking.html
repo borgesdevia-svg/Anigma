@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANIGMA — Ranking</title>
   <meta name="description" content="Ranking global do ANIGMA: os melhores jogadores por pontos, nível e streak.">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#050505">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ANIGMA">
   <meta property="og:title" content="ANIGMA — Ranking">
@@ -16,22 +16,25 @@
   <meta property="og:image" content="https://anigma-xi.vercel.app/imagens/logo-site.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/imagens/logo-site.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/paginas/ranking.css">
 </head>
 <body>
 
   <div class="page-transition" id="pageTransition"></div>
-  <div class="sakura-container" id="sakuraContainer"></div>
-  <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
-  <div class="bg-photo"></div>
-  <div class="bg-overlay"></div>
 
 <!-- MAIN -->
-  <main class="ranking-main" id="conteudo">
+  <main class="ranking-main" id="conteudo" data-tab="pontos">
+    <!-- Arte por separador: as que não estão à vista só carregam quando são precisas (ranking.js) -->
+    <div class="rk-fundo" aria-hidden="true">
+      <div class="rk-artes">
+        <img class="rk-arte is-active" data-arte="pontos" src="/imagens/animes/dragon-ball.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" style="--foco:50% 22%">
+        <img class="rk-arte" data-arte="nivel" data-src="/imagens/animes/attack-on-titan.webp" alt="" width="1920" height="1080" decoding="async" style="--foco:50% 0%">
+        <img class="rk-arte" data-arte="streak" data-src="/imagens/animes/naruto.webp" alt="" width="1920" height="1080" decoding="async" style="--foco:50% 45%">
+      </div>
+    </div>
+
+    <div class="rk-stage">
     <header class="rk-head">
       <div class="rk-head-text">
         <p class="eyebrow">Classificação global</p>
@@ -48,7 +51,12 @@
       </div>
     </header>
 
-    <section class="podium" id="rankingPodium" aria-label="Top 3" hidden></section>
+    <section class="podium" id="rankingPodium" aria-label="Top 3">
+      <div class="podium-item podium-2 podium-skel" aria-hidden="true"></div>
+      <div class="podium-item podium-1 podium-skel" aria-hidden="true"></div>
+      <div class="podium-item podium-3 podium-skel" aria-hidden="true"></div>
+    </section>
+    </div>
 
     <div class="ranking-table-wrap">
       <div class="ranking-header" aria-hidden="true">

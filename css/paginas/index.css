@@ -1,6 +1,6 @@
 /* ANIGMA — css/paginas/index.css (página inicial)
    Usa os tokens de base.css e os componentes de css/componentes/ui.css. O hero é sempre escuro
-   (tem imagem por trás), por isso usa cores claras fixas; o resto segue os tokens e os temas. */
+   (tem imagem por trás), por isso usa cores claras fixas; o resto segue os tokens. */
 
 /* A homepage usa a largura da janela quase toda (como no mockup): só trava em ecrãs muito largos */
 main.home { max-width: 1640px; padding: 0 var(--s7) var(--s8); }
@@ -44,9 +44,10 @@ body.pagina-home:not(.light-mode) header.site-header::before {
 
 /* ── Barra de topo ─────────────────────────────────────────── */
 .home-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); }
-.home-live { background: rgba(7, 7, 11, 0.55); border-color: rgba(255, 255, 255, 0.14); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.home-live { background: rgba(5, 5, 5, 0.55); border-color: rgba(255, 255, 255, 0.14); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .home-search { width: min(440px, 100%); }
 .home-search .input { background: color-mix(in srgb, var(--panel) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body.light-mode .home-search .input { background: rgba(255, 255, 255, 0.95); }
 .home-search > .ico { z-index: 1; }
 .home-live { flex-shrink: 0; }
 
@@ -68,14 +69,13 @@ body.pagina-home:not(.light-mode) header.site-header::before {
   position: absolute; z-index: -1; pointer-events: none;
   top: calc(-1 * var(--stage-top)); bottom: calc(-1 * var(--stage-bleed));
   left: 50%; width: var(--area-w); transform: translateX(calc(-50% - var(--stage-shift)));
-  /* desvanece para o fundo da página (respeita o tema) */
+  /* desvanece para o fundo da página */
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
 }
-.hero-slides { overflow: hidden; background: #0a0a10; }
+.hero-slides { overflow: hidden; background: #080808; }
 /* Tema claro: o texto da página é escuro, por isso a arte não desce para lá do hero */
 body.light-mode .home-stage { --stage-bleed: 40px; }
-body.light-mode .hero .hero-title { color: #fff; }   /* base.css escurece-o no tema claro; aqui o fundo é sempre escuro */
 body.light-mode .hero-slides, body.light-mode .hero-shade {
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 86%, transparent 100%);
@@ -91,18 +91,28 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
    (por trás da sidebar e do texto) para não ficar nenhuma faixa preta nos lados */
 .hero-slide img {
   position: absolute; top: 0; right: 0; height: 100%; width: 84%;
-  object-fit: cover; object-position: center 22%;
+  object-fit: cover; object-position: var(--foco, center 22%);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 22%, #000 46%);
   mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 22%, #000 46%);
-  filter: saturate(0.78) brightness(0.66) contrast(1.06);
+  filter: brightness(0.86);
   transform: scale(1.08); transition: transform 7s linear;
 }
 .hero-slide.is-active img { transform: scale(1); }
+/* Imagem pequena (400×400): tamanho real, sem esticar, sobre ela própria desfocada.
+   Ocupa o lugar do tabuleiro decorativo, que se esconde enquanto este slide está à vista. */
+.hero-slide.slide-nitida::before { opacity: 0.9; }
+.hero-slide.slide-nitida img {
+  top: 84px; right: max(var(--s7), calc((100% - var(--sidebar-w) - 1640px) / 2 + var(--s7)));
+  width: 400px; height: 400px; transform: none; filter: none;
+  border-radius: var(--r-xl); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  -webkit-mask-image: none; mask-image: none;
+}
+.hero-board { transition: opacity 0.5s ease; }
+.hero.sem-tabuleiro .hero-board { opacity: 0; }
 .hero-shade {
   background:
-    linear-gradient(90deg, rgba(7, 7, 11, 0.55) 0%, rgba(7, 7, 11, 0.82) 22%, rgba(7, 7, 11, 0.72) 40%, rgba(7, 7, 11, 0.2) 64%, rgba(7, 7, 11, 0.36) 100%),
-    linear-gradient(180deg, rgba(7, 7, 11, 0.55) 0%, transparent 140px),
-    linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent));
+    linear-gradient(90deg, rgba(5, 5, 5, 0.55) 0%, rgba(5, 5, 5, 0.82) 22%, rgba(5, 5, 5, 0.72) 40%, rgba(5, 5, 5, 0.2) 64%, rgba(5, 5, 5, 0.36) 100%),
+    linear-gradient(180deg, rgba(5, 5, 5, 0.55) 0%, transparent 140px);
 }
 
 .hero-content { position: relative; z-index: 2; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45); }
@@ -111,8 +121,11 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
   line-height: 1.04; letter-spacing: -0.025em; max-width: 14ch; margin-bottom: var(--s4); color: #fff;
 }
 .hero-title em {
-  font-style: italic; padding-right: 0.08em;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-text) 55%, #fff), var(--accent-hi) 70%);
+  /* O degradé (background-clip: text) só pinta dentro da caixa do texto, e o «?» itálico da Sora sai
+     dela pela direita: ficava cortado. O padding alarga a caixa; a margem devolve o espaço à linha
+     (sobram os 0.08em de sempre, para o título partir nas mesmas linhas). */
+  font-style: italic; padding-right: 0.3em; margin-right: -0.22em;
+  background: linear-gradient(90deg, #ffffff 20%, #9c9c9c);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero-text { font-size: var(--fs-md); line-height: 1.65; color: rgba(255, 255, 255, 0.78); max-width: 46ch; margin-bottom: var(--s5); }
@@ -143,7 +156,7 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
 }
 .hero-caption {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--r-pill);
-  background: rgba(7, 7, 11, 0.6); border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(5, 5, 5, 0.6); border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   font-size: var(--fs-xs); font-weight: 700; color: #fff; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
@@ -152,7 +165,7 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
 .hero-caption.em-breve .dot { background: rgba(255, 255, 255, 0.5); box-shadow: none; }
 .hero-ctl-group {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--r-pill);
-  background: rgba(7, 7, 11, 0.6); border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(5, 5, 5, 0.6); border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
 .hero-ctl {
@@ -225,7 +238,7 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
 .pass-track li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .pass-node {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  background: var(--panel); border: 1px solid var(--accent-line); color: var(--accent-text);
+  background: var(--panel-solid); border: 1px solid var(--accent-line); color: var(--accent-text);
 }
 .pass-node .ico { width: 18px; height: 18px; }
 .pass-node-top { color: var(--gold); border-color: rgba(255, 213, 74, 0.5); box-shadow: 0 0 18px -4px rgba(255, 213, 74, 0.5); }
@@ -331,9 +344,26 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
   .hero-slide img { width: 82%; }
   .pistas-wrap { grid-template-columns: 1fr; }
 }
+/* Tablet: a imagem pequena encolhe e, com o hero numa só coluna, o texto deixa-lhe o lugar à direita */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .hero-slide.slide-nitida img { width: 280px; height: 280px; }
+  /* aqui o texto chega a mais de metade do ecrã: a sombra acompanha-o */
+  .hero-shade {
+    background:
+      linear-gradient(90deg, rgba(5, 5, 5, 0.6) 0%, rgba(5, 5, 5, 0.82) 22%, rgba(5, 5, 5, 0.8) 56%, rgba(5, 5, 5, 0.64) 68%, rgba(5, 5, 5, 0.22) 90%),
+      linear-gradient(180deg, rgba(5, 5, 5, 0.55) 0%, transparent 140px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero-text { max-width: min(46ch, calc(100% - 304px)); }
+}
 /* Sem sidebar lateral (passa a barra de topo): a área de conteúdo é o ecrã todo */
 @media (max-width: 960px) {
   .home-stage { --stage-shift: 0px; --stage-top: var(--header-h); }
+}
+/* A arte sobe para trás da barra de topo: a imagem pequena desce o mesmo, para baixo da pesquisa */
+@media (min-width: 761px) and (max-width: 960px) {
+  .hero-slide.slide-nitida img { top: calc(84px + var(--header-h)); width: 260px; height: 260px; }
 }
 @media (max-width: 860px) {
   .home-notes { grid-template-columns: 1fr; }
@@ -347,17 +377,26 @@ body.light-mode .hero-slides, body.light-mode .hero-shade {
   .home-top { flex-direction: column; align-items: stretch; gap: var(--s3); }
   .home-search { width: 100%; }
   .home-live { align-self: flex-start; min-height: 32px; font-size: var(--fs-xs); }
-  .hero { min-height: 0; padding: var(--s5) 0 0; }
-  /* Arte no topo, a toda a largura; o brilho desfocado preenche o resto */
+  .hero { min-height: 0; padding: 112px 0 0; }   /* espaço para a arte se ver acima do título */
+  /* Arte no topo, a toda a largura; o brilho desfocado preenche o resto.
+     Por slide: --alt-m (altura; mais baixa = mostra mais largura da imagem) e --topo-m */
   .hero-slide img {
-    width: 100%; height: 72%; object-position: center 20%;
+    top: var(--topo-m, 0px); width: 100%; height: var(--alt-m, 72%); object-position: var(--foco-m, center 20%);
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
   }
+  .hero-slide[style*="--topo-m"] img {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 70%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 70%, transparent 100%);
+  }
+  .hero-slide.slide-nitida img {
+    top: 124px; right: calc(50% - 130px); width: 260px; height: 260px; border-radius: 0; box-shadow: none;
+    -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  }
   .hero-shade {
     background:
-      linear-gradient(180deg, rgba(7, 7, 11, 0.5) 0%, rgba(7, 7, 11, 0.62) 30%, rgba(7, 7, 11, 0.86) 62%, rgba(7, 7, 11, 0.7) 100%),
-      linear-gradient(color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
+      linear-gradient(180deg, rgba(5, 5, 5, 0.3) 0%, rgba(5, 5, 5, 0.12) 14%, rgba(5, 5, 5, 0.25) 23%, rgba(5, 5, 5, 0.74) 34%, rgba(5, 5, 5, 0.86) 60%, rgba(5, 5, 5, 0.7) 100%);
   }
   .hero-title { font-size: clamp(1.8rem, 8.4vw, 2.4rem); }
   .hero-actions .btn { flex: 1 1 auto; }

@@ -40,13 +40,15 @@ const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
 })();
 
 // ── Carrossel do hero ───────────────────────────────────────
-// Avança sozinho a cada 6 s; pára com o rato por cima, com o foco lá dentro, com o separador
-// escondido, com o botão de pausa e (sempre) com prefers-reduced-motion.
+// Avança sempre sozinho a cada 6 s, também com o rato por cima ou o foco lá dentro. Setas e pontos
+// recomeçam a contagem. Só pára com o botão de pausa e enquanto o separador está escondido.
+// Com prefers-reduced-motion avança na mesma, mas troca sem animação (CSS).
 (function heroCarrossel() {
   const raiz = $('heroCarrossel');
   if (!raiz) return;
   const slides = [...raiz.querySelectorAll('.hero-slide')];
   const pontos = [...raiz.querySelectorAll('.hero-dot')];
+  const hero = raiz.closest('.hero');
   const legenda = $('heroLegenda');
   const nome = $('heroLegendaNome');
   const estado = $('heroLegendaEstado');
@@ -65,17 +67,20 @@ const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
   let atual = 0;
   let relogio = null;
   let pausadoPeloUtilizador = false;
-  let rato = false;
-  let foco = false;
 
-  // Brilho ambiente de cada slide (a própria imagem, desfocada no CSS)
-  slides.forEach((s) => {
+  // Só o slide visível e o seguinte são descarregados (os outros têm data-src em vez de src)
+  function carregar(i) {
+    const s = slides[i % slides.length];
     const img = s.querySelector('img');
-    if (img) s.style.setProperty('--slide-img', `url("${img.currentSrc || img.src}")`);
-  });
+    if (img.dataset.src) { img.src = img.dataset.src; img.removeAttribute('data-src'); }
+    // Brilho ambiente: a própria imagem, desfocada no CSS
+    s.style.setProperty('--slide-img', `url("${img.src}")`);
+  }
 
   function mostrar(i) {
     atual = (i + slides.length) % slides.length;
+    carregar(atual);
+    carregar(atual + 1);
     slides.forEach((s, k) => {
       const ativo = k === atual;
       s.classList.toggle('is-active', ativo);
@@ -86,19 +91,20 @@ const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (nome) nome.textContent = s.dataset.nome || '';
     if (estado) estado.textContent = s.dataset.estado || '';
     legenda?.classList.toggle('em-breve', s.dataset.estado !== 'Disponível');
+    // Imagem pequena, mostrada no tamanho real: o tabuleiro decorativo sai da frente
+    hero?.classList.toggle('sem-tabuleiro', s.classList.contains('slide-nitida'));
   }
 
-  const podeAvancar = () => !pausadoPeloUtilizador && !rato && !foco && !document.hidden && !semMovimento.matches;
+  const podeAvancar = () => !pausadoPeloUtilizador && !document.hidden;
   function agendar() {
     clearInterval(relogio);
     relogio = null;
     if (podeAvancar()) relogio = setInterval(() => mostrar(atual + 1), INTERVALO);
-    // Leitores de ecrã: calado enquanto avança sozinho; anuncia quando está parado
-    // (pausa, rato/foco lá dentro, setas, pontos ou movimento reduzido).
+    // Leitores de ecrã: calado enquanto avança sozinho; anuncia em pausa
     legenda?.setAttribute('aria-live', relogio ? 'off' : 'polite');
   }
   function atualizarBotaoPausa() {
-    const parado = pausadoPeloUtilizador || semMovimento.matches;
+    const parado = pausadoPeloUtilizador;
     btnPausa.setAttribute('aria-pressed', String(parado));
     btnPausa.setAttribute('aria-label', parado ? 'Retomar a passagem automática' : 'Pausar a passagem automática');
     btnPausa.innerHTML = parado
@@ -108,32 +114,26 @@ const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   $('heroAnterior')?.addEventListener('click', () => { mostrar(atual - 1); agendar(); });
   $('heroSeguinte')?.addEventListener('click', () => { mostrar(atual + 1); agendar(); });
-  pontos.forEach((p, k) => p.addEventListener('click', () => { mostrar(k); agendar(); }));
+  $('heroPontos')?.addEventListener('click', (e) => {
+    const k = pontos.indexOf(e.target.closest('.hero-dot'));
+    if (k >= 0) { mostrar(k); agendar(); }
+  });
   btnPausa?.addEventListener('click', () => {
-    // Com movimento reduzido não há passagem automática: o botão fica só como indicação
-    if (semMovimento.matches) return;
     pausadoPeloUtilizador = !pausadoPeloUtilizador;
     atualizarBotaoPausa();
     agendar();
   });
 
-  // O hero inteiro (texto incluído) conta como "rato por cima" e "foco lá dentro"
-  const hero = raiz.closest('.hero') || raiz;
-  hero.addEventListener('mouseenter', () => { rato = true; agendar(); });
-  hero.addEventListener('mouseleave', () => { rato = false; agendar(); });
-  hero.addEventListener('focusin', () => { foco = true; agendar(); });
-  hero.addEventListener('focusout', (e) => { if (!hero.contains(e.relatedTarget)) { foco = false; agendar(); } });
   document.addEventListener('visibilitychange', agendar);
-  semMovimento.addEventListener('change', () => { atualizarBotaoPausa(); agendar(); });
 
   // Setas do teclado quando o foco está nos controlos
   raiz.querySelector('.hero-controls')?.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); mostrar(atual - 1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); mostrar(atual + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); mostrar(atual - 1); agendar(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); mostrar(atual + 1); agendar(); }
   });
 
-  mostrar(0);
   if (btnPausa) atualizarBotaoPausa();
+  mostrar(0);
   agendar();
 })();
 

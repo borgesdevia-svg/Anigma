@@ -1,8 +1,8 @@
 /* ANIGMA — css/jogos/motor.css
-   Páginas de jogo (markup gerado por js/jogos/motor.js), no sistema «Premium Gaming UI».
+   Páginas de jogo (markup em js/jogos/pagina.js, linhas da tabela em motor.js), no sistema «Premium Gaming UI».
    Usa os tokens de css/base.css e os componentes de css/componentes/ui.css (.section-title,
    .anime-card, .badge-estado, .eyebrow…). O cabeçalho do jogo é sempre escuro (tem a arte do anime
-   por trás), por isso usa cores claras fixas; o resto segue os tokens e, com eles, os temas.
+   por trás), por isso usa cores claras fixas; o resto segue os tokens.
 
    Pistas: verde = certo, amarelo = perto, vermelho = errado. Além da cor, cada célula tem um
    símbolo no canto (✓ / ≈ / ✕) e texto para leitores de ecrã, para quem não distingue as cores. */
@@ -16,29 +16,37 @@
   --ico-perto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4.5 9.5c2.5-2.2 5-2.2 7.5 0s5 2.2 7.5 0M4.5 15.5c2.5-2.2 5-2.2 7.5 0s5 2.2 7.5 0'/%3E%3C/svg%3E");
   --ico-errado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cline x1='6.5' y1='6.5' x2='17.5' y2='17.5'/%3E%3Cline x1='17.5' y1='6.5' x2='6.5' y2='17.5'/%3E%3C/svg%3E");
 
-  position: relative; z-index: 2;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--s5) var(--s6) var(--s8);
-}
+  /* A página do jogo usa toda a largura ao lado da sidebar (as outras ficam em --content-max) e
+     cresce com o ecrã: espaços, textos e, na tabela, células e imagens (secção TENTATIVAS). */
+  --gap: clamp(12px, 1.15vw, 26px);
+  --pad: clamp(16px, 1.4vw, 34px);
+  --txt: clamp(0.875rem, 0.62rem + 0.29vw, 1.15rem);
 
-/* Texto estático do HTML (sem JS e para motores de busca); o motor tira-o ao desenhar a página */
+  position: relative; z-index: 2;
+  max-width: 2400px;
+  margin: 0 auto;
+  padding: var(--s3) clamp(20px, 1.7vw, 48px) var(--s8);
+}
+.game-voltar { margin-bottom: var(--s3); }
+.game-voltar .ico { flex-shrink: 0; }
+
+/* Texto estático do HTML (sem JS e para motores de busca); o vite.config.js troca-o pela página do jogo */
 .jogo-estatico { max-width: 720px; margin: 40px auto; padding: 0 20px; text-align: center; }
 .jogo-estatico p { color: var(--text-2); line-height: 1.6; }
 
 /* ═══════════════════════════════════════════════════════════
-   CABEÇALHO DO JOGO: capa 4:5 + título + contadores
+   CABEÇALHO DO JOGO: capa + título + contadores (baixo, para dar espaço ao jogo)
    ═══════════════════════════════════════════════════════════ */
 .game-hero {
   position: relative; isolation: isolate; overflow: hidden;
-  display: grid; grid-template-columns: 148px minmax(0, 1fr) auto; align-items: center; gap: var(--s6);
-  padding: var(--s5) var(--s6) var(--s5) var(--s5);
-  margin-bottom: var(--s5);
+  display: grid; grid-template-columns: clamp(136px, 9.2vw, 230px) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 2vw, 52px);
+  padding: calc(var(--pad) * 0.85) var(--pad);
+  margin-bottom: var(--gap);
   border-radius: var(--r-xl); border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0a0a10; color: #fff;
+  background: #080808; color: #fff;
 }
 .game-hero-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-/* brilho com as cores da arte do anime (motor.js define --capa) */
+/* brilho com as cores da arte do anime (pagina.js define --capa) */
 .game-hero-bg::before {
   content: ''; position: absolute; inset: -80px;
   background: var(--capa, none) center 30% / cover no-repeat;
@@ -47,26 +55,36 @@
 .game-hero-bg::after {
   content: ''; position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, rgba(7, 7, 11, 0.55) 0%, rgba(7, 7, 11, 0.86) 40%, rgba(7, 7, 11, 0.8) 100%),
-    radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 60%);
+    linear-gradient(90deg, rgba(5, 5, 5, 0.55) 0%, rgba(5, 5, 5, 0.86) 40%, rgba(5, 5, 5, 0.8) 100%),
+    radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 60%);
 }
 
 .game-cover {
-  position: relative; aspect-ratio: 4 / 5; overflow: hidden;
+  position: relative; aspect-ratio: 1; overflow: hidden;
   border-radius: var(--r-lg); border: 1px solid rgba(255, 255, 255, 0.16);
-  background: #16161f;
+  background: #181818;
   box-shadow: 0 20px 40px -18px var(--accent-glow), 0 0 0 4px rgba(255, 255, 255, 0.03);
 }
 .game-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
 
 .game-top { min-width: 0; }
-.game-hero .eyebrow { color: color-mix(in srgb, var(--accent-hi) 50%, #fff); margin-bottom: var(--s2); }
+.game-hero .eyebrow { color: color-mix(in srgb, var(--accent-hi) 50%, #fff); margin-bottom: var(--s3); }
+/* Etiqueta «Desafio diário», com calendário */
+.game-top .eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.game-top .eyebrow::before {
+  content: ''; width: 15px; height: 15px; flex-shrink: 0; background: currentColor;
+  --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3Cline x1='8' y1='3' x2='8' y2='7'/%3E%3Cline x1='16' y1='3' x2='16' y2='7'/%3E%3C/svg%3E");
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
 .game-anime-title {
-  font-family: var(--font-display); font-weight: 800; font-size: clamp(1.9rem, 3.4vw, 3rem);
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(1.9rem, 2.9vw, 4.2rem);
   line-height: 1.05; letter-spacing: -0.025em;
   color: var(--jogo-titulo, #fff); margin-bottom: var(--s2);
 }
-.game-subtitle { font-size: var(--fs-md); color: rgba(255, 255, 255, 0.78); max-width: 46ch; }
+.game-subtitle { font-size: calc(var(--txt) * 1.08); color: rgba(255, 255, 255, 0.78); max-width: 46ch; }
 
 .jogo-modo-badge {
   display: inline-flex; align-items: center; gap: 6px; margin-top: var(--s3);
@@ -76,23 +94,23 @@
 }
 
 /* Contadores (2 × 2) */
-.game-stats { display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: var(--s2); }
+.game-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: clamp(8px, 0.7vw, 16px); }
 .stat-box {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 16px; border-radius: var(--r-md);
+  display: flex; align-items: center; gap: clamp(12px, 1vw, 20px); min-width: 0;
+  padding: clamp(10px, 0.85vw, 20px) clamp(12px, 1.1vw, 26px); border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
 .stat-icon {
-  display: inline-grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
+  display: inline-grid; place-items: center; width: clamp(36px, 2.8vw, 60px); height: clamp(36px, 2.8vw, 60px); flex-shrink: 0;
   border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.8);
 }
-.stat-icon .ico { width: 20px; height: 20px; }
+.stat-icon .ico { width: 55%; height: 55%; }
 .stat-box:nth-child(1) .stat-icon { color: var(--gold); }
 .stat-box:nth-child(2) .stat-icon { color: #7dd3fc; }
 .stat-box:nth-child(3) .stat-icon { color: #86efac; }
-.stat-value { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
-.stat-label { font-size: var(--fs-xs); color: rgba(255, 255, 255, 0.7); margin-top: 2px; }
+.stat-value { font-family: var(--font-display); font-size: clamp(1.3rem, 1.5vw, 2.1rem); font-weight: 800; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: clamp(0.75rem, 0.78vw, 1.05rem); color: rgba(255, 255, 255, 0.7); margin-top: 2px; }
 .timer-box { border-color: rgba(255, 213, 74, 0.3); background: rgba(255, 213, 74, 0.07); }
 .timer-box .stat-icon { color: var(--gold); background: rgba(255, 213, 74, 0.12); }
 .timer-box .stat-value { color: #ffe08a; }
@@ -100,7 +118,7 @@
 /* Aviso (progresso só local, novo dia…) */
 .jogo-aviso {
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
-  margin: 0 0 var(--s5); padding: 12px 16px; border-radius: var(--r-md);
+  margin: 0 0 var(--gap); padding: 12px 16px; border-radius: var(--r-md);
   font-size: var(--fs-sm); text-align: center; color: #fde68a;
   background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);
 }
@@ -109,30 +127,30 @@
    PALPITE + REGRAS (esquerda) · DICAS (direita)
    ═══════════════════════════════════════════════════════════ */
 .game-layout {
-  display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s5); align-items: start;
-  margin-bottom: var(--s5);
+  display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(290px, 1fr); gap: var(--gap);
+  margin-bottom: var(--gap);
 }
-.game-col { display: grid; gap: var(--s4); min-width: 0; }
+.game-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); min-width: 0; }
 .game-side { min-width: 0; }
 
 .game-play {
   position: relative;
-  padding: var(--s5); border-radius: var(--r-xl);
+  padding: var(--pad); border-radius: var(--r-xl);
   background:
-    radial-gradient(80% 120% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    radial-gradient(80% 120% at 0% 0%, color-mix(in srgb, var(--tint) 14%, transparent), transparent 60%),
     var(--panel);
   border: 1px solid var(--accent-line);
 }
 .game-play-title {
-  font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em;
-  color: var(--text); margin-bottom: var(--s4);
+  font-family: var(--font-display); font-size: clamp(1.15rem, 1.45vw, 1.9rem); font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text); margin-bottom: var(--s3);
 }
 
 /* Caixa do palpite */
 .game-search-wrap { position: relative; }
 .game-search-box {
   display: flex; align-items: center; gap: 6px;
-  min-height: 58px; padding: 6px 6px 6px 16px;
+  min-height: clamp(56px, 3.9vw, 84px); padding: 6px 6px 6px 16px;
   border-radius: var(--r-md);
   background: var(--bg); border: 1px solid var(--line-strong);
   transition: border-color 0.16s, box-shadow 0.16s;
@@ -145,16 +163,16 @@
 .game-search-box input {
   flex: 1; min-width: 0; align-self: stretch;
   background: transparent; border: 0; outline: none;
-  color: var(--text); font-family: var(--font); font-size: 1rem; padding: 0 6px;
+  color: var(--text); font-family: var(--font); font-size: max(1rem, var(--txt)); padding: 0 6px;
 }
 .game-search-box input::placeholder { color: var(--text-3); }
 .game-search-box input:disabled { cursor: not-allowed; }
 .btn-submit-guess {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 46px; padding: 0 18px; flex-shrink: 0;
+  min-height: 44px; align-self: stretch; padding: 0 clamp(18px, 1.8vw, 40px); flex-shrink: 0;
   border: 0; border-radius: calc(var(--r-md) - 4px);
   background: var(--accent); color: var(--accent-ink);
-  font-family: var(--font); font-size: var(--fs-sm); font-weight: 700;
+  font-family: var(--font); font-size: var(--txt); font-weight: 700;
   box-shadow: 0 6px 18px -8px var(--accent-glow);
   transition: background 0.16s, transform 0.16s var(--ease);
 }
@@ -193,7 +211,7 @@
 .jogo-erro:empty { display: none; }
 
 /* Ações: treino / novo / partilhar (discretas, como .btn-secondary/.btn-primary pequenos) */
-.jogo-acoes { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.jogo-acoes { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .btn-acao {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 38px; padding: 0 14px; border-radius: var(--r-pill);
@@ -230,28 +248,30 @@
 .pista-mini.close   { background: var(--cel-near); --ico: var(--ico-perto); }
 .pista-mini.wrong   { background: var(--cel-bad); --ico: var(--ico-errado); }
 
-/* Como ler as pistas (variação: cartão de contorno, sem fundo cheio) */
+/* Como ler as pistas: as três cores lado a lado, separadas por uma linha */
 .regras-jogo {
-  padding: var(--s4) var(--s5); border-radius: var(--r-lg);
-  border: 1px dashed var(--line-strong); background: transparent;
+  padding: clamp(14px, 1.1vw, 26px) var(--pad); border-radius: var(--r-xl);
+  border: 1px solid var(--line); background: var(--panel);
 }
 .regras-titulo { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-bottom: var(--s3); }
-.regras-lista { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-bottom: var(--s3); }
-.regras-lista li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.35; }
+.regras-lista { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin-bottom: var(--s3); }
+.regras-lista li + li { border-left: 1px solid var(--line); padding-left: var(--s4); }
+.regras-lista li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--txt); color: var(--text-2); line-height: 1.35; }
 .regras-lista strong { display: block; color: var(--text); }
-.regras-setas, .regras-nota { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; }
+.regras-setas, .regras-nota { max-width: 110ch; font-size: clamp(0.75rem, 0.72vw, 1rem); color: var(--text-3); line-height: 1.5; }
 .regras-setas { margin-bottom: 2px; }
 .regras-setas .arrow-up, .regras-setas .arrow-down { font-weight: 800; }
 
 /* ── Dicas ── */
 .hints-section {
-  padding: var(--s5); border-radius: var(--r-xl);
+  height: 100%; display: flex; flex-direction: column;
+  padding: var(--pad); border-radius: var(--r-xl);
   background: var(--panel); border: 1px solid var(--line);
 }
-.hints-header { margin-bottom: var(--s4); }
+.hints-header { margin-bottom: var(--s3); }
 .hints-title {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;
-  font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; color: var(--text);
+  font-family: var(--font-display); font-size: clamp(1.15rem, 1.45vw, 1.9rem); font-weight: 700; color: var(--text);
 }
 .hints-title .ico { width: 20px; height: 20px; color: var(--gold); }
 .hints-count {
@@ -259,9 +279,10 @@
   font-family: var(--font); font-size: var(--fs-xs); font-weight: 700;
   color: var(--gold); background: rgba(255, 213, 74, 0.12); border: 1px solid rgba(255, 213, 74, 0.35);
 }
-.hints-info { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; }
+.hints-info { font-size: clamp(0.75rem, 0.83vw, 1.05rem); color: var(--text-3); line-height: 1.5; }
 .hints-shop-link { color: var(--gold); text-decoration: underline; }
-.hints-buttons { display: grid; gap: var(--s2); }
+/* As dicas enchem a altura da coluna do lado, sem buraco por baixo */
+.hints-buttons { flex: 1; display: grid; grid-auto-rows: minmax(48px, 1fr); gap: var(--s2); }
 .btn-hint {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px;
   border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface);
@@ -273,8 +294,8 @@
   border-radius: 8px; background: var(--surface-2); color: var(--text-3);
 }
 .hint-lock .ico { width: 15px; height: 15px; }
-.hint-text { flex: 1; font-size: var(--fs-sm); font-weight: 700; }
-.hint-cost { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+.hint-text { flex: 1; font-size: var(--txt); font-weight: 700; }
+.hint-cost { font-size: clamp(0.75rem, 0.83vw, 1.05rem); font-weight: 700; color: var(--text-3); }
 .btn-hint.locked { cursor: not-allowed; }
 .btn-hint.locked .hint-text { color: var(--text-3); }
 .btn-hint.unlocked { border-color: rgba(255, 213, 74, 0.4); cursor: pointer; }
@@ -294,9 +315,9 @@
    ═══════════════════════════════════════════════════════════ */
 .game-result {
   position: relative; overflow: hidden; text-align: center;
-  padding: var(--s6) var(--s5); margin-bottom: var(--s5); border-radius: var(--r-xl);
+  padding: var(--s5) var(--pad); margin-bottom: var(--gap); border-radius: var(--r-xl);
   background:
-    radial-gradient(70% 120% at 50% 0%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 65%),
+    radial-gradient(70% 120% at 50% 0%, color-mix(in srgb, var(--tint) 34%, transparent), transparent 65%),
     var(--panel);
   border: 1px solid var(--accent-line);
   animation: resultado-entra 0.45s var(--ease) both;
@@ -330,10 +351,11 @@
    TENTATIVAS (tabela de pistas)
    ═══════════════════════════════════════════════════════════ */
 .guesses-panel {
-  padding: var(--s5); margin-bottom: var(--s7); border-radius: var(--r-xl);
+  container-type: inline-size; /* as medidas da tabela (cqi) seguem a largura deste painel */
+  padding: var(--pad); margin-bottom: var(--s7); border-radius: var(--r-xl);
   background: var(--panel); border: 1px solid var(--line);
 }
-.guesses-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); flex-wrap: wrap; margin-bottom: var(--s4); }
+.guesses-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s4); flex-wrap: wrap; margin-bottom: var(--s3); }
 /* legenda compacta: só quadrado + palavra (a explicação está em «Como ler as pistas») */
 .pistas-legenda { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .pistas-legenda li {
@@ -344,38 +366,34 @@
 .pistas-legenda li > span:last-child { font-size: 0; }
 .pistas-legenda strong { font-size: var(--fs-xs); font-weight: 700; color: var(--text-2); }
 
-/* Estado vazio */
-.guesses-vazio {
-  display: flex; align-items: center; gap: var(--s4);
-  padding: var(--s5); border-radius: var(--r-lg);
-  background: var(--surface); border: 1px dashed var(--line-strong);
-}
-.guesses-vazio p { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
+/* Estado vazio: uma linha por preencher, com as mesmas 8 colunas e a altura da tabela */
+.guesses-vazio p { margin-top: var(--s3); font-size: var(--txt); color: var(--text-2); line-height: 1.5; text-align: center; }
 .guesses-vazio strong { color: var(--text); }
-.guesses-vazio-tiles { display: flex; gap: 6px; flex-shrink: 0; }
-.guesses-vazio-tiles .pista-mini { width: 34px; height: 34px; border-radius: 9px; }
+.guesses-vazio-tiles { --cel: clamp(64px, 6.6cqi, 136px); display: grid; gap: clamp(6px, 0.6cqi, 12px); grid-template-columns: var(--cel) minmax(150px, 1.35fr) repeat(6, minmax(0, 1fr)); }
+.guesses-vazio-tiles span { height: var(--cel); border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 .guesses-panel:has(.guess-row) .guesses-vazio { display: none; }
 .guesses-panel:not(:has(.guess-row)) .guesses-section { display: none; }
 
-.guesses-section { --c-img: 64px; --c-nome: 150px; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: var(--s1); position: relative; }
+/* --cel: lado da imagem e altura mínima da linha. Cresce com o painel, tal como o texto das células. */
+.guesses-section { --cel: clamp(64px, 6.6cqi, 136px); --c-img: var(--cel); --c-nome: 150px; --g: clamp(6px, 0.6cqi, 12px); overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: var(--s1); position: relative; }
 .guesses-header, .guess-row {
-  display: grid; gap: 6px; min-width: 860px;
+  display: grid; gap: var(--g); min-width: 860px;
   grid-template-columns: var(--c-img) minmax(var(--c-nome), 1.35fr) repeat(6, minmax(96px, 1fr));
 }
 .guesses-header { margin-bottom: 8px; }
 .guesses-header .col, .guesses-header .col-img {
   padding: 6px 4px 8px; text-align: center;
-  font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3);
+  font-size: clamp(0.75rem, 0.95cqi, 1.1rem); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3);
   border-bottom: 2px solid var(--line);
 }
-.guess-row { margin-bottom: 6px; }
+.guess-row { margin-bottom: var(--g); }
 
 .guess-cell {
   position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px;
-  min-height: 64px; padding: 19px 8px 10px;
+  min-height: var(--cel); padding: clamp(19px, 1.7cqi, 32px) 8px 10px;
   border-radius: 10px; border: 1px solid var(--line);
   background: var(--panel-2); color: var(--text);
-  font-size: 0.84rem; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: break-word; hyphens: auto;
+  font-size: clamp(0.84rem, 1.12cqi, 1.5rem); font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: break-word; hyphens: auto;
   animation: celula-vira 0.5s var(--ease) backwards; animation-delay: calc(var(--d, 0) * 110ms);
 }
 .guess-cell.correct, .guess-cell.close, .guess-cell.wrong {
@@ -388,7 +406,7 @@
 .guess-cell.wrong   { background: var(--cel-bad); }
 /* símbolo no canto: a pista não depende só da cor */
 .guess-cell.correct::after, .guess-cell.close::after, .guess-cell.wrong::after {
-  content: ''; position: absolute; top: 4px; right: 4px; width: 12px; height: 12px;
+  content: ''; position: absolute; top: 4px; right: 4px; width: clamp(12px, 1.15cqi, 22px); height: clamp(12px, 1.15cqi, 22px);
   background: rgba(255, 255, 255, 0.88);
   -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
 }
@@ -399,11 +417,12 @@
 .guess-cell .arrow-up, .guess-cell .arrow-down,
 body.light-mode .guess-cell .arrow-up, body.light-mode .guess-cell .arrow-down {
   display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: var(--r-pill);
-  background: rgba(0, 0, 0, 0.3); color: #fff; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap;
+  background: rgba(0, 0, 0, 0.3); color: #fff; font-size: clamp(0.75rem, 0.92cqi, 1.15rem); font-weight: 700; white-space: nowrap;
 }
-.guess-cell img, .guess-cell .avatar-iniciais { width: 48px; height: 48px; border-radius: var(--r-sm); object-fit: cover; }
+.guess-cell img, .guess-cell .avatar-iniciais { width: calc(var(--cel) - 14px); height: calc(var(--cel) - 14px); border-radius: var(--r-sm); object-fit: cover; }
 .guess-row > .guess-cell:first-child { padding: 6px; }
 .guess-row > .guess-cell:nth-child(2) { padding-inline: 6px; }
+.guess-cell .avatar-iniciais { font-size: calc(var(--cel) * 0.24); }
 
 .guess-row > .guess-cell:nth-child(2) { --d: 1; } .guess-row > .guess-cell:nth-child(3) { --d: 2; }
 .guess-row > .guess-cell:nth-child(4) { --d: 3; } .guess-row > .guess-cell:nth-child(5) { --d: 4; }
@@ -421,8 +440,8 @@ body.light-mode .guess-cell .arrow-up, body.light-mode .guess-cell .arrow-down {
 .guesses-header > :nth-child(1), .guess-row > :nth-child(1),
 .guesses-header > :nth-child(2), .guess-row > :nth-child(2) { position: sticky; z-index: 3; }
 .guesses-header > :nth-child(1), .guess-row > :nth-child(1) { left: 0; }
-.guesses-header > :nth-child(2), .guess-row > :nth-child(2) { left: calc(var(--c-img) + 6px); }
-.guesses-header > :nth-child(1), .guesses-header > :nth-child(2) { background: var(--panel); }
+.guesses-header > :nth-child(2), .guess-row > :nth-child(2) { left: calc(var(--c-img) + var(--g)); }
+.guesses-header > :nth-child(1), .guesses-header > :nth-child(2) { background: var(--panel-solid); }
 .guess-row > :nth-child(2) { box-shadow: 8px 0 10px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.22); }
 
 /* Avatar com iniciais (personagens sem imagem) */
@@ -438,7 +457,7 @@ body.light-mode .guess-cell .arrow-up, body.light-mode .guess-cell .arrow-down {
    OUTROS JOGOS — grelha no desktop, fila deslizável no telemóvel
    ═══════════════════════════════════════════════════════════ */
 .jogo-outros { margin-top: var(--s2); }
-.anime-grid.jogo-outros-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-bottom: 0; }
+.anime-grid.jogo-outros-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 8.4vw, 210px), 1fr)); margin-bottom: 0; }
 
 /* ═══════════════════════════════════════════════════════════
    TEMA CLARO (o cabeçalho continua escuro: tem arte por trás)
@@ -468,22 +487,36 @@ body.light-mode .guess-row > :nth-child(2) { box-shadow: 8px 0 10px -8px rgba(0,
   .game-hero { grid-template-columns: 128px minmax(0, 1fr); }
   .game-stats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* 4 contadores em linha com pouca largura (sem sidebar, e logo que ela aparece): o cronómetro tem de caber */
+@media (min-width: 701px) and (max-width: 790px), (min-width: 961px) and (max-width: 1040px) {
+  .stat-box { gap: 8px; }
+  .stat-icon { width: 30px; height: 30px; }
+  .stat-value { font-size: 1.1rem; }
+}
+
+/* No desktop as duas notas das pistas ficam na mesma linha: menos altura antes das tentativas */
+@media (min-width: 1001px) {
+  .regras-jogo { display: flex; flex-wrap: wrap; column-gap: var(--s5); }
+  .regras-titulo, .regras-lista { width: 100%; }
+}
 
 @media (max-width: 1000px) {
   .game-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 700px) {
-  .game-main { padding: var(--s4) var(--s4) var(--s7); }
+  .game-main { padding: var(--s3) var(--s4) var(--s7); --gap: var(--s4); }
 
   .game-hero { grid-template-columns: 88px minmax(0, 1fr); gap: var(--s4); padding: var(--s4); border-radius: var(--r-lg); }
   .game-cover { border-radius: var(--r-md); }
   .game-cover .badge-estado { display: none; }
   .game-hero .eyebrow { font-size: 0.68rem; margin-bottom: 4px; }
+  .game-top .eyebrow { display: block; padding: 0; background: none; border: 0; }
+  .game-top .eyebrow::before { content: none; }
   .game-anime-title { font-size: 1.7rem; margin-bottom: 4px; }
   .game-subtitle { font-size: var(--fs-sm); }
   /* 3 contadores lado a lado + cronómetro a toda a largura */
-  .game-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .game-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
   .stat-box { padding: 10px; gap: 10px; }
   .stat-box:not(.timer-box) { flex-direction: column; align-items: flex-start; gap: 6px; }
   .stat-icon { width: 28px; height: 28px; border-radius: 8px; }
@@ -493,18 +526,21 @@ body.light-mode .guess-row > :nth-child(2) { box-shadow: 8px 0 10px -8px rgba(0,
 
   .game-play, .hints-section, .guesses-panel { padding: var(--s4); border-radius: var(--r-lg); }
   .regras-jogo { padding: var(--s4); }
-  .regras-lista { grid-template-columns: minmax(0, 1fr); }
+  .regras-lista { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .regras-lista li + li { border-left: 0; padding-left: 0; }
   .btn-acao { flex: 1 1 auto; white-space: nowrap; }
 
-  .guesses-vazio { flex-direction: column; text-align: center; padding: var(--s4); }
-  .guesses-section { --c-img: 36px; --c-nome: 68px; }
-  .guesses-header, .guess-row { gap: 4px; min-width: 640px; grid-template-columns: var(--c-img) var(--c-nome) repeat(6, minmax(84px, 1fr)); }
-  .guesses-header > :nth-child(2), .guess-row > :nth-child(2) { left: calc(var(--c-img) + 4px); }
-  .guess-cell { min-height: 56px; font-size: 0.74rem; padding: 17px 5px 8px; }
+  .guesses-vazio-tiles { --cel: 40px; gap: 4px; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .guesses-section { --cel: 56px; --g: 4px; --c-img: 36px; --c-nome: 72px; }
+  .guesses-header, .guess-row { min-width: 640px; grid-template-columns: var(--c-img) var(--c-nome) repeat(6, minmax(84px, 1fr)); }
+  .guess-cell { font-size: 0.74rem; padding: 17px 5px 8px; }
   .guess-row > .guess-cell:first-child { padding: 3px; }
-  .guess-row > .guess-cell:nth-child(2) { padding: 4px; font-size: 0.7rem; line-height: 1.15; }
+  .guess-row > .guess-cell:nth-child(2) { padding: 17px 2px 4px; font-size: 0.67rem; line-height: 1.15; }
   .guess-cell img, .guess-cell .avatar-iniciais { width: 30px; height: 30px; }
-  .guesses-header .col, .guesses-header .col-img { font-size: 0.62rem; padding-inline: 2px; }
+  .guess-cell .avatar-iniciais { font-size: 0.72rem; }
+  .guesses-header .col, .guesses-header .col-img { font-size: 0.62rem; letter-spacing: 0; padding-inline: 0; }
+  .guess-cell .arrow-up, .guess-cell .arrow-down,
+  body.light-mode .guess-cell .arrow-up, body.light-mode .guess-cell .arrow-down { padding-inline: 4px; font-size: 0.66rem; }
   .guesses-panel { padding-inline: var(--s3); }
   .guesses-panel:has(.guess-row)::after {
     content: 'Desliza para ver todas as colunas →'; display: block; margin-top: var(--s2);

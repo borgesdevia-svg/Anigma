@@ -2,7 +2,9 @@
 
 import { ANIGMA_AVATAR_PADRAO } from '../core/config.js';
 import { supabaseClient, anigmaSessao, anigmaRpc } from '../core/supabase.js';
-import { anigmaCriarMedia, anigmaAvatarUrl, anigmaUrlSegura, anigmaEscape } from '../core/util.js';
+import { anigmaCriarMedia, anigmaAvatarUrl, anigmaEscape } from '../core/util.js';
+import { anigmaCriarBanner } from '../features/banners.js';
+import { atualizarConta } from '../core/conta-cache.js';
 import { anigmaNivelInfo } from '../core/nivel.js';
 import { anigmaPrompt, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { anigmaAplicarEstiloNome, NAME_STYLES } from '../features/estilos-nome.js';
@@ -37,6 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const panelMap = {
       'avatars': 'panel-avatars',
       'banners': 'panel-banners',
+      'titulos': 'panel-titulos',
       'nameStyles': 'nameStyles',       // id="nameStyles" no HTML
       'conquistas': 'panel-conquistas',
     };
@@ -306,8 +309,11 @@ async function carregarPerfilProprio(session) {
   }
 
   renderNameStyles(profile);
+  tituloEquipado = profile.equipped_title || null;
+  renderTitulos(profile);
   renderAchievements(profile, equiparTitulo);
   await verificarConquistas(profile);
+  renderTitulos(profile); // pode ter ganho títulos agora
 
   // Toggle stats
   const toggleBtn = document.getElementById('toggleStatsBtn');
@@ -357,16 +363,14 @@ function renderizarBanner(url, isPremium) {
     return;
   }
 
-  const seguro = anigmaUrlSegura(valor);
-  if (!seguro) {
+  const img = anigmaCriarBanner(valor);
+  if (!img) {
     container.innerHTML = '<div class="banner-placeholder">ANIGMA</div>';
     return;
   }
 
-  const img = document.createElement('img');
-  img.src = seguro;
   img.alt = 'Banner';
-  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+  img.style.cssText += 'width:100%;height:100%;object-fit:cover;display:block;';
   img.onerror = () => { container.innerHTML = '<div class="banner-placeholder">ERRO AO CARREGAR</div>'; };
   container.replaceChildren(img);
 
@@ -517,16 +521,13 @@ function renderBannersGrid(profile) {
     if (!bannerUrl || typeof bannerUrl !== 'string') return;
 
     const isSp = bannerUrl === BANNER_SP_ID;
-    const seguro = isSp ? null : anigmaUrlSegura(bannerUrl);
-    if (!isSp && !seguro) return;
+    const img = isSp ? null : anigmaCriarBanner(bannerUrl);
+    if (!isSp && !img) return;
 
     const item = document.createElement('div');
     item.className = `banner-item ${current === bannerUrl ? 'equipped' : ''}`;
-    if (seguro) {
-      const img = document.createElement('img');
+    if (img) {
       img.className = 'banner-item-media';
-      img.src = seguro;
-      img.alt = '';
       item.appendChild(img);
     }
     item.appendChild(criarInfo(String(bannerName)));
@@ -581,6 +582,7 @@ async function equiparAvatar(url, clickedElement) {
       el.style.cssText = 'width:28px;height:28px;border-radius:50%;object-fit:cover;';
       oldHeaderAvatar.replaceWith(el);
     }
+    atualizarConta({ avatar: anigmaAvatarUrl(url) });
   } catch (e) {
     console.error('Erro ao equipar avatar:', e);
     clickedElement.classList.remove('equipped');
@@ -591,33 +593,54 @@ async function equiparAvatar(url, clickedElement) {
 // ════════════════════════════════════════════════════════════
 // TÍTULO
 // ════════════════════════════════════════════════════════════
-async function equiparTitulo(titulo, clickedElement) {
+let tituloEquipado = null;
+
+// O mesmo título pode ter botão nas conquistas e no separador Títulos (data-titulo; '' = sem título)
+function marcarTitulos() {
+  document.querySelectorAll('.btn-equip-title').forEach(btn => {
+    const equipado = btn.dataset.titulo === (tituloEquipado || '');
+    btn.textContent = equipado ? 'Equipado' : 'Equipar Título';
+    btn.disabled = equipado;
+    btn.classList.toggle('equipped', equipado);
+  });
+}
+
+async function equiparTitulo(titulo) {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) return;
-
-  const anterior = document.querySelector('.title-item.equipped');
-  anterior?.classList.remove('equipped');
-  if (clickedElement) clickedElement.classList.add('equipped');
-
   try {
     await equiparNoServidor('titulo', titulo);
-
+    tituloEquipado = titulo;
     const titleEl = document.getElementById('pTitle');
-    if (titleEl) { titleEl.textContent = titulo; titleEl.style.display = 'inline-block'; }
-
-    document.querySelectorAll('.btn-equip-title').forEach(btn => {
-      btn.textContent = 'Equipar Título'; btn.disabled = false; btn.classList.remove('equipped');
-    });
-    if (clickedElement) {
-      clickedElement.textContent = 'Equipado'; clickedElement.disabled = true; clickedElement.classList.add('equipped');
-    }
+    if (titleEl) { titleEl.textContent = titulo || ''; titleEl.style.display = titulo ? 'inline-block' : 'none'; }
+    marcarTitulos();
   } catch (e) {
     console.error('Erro ao equipar título:', e);
-    // O servidor recusou: volta a marcar o que estava equipado
-    if (clickedElement && clickedElement !== anterior) clickedElement.classList.remove('equipped');
-    anterior?.classList.add('equipped');
     await anigmaAlert('Não foi possível equipar o título: ' + (e?.message || e));
   }
+}
+
+// Todos os títulos da conta: conquistas, passe e loja
+function renderTitulos(profile) {
+  const container = document.getElementById('titulosGrid');
+  if (!container) return;
+  const titulos = (Array.isArray(profile.unlocked_titles) ? profile.unlocked_titles : []).filter(t => typeof t === 'string' && t);
+  container.replaceChildren(...['', ...titulos].map(t => {
+    const item = document.createElement('div');
+    item.className = 'titulo-item';
+    const nome = document.createElement('span');
+    nome.className = t ? 'profile-title-badge' : 'titulo-nenhum';
+    nome.textContent = t || 'Sem título';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-equip-title';
+    btn.dataset.titulo = t;
+    btn.addEventListener('click', () => equiparTitulo(t || null));
+    item.append(nome, btn);
+    return item;
+  }));
+  document.getElementById('countTitulos').textContent = titulos.length;
+  marcarTitulos();
 }
 
 // ════════════════════════════════════════════════════════════

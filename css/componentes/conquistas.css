@@ -2,7 +2,7 @@
 @keyframes achIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
 .achievement-toast{
   position:fixed;bottom:24px;right:24px;
-  background:linear-gradient(135deg,#0f0f1a,#1a1a2e);
+  background:linear-gradient(135deg,#0f0f0f,#181818);
   border:1px solid var(--ac,#f59e0b);border-radius:14px;
   padding:14px 18px;display:flex;align-items:center;gap:13px;
   z-index:99999;max-width:320px;color:#fff;

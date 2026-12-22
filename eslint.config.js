@@ -23,8 +23,8 @@ export default [
     },
   },
   {
-    // Ferramentas em Node (configuração e testes)
-    files: ['eslint.config.js', 'vite.config.js', 'tests/**/*.js'],
+    // Ferramentas em Node (configuração, testes e ferramentas locais)
+    files: ['eslint.config.js', 'vite.config.js', 'tests/**/*.js', 'ferramentas/**/*.js'],
     languageOptions: {
       globals: { ...globals.node },
     },

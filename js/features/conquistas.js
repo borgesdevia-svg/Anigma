@@ -223,6 +223,7 @@ export async function renderAchievements(profile, aoEquiparTitulo) {
         equipBtn.className = 'btn-equip-title' + (equippedTitle === ach.reward.title ? ' equipped' : '');
         equipBtn.textContent = equippedTitle === ach.reward.title ? 'Equipado' : 'Equipar Título';
         equipBtn.disabled = equippedTitle === ach.reward.title;
+        equipBtn.dataset.titulo = ach.reward.title;
         equipBtn.addEventListener('click', (e) => { e.stopPropagation(); aoEquiparTitulo?.(ach.reward.title, equipBtn); });
         btnWrap.appendChild(equipBtn);
         card.appendChild(btnWrap);

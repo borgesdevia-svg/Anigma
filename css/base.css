@@ -1,38 +1,39 @@
 /* ANIGMA - css/base.css
-   Sistema de design «Premium Gaming UI»: tokens no :root (preto/cinza + roxo), base, sidebar
-   (injetada por js/ui/layout.js), modal e toasts. Os componentes (botões, painéis, cartões, badges,
+   Sistema de design «Premium Gaming UI»: tokens no :root (preto, branco e cinzas), base, sidebar
+   (markup em js/ui/cabecalho.js), modal e toasts. Os componentes (botões, painéis, cartões, badges,
    chips, pistas, inputs, tabelas) estão em css/componentes/ui.css, importado aqui.
-   Os temas de js/ui/tema.js continuam a sobrepor-se por classe de body (theme-*, light-mode) mais
-   abaixo: mudam os tokens (--accent, --text…) e algumas regras próprias. */
+   O site tem dois fundos, preto e branco (js/ui/tema.js): ver a secção FUNDO BRANCO. */
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=Sora:wght@600;700;800&display=swap');
+@import './fontes.css';
 @import './componentes/ui.css';
 
 :root {
   color-scheme: dark;
-  /* fundo e superfícies (preto → cinza) */
-  --bg: #07070b;
-  --bg-2: #0b0b11;                         /* sidebar / barras */
-  --panel: #0f0f16;                        /* painéis e cartões */
-  --panel-2: #16161f;                      /* painel dentro de painel, placeholders */
+  /* fundo e superfícies (preto → cinza neutro) */
+  --bg: #050505;
+  --bg-2: #0a0a0a;                         /* sidebar / barras */
+  --panel: #0f0f0f;                        /* painéis e cartões */
+  --panel-solid: #0f0f0f;                  /* painel sempre opaco: tapa o que passa por baixo */
+  --panel-2: #181818;                      /* painel dentro de painel, menus, placeholders */
   --surface: rgba(255, 255, 255, 0.04);
   --surface-2: rgba(255, 255, 255, 0.07);
   --surface-3: rgba(255, 255, 255, 0.11);
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.18);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.2);
   /* texto (AA sobre --bg e --panel) */
-  --text: #f4f3f8;
-  --text-2: rgba(244, 243, 248, 0.74);
-  --text-3: rgba(244, 243, 248, 0.58);
-  /* roxo da marca */
-  --accent: #7c3aed;                       /* fundo de botões (texto branco: 5,7:1) */
-  --accent-hi: #8b5cf6;                    /* hover, barras, brilhos */
-  --accent-text: #b89dff;                  /* roxo para texto/links sobre escuro */
-  --accent-ink: #ffffff;                   /* texto sobre --accent */
-  --accent-soft: rgba(124, 58, 237, 0.16);
-  --accent-line: rgba(167, 139, 250, 0.42);
-  --accent-glow: rgba(124, 58, 237, 0.55);
-  --focus: #a78bfa;
+  --text: #f5f5f5;
+  --text-2: rgba(245, 245, 245, 0.74);
+  --text-3: rgba(245, 245, 245, 0.6);
+  /* destaque: branco (preto no tema claro) */
+  --accent: #ffffff;                       /* fundo de botões; o texto por cima é --accent-ink */
+  --accent-hi: #d4d4d4;                    /* hover, barras, contornos ativos */
+  --accent-text: #ffffff;                  /* texto/links em destaque */
+  --accent-ink: #0a0a0a;                   /* texto sobre --accent (19:1) */
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-line: rgba(255, 255, 255, 0.34);
+  --accent-glow: rgba(255, 255, 255, 0.16);
+  --tint: #5c5c5c;                         /* cinza para brilhos e degradés com texto por cima */
+  --focus: #ffffff;
   /* estados e pistas */
   --ok: #34d17a;
   --near: #f5b83d;
@@ -64,14 +65,17 @@
   --sidebar-w: 240px;
   --header-h: 60px;                        /* barra de topo em mobile */
   --content-max: 1180px;
-  --header-bg: rgba(11, 11, 17, 0.96);     /* fundo da sidebar (os temas mudam) */
-  --header-edge: var(--line);              /* borda da sidebar (os temas mudam) */
+  --header-bg: rgba(8, 8, 8, 0.96);     /* fundo da sidebar (muda no tema claro) */
+  --header-edge: var(--line);              /* borda da sidebar (muda no tema claro) */
   --header-glow: transparent;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; }
+/* scrollbar-gutter: o conteúdo não salta entre páginas com e sem barra de scroll */
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html.fundo-branco { color-scheme: light; }
+html.fundo-branco body { background: #f1f1f1; } /* o --bg do branco, já antes de o body ter .light-mode */
 a { text-decoration: none; color: inherit; }
 button { cursor: pointer; font-family: var(--font); }
 img { max-width: 100%; }
@@ -85,12 +89,7 @@ body {
   line-height: 1.5;
   overflow-x: hidden;
 }
-/* Fundo discreto: só um brilho roxo no topo, sem texturas */
-body:not([class*="theme-"]):not(.light-mode) {
-  background-image: radial-gradient(1200px 520px at 70% -180px, rgba(124, 58, 237, 0.12), transparent 70%);
-  background-attachment: fixed;
-}
-/* Espaço da sidebar fixa (layout.js põe a classe) */
+/* Espaço da sidebar fixa (a classe vem no HTML: vite.config.js) */
 body.has-sidebar { padding-left: var(--sidebar-w); }
 
 /* ── Acessibilidade ── */
@@ -107,7 +106,7 @@ body.has-sidebar { padding-left: var(--sidebar-w); }
 .ico { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; }
 
 /* ═══════════════════════════════════════════════════════════
-   SIDEBAR (header.site-header, injetada por layout.js)
+   SIDEBAR (header.site-header, markup em js/ui/cabecalho.js)
    Desktop: coluna fixa à esquerda. ≤960px: barra de topo + gaveta (ver RESPONSIVO).
    ═══════════════════════════════════════════════════════════ */
 header.site-header {
@@ -121,12 +120,12 @@ header.site-header {
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
 
-/* Logótipo: símbolo SVG + wordmark */
+/* Logótipo: a logo do projeto (branca; preta no tema claro) + nome */
 .logo-wrap {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: var(--s2) 0; border-radius: var(--r-md); color: var(--text); flex-shrink: 0;
 }
-.logo-mark { width: 44px; height: 44px; color: #fff; transition: transform 260ms var(--ease); }
+.logo-mark { width: auto; height: 78px; display: block; transition: transform 260ms var(--ease); }
 .logo-word { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; letter-spacing: 0.14em; padding-left: 0.14em; color: var(--text); }
 .logo-wrap:hover .logo-mark { transform: translateY(-2px) scale(1.04); }
 
@@ -145,7 +144,7 @@ header.site-header {
 }
 .btn-nav .ico { width: 16px; height: 16px; flex-shrink: 0; }
 .btn-nav:hover { background: var(--surface-2); color: var(--text); }
-.btn-nav.active { background: #ffffff; border-color: #ffffff; color: #111111; }
+.btn-nav.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 /* Item de navegação da sidebar */
 .header-nav .btn-nav {
   display: flex; gap: 12px; width: 100%;
@@ -153,9 +152,7 @@ header.site-header {
 }
 .header-nav .btn-nav .ico { width: 20px; height: 20px; }
 .header-nav .btn-nav.active {
-  color: #fff; border-color: var(--accent-line);
-  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, transparent) 100%);
-  box-shadow: 0 10px 24px -14px var(--accent-glow);
+  color: var(--accent-ink); border-color: var(--accent); background: var(--accent);
 }
 button.btn-nav { font-family: var(--font); }
 
@@ -163,8 +160,8 @@ button.btn-nav { font-family: var(--font); }
 .sb-promo {
   display: grid; gap: 4px; padding: var(--s4); border-radius: var(--r-lg);
   background:
-    radial-gradient(140% 90% at 100% 0%, color-mix(in srgb, var(--accent) 50%, transparent), transparent 60%),
-    linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, var(--panel)), var(--panel));
+    radial-gradient(140% 90% at 100% 0%, color-mix(in srgb, var(--tint) 50%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tint) 22%, var(--panel)), var(--panel));
   border: 1px solid var(--accent-line);
   transition: border-color .16s, transform .16s var(--ease);
 }
@@ -209,46 +206,18 @@ button.btn-nav { font-family: var(--font); }
   transition: background 0.15s, border-color 0.15s;
 }
 .btn-login:hover { background: var(--accent-soft); border-color: var(--accent-hi); }
-.btn-login svg, .btn-login .ico { width: 16px; height: 16px; }
+.btn-login .ico { width: 14px; height: 14px; }
+/* Há sessão guardada mas ainda não se sabe o nome: não mostrar «Login» a quem já entrou */
+html.com-sessao #btnLogin { visibility: hidden; }
 
-.theme-wrap { position: relative; }
 .btn-theme {
   display: flex; align-items: center; gap: 10px; width: 100%;
   min-height: 40px; padding: 0 12px; border-radius: var(--r-md);
   background: transparent; border: 1px solid var(--line); color: var(--text-2);
   font-weight: 600; font-size: var(--fs-sm); transition: background 0.15s, color 0.15s;
 }
-.btn-theme > .ico:first-child { width: 16px; height: 16px; }
-.btn-theme > .ico:last-child { width: 14px; height: 14px; opacity: 0.7; margin-left: 2px; }
-.btn-theme-txt { flex: 1; text-align: left; }
+.btn-theme .ico { width: 16px; height: 16px; }
 .btn-theme:hover { background: var(--surface-2); color: var(--text); }
-.theme-indicator { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; flex-shrink: 0; }
-.theme-menu {
-  display: none; position: absolute; bottom: calc(100% + 8px); left: 0; right: 0;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
-  overflow: hidden; z-index: 300; box-shadow: var(--shadow-2); max-height: 60vh; overflow-y: auto;
-}
-.theme-menu.open { display: block; }
-.theme-option { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); transition: background 0.15s, color 0.15s; }
-.theme-option:hover { background: var(--surface-2); color: var(--text); }
-.theme-option.active { color: var(--text); }
-.theme-option.locked { color: var(--text-3); cursor: not-allowed; justify-content: space-between; }
-.theme-option.locked:hover { background: none; }
-.theme-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transition: background 0.15s; }
-
-/* Theme dots */
-.theme-option[data-theme="escuro"]      .theme-dot { background: #555566; }
-.theme-option[data-theme="claro"]       .theme-dot { background: #e0e0e0; border: 1px solid #aaa; }
-.theme-option[data-theme="naruto"]      .theme-dot { background: #ff6b00; box-shadow: 0 0 6px #ff6b00; }
-.theme-option[data-theme="onepiece"]    .theme-dot { background: #0099e6; box-shadow: 0 0 6px #0099e6; }
-.theme-option[data-theme="bleach"]      .theme-dot { background: #6090e0; box-shadow: 0 0 6px #6090e0; }
-.theme-option[data-theme="aot"]         .theme-dot { background: #5a8a3a; box-shadow: 0 0 6px #5a8a3a; }
-.theme-option[data-theme="demonslayer"] .theme-dot { background: #cc2244; box-shadow: 0 0 6px #cc2244; }
-.theme-option[data-theme="jjk"]         .theme-dot { background: #8b5cf6; box-shadow: 0 0 6px #8b5cf6; }
-.theme-option[data-theme="dragonball"]  .theme-dot { background: #ffb800; box-shadow: 0 0 6px #ffb800; }
-.theme-option[data-theme="sailormoon"]  .theme-dot { background: #ff69b4; box-shadow: 0 0 6px #ff69b4; }
-.theme-option[data-theme="chainsawman"] .theme-dot { background: #ff4500; box-shadow: 0 0 6px #ff4500; }
-.theme-option.active .theme-dot { background: #22c55e !important; border: none !important; box-shadow: 0 0 6px #22c55e !important; }
 
 /* ── MENU DO UTILIZADOR (criado por auth.js a seguir a #btnLogin) ── */
 .udrop { position: relative; display: flex; flex-direction: column; }
@@ -290,24 +259,11 @@ main {
 }
 footer { position: relative; z-index: 2; border-top: 1px solid var(--line); padding: var(--s5) var(--s6); text-align: center; font-size: var(--fs-xs); color: var(--text-3); }
 
-/* ── CANVAS / EFEITOS ── */
-.sakura-container { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
-.ocean-canvas { display: none; position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-body.theme-bleach .ocean-canvas,
-body.theme-onepiece .ocean-canvas,
-body.theme-aot .ocean-canvas,
-body.theme-demonslayer .ocean-canvas,
-body.theme-jjk .ocean-canvas,
-body.theme-dragonball .ocean-canvas,
-body.theme-sailormoon .ocean-canvas,
-body.theme-chainsawman .ocean-canvas { display: block; }
-
-/* ── PAGE TRANSITIONS ──
-   Navegação entre páginas com View Transitions em CSS (o browser faz o cross-fade sem
-   atrasar a navegação; quem não suporta navega normalmente). O antigo overlay
-   #pageTransition já não é usado: fica escondido até sair do HTML. */
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.2s; }
+/* ── MUDANÇA DE PÁGINA ──
+   Sem animação, de propósito: a página nova já traz a sidebar e a estrutura no HTML, e o browser
+   mantém a anterior no ecrã até ter a nova para pintar. As View Transitions (cross-fade) punham
+   200 ms por cima e davam «Transition was aborted».
+   O antigo overlay #pageTransition já não é usado: fica escondido até sair do HTML. */
 .page-transition { display: none; }
 @keyframes fadeOut { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes fadeIn  { 0% { opacity: 0; } 100% { opacity: 1; } }
@@ -321,982 +277,79 @@ body.theme-chainsawman .ocean-canvas { display: block; }
 .rgb-text-fast { animation: rgb-text-animation 2s linear infinite; font-weight: 800; }
 
 /* ═══════════════════════════════════════════════════════════
-   TEMA CLARO
+   FUNDO BRANCO (js/ui/tema.js põe .light-mode no body; o preto é o :root, sem classe)
    ═══════════════════════════════════════════════════════════ */
-body.light-mode { background: #d4d4d4; color: #111111; }
-body.light-mode .bg-overlay { background: rgba(220,220,220,0.95); }
-body.light-mode { --header-bg: rgba(255,255,255,0.95); }
-body.light-mode .btn-nav { border-color: #ccc; color: #444; }
-body.light-mode .btn-nav:hover,
-body.light-mode .btn-nav.active { background: #111; border-color: #111; color: #fff; }
-body.light-mode .btn-login,
-body.light-mode .btn-theme { border-color: #999; color: #111; }
-body.light-mode .btn-login:hover,
-body.light-mode .btn-theme:hover { background: #111; color: #fff; }
-body.light-mode .theme-menu { background: #fff; border-color: #ddd; }
-body.light-mode .theme-option { color: #555; }
-body.light-mode .theme-option:hover { background: #f5f5f5; color: #111; }
-body.light-mode .anime-section-title { color: #111; }
-body.light-mode .anime-thumb { background: #ddd; border-color: rgba(0,0,0,0.20); }
-body.light-mode .anime-card:hover .anime-thumb { border-color: rgba(0,0,0,0.50); }
-body.light-mode .section-label { color: #111; }
-body.light-mode .rules-intro { color: #555; }
-body.light-mode .rule-card { background: #fff; border-color: #ddd; }
-body.light-mode .rule-card-title { color: #111; }
-body.light-mode .rule-card-desc { color: #666; }
-body.light-mode .colors-label, body.light-mode .arrows-label { color: #888; }
-body.light-mode .arrows-table-wrap { background: #fff; border-color: #ddd; }
-body.light-mode .arrows-table th { background: #f5f5f5; color: #888; border-bottom-color: #e0e0e0; }
-body.light-mode .arrows-table td { color: #333; border-bottom-color: #eee; }
-body.light-mode .arrows-table td:first-child { color: #888; }
-body.light-mode .divider { background: #ddd; }
-body.light-mode .ranking-note { background: #fff; border-color: #ddd; }
-body.light-mode .ranking-note-title { color: #111; }
-body.light-mode .ranking-note-text { color: #666; }
-body.light-mode .pontos-note { background: #fff; border-color: #ddd; }
-body.light-mode .pontos-note-title { color: #111; }
-body.light-mode .pontos-note-text { color: #666; }
-body.light-mode .dinheiro-note { background: #fff; border-color: #ddd; }
-body.light-mode .dinheiro-note-title { color: #111; }
-body.light-mode .dinheiro-note-text { color: #666; }
-body.light-mode .about-tag { color: #999; }
-body.light-mode .about-name { color: #111; }
-body.light-mode .about-text { color: #555; }
-body.light-mode .about-link { background: #fff; border-color: #ddd; color: #555; }
-body.light-mode .about-link:hover { background: #f0f0f0; color: #111; }
-body.light-mode footer { border-top-color: #ddd; color: #aaa; }
-body.light-mode .header-stats { background: #fff; border-color: #ddd; }
-body.light-mode .header-stat  { border-right-color: #eee; }
-body.light-mode .header-stat-val { color: #111; }
-body.light-mode .user-menu   { background: #fff; border-color: #ddd; }
-body.light-mode .user-menu-email  { color: #999; border-bottom-color: #eee; }
-body.light-mode .user-menu-item   { color: #555; }
-body.light-mode .user-menu-item:hover { background: #f5f5f5; color: #111; }
-body.light-mode .user-menu-divider { background: #eee; }
-
-/* ═══════════════════════════════════════════════════════════
-   TEMAS DE ANIME
-   ═══════════════════════════════════════════════════════════ */
-
-@keyframes folhaKonoha {
-  0%   { transform: translateY(0) rotate(0deg); opacity: 0.7; }
-  100% { transform: translateY(105vh) rotate(720deg) translateX(40px); opacity: 0; }
-}
-
-/* ── THEME-NARUTO ────────────────────────────────────────── */
-body.theme-naruto { background: #0d0800; color: #ffd0a0; }
-body.theme-naruto .bg-overlay { background: rgba(13,8,0,0.88); }
-body.theme-naruto { --header-bg: rgba(13,8,0,0.95); }
-body.theme-naruto .btn-nav { border-color: rgba(255,107,0, 0.25); color: rgba(255,107,0, 0.65); }
-body.theme-naruto .btn-nav:hover { background: rgba(255,107,0, 0.1); color: #ff6b00; border-color: #ff6b00; }
-body.theme-naruto .btn-nav.active { background: #ff6b00; border-color: #ff6b00; color: #0d0800; }
-body.theme-naruto .btn-login,
-body.theme-naruto .btn-theme { border-color: rgba(255,107,0, 0.3); color: #ff6b00; }
-body.theme-naruto .btn-login:hover,
-body.theme-naruto .btn-theme:hover { background: rgba(255,107,0, 0.08); }
-body.theme-naruto .btn-loja { border-color: rgba(255,107,0, 0.25); color: #ff6b00; }
-body.theme-naruto .btn-loja:hover { background: rgba(255,107,0, 0.1); border-color: #ff6b00; }
-body.theme-naruto .theme-menu { background: #1a0e00; border-color: rgba(255,107,0, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-naruto .theme-option { color: rgba(255,175,100,0.6); }
-body.theme-naruto .theme-option:hover { background: rgba(255,107,0, 0.07); color: #ff6b00; }
-body.theme-naruto .anime-section-title { color: #ff6b00; }
-body.theme-naruto .anime-thumb { background: #1a0e00; border-color: rgba(255,107,0, 0.22); }
-body.theme-naruto .anime-card:hover .anime-thumb { border-color: #ff6b00; box-shadow: 0 0 16px rgba(255,107,0, 0.38), 0 0 32px rgba(255,107,0, 0.14); }
-body.theme-naruto .anime-card:hover .anime-name { color: #ff6b00; }
-body.theme-naruto .section-label { color: #ff9a40; }
-body.theme-naruto .rules-intro { color: rgba(255,107,0, 0.45); }
-body.theme-naruto .rule-card { background: rgba(255,107,0, 0.04); border-color: rgba(255,107,0, 0.13); }
-body.theme-naruto .rule-card-title { color: #ffd0a0; }
-body.theme-naruto .rule-card-desc  { color: rgba(255,107,0, 0.45); }
-body.theme-naruto .colors-label,
-body.theme-naruto .arrows-label { color: rgba(255,107,0, 0.4); }
-body.theme-naruto .arrows-table-wrap { background: rgba(255,107,0, 0.03); border-color: rgba(255,107,0, 0.1); }
-body.theme-naruto .arrows-table th { color: rgba(255,107,0, 0.45); border-bottom-color: rgba(255,107,0, 0.08); background: rgba(255,107,0, 0.02); }
-body.theme-naruto .arrows-table td { color: rgba(255,175,100,0.6); border-bottom-color: rgba(255,107,0, 0.06); }
-body.theme-naruto .arrows-table td:first-child { color: rgba(255,107,0, 0.4); }
-body.theme-naruto .divider { background: linear-gradient(90deg,transparent,#ff6b00,transparent); height: 1px; opacity: 0.3; }
-body.theme-naruto .ranking-note,
-body.theme-naruto .pontos-note,
-body.theme-naruto .dinheiro-note { background: rgba(255,107,0, 0.04); border-color: rgba(255,107,0, 0.12); }
-body.theme-naruto .ranking-note-title,
-body.theme-naruto .pontos-note-title,
-body.theme-naruto .dinheiro-note-title { color: #ff6b00; }
-body.theme-naruto .ranking-note-text,
-body.theme-naruto .pontos-note-text,
-body.theme-naruto .dinheiro-note-text { color: rgba(255,107,0, 0.45); }
-body.theme-naruto .about-tag  { color: rgba(255,107,0, 0.4); }
-body.theme-naruto .about-name { color: #ffd0a0; }
-body.theme-naruto .about-text { color: rgba(255,107,0, 0.5); }
-body.theme-naruto .about-link { background: rgba(255,107,0, 0.05); border-color: rgba(255,107,0, 0.15); color: rgba(255,175,100,0.6); }
-body.theme-naruto .about-link:hover { background: rgba(255,107,0, 0.1); color: #ff6b00; }
-body.theme-naruto footer { border-top-color: rgba(255,107,0, 0.08); color: rgba(255,107,0, 0.22); }
-body.theme-naruto .header-stats { background: rgba(255,107,0, 0.08); border-color: rgba(255,107,0, 0.2); }
-body.theme-naruto .header-stat  { border-right-color: rgba(255,107,0, 0.12); }
-body.theme-naruto .header-stat-val { color: #ff6b00; }
-body.theme-naruto .user-menu { background: #1a0e00; border-color: rgba(255,107,0, 0.18); }
-body.theme-naruto .user-menu-email { color: rgba(255,107,0, 0.32); border-bottom-color: rgba(255,107,0, 0.1); }
-body.theme-naruto .user-menu-item  { color: rgba(255,175,100,0.6); }
-body.theme-naruto .user-menu-item:hover { background: rgba(255,107,0, 0.07); color: #ff6b00; }
-body.theme-naruto .user-menu-divider { background: rgba(255,107,0, 0.1); }
-body.theme-naruto ::-webkit-scrollbar { width: 6px; }
-body.theme-naruto ::-webkit-scrollbar-track { background: #0d0800; }
-body.theme-naruto ::-webkit-scrollbar-thumb { background: #ff6b00; border-radius: 3px; }
-body.theme-naruto [class*="Fill"], body.theme-naruto .xp-fill { background: linear-gradient(90deg,#ff4400,#ff6b00,#ffaa00) !important; }
-
-/* ── THEME-ONEPIECE ──────────────────────────────────────── */
-body.theme-onepiece { background: #00060f; color: #a0d8f8; }
-body.theme-onepiece .bg-overlay { background: rgba(0,6,15,0.88); }
-body.theme-onepiece { --header-bg: rgba(0,6,15,0.95); }
-body.theme-onepiece .btn-nav { border-color: rgba(0,153,230, 0.25); color: rgba(0,153,230, 0.65); }
-body.theme-onepiece .btn-nav:hover { background: rgba(0,153,230, 0.1); color: #0099e6; border-color: #0099e6; }
-body.theme-onepiece .btn-nav.active { background: #0099e6; border-color: #0099e6; color: #00060f; }
-body.theme-onepiece .btn-login,
-body.theme-onepiece .btn-theme { border-color: rgba(0,153,230, 0.3); color: #0099e6; }
-body.theme-onepiece .btn-login:hover,
-body.theme-onepiece .btn-theme:hover { background: rgba(0,153,230, 0.08); }
-body.theme-onepiece .btn-loja { border-color: rgba(0,153,230, 0.25); color: #0099e6; }
-body.theme-onepiece .btn-loja:hover { background: rgba(0,153,230, 0.1); border-color: #0099e6; }
-body.theme-onepiece .theme-menu { background: #00111e; border-color: rgba(0,153,230, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-onepiece .theme-option { color: rgba(140,210,248,0.6); }
-body.theme-onepiece .theme-option:hover { background: rgba(0,153,230, 0.07); color: #0099e6; }
-body.theme-onepiece .anime-section-title { color: #0099e6; }
-body.theme-onepiece .anime-thumb { background: #00111e; border-color: rgba(0,153,230, 0.22); }
-body.theme-onepiece .anime-card:hover .anime-thumb { border-color: #0099e6; box-shadow: 0 0 16px rgba(0,153,230, 0.38), 0 0 32px rgba(0,153,230, 0.14); }
-body.theme-onepiece .anime-card:hover .anime-name { color: #0099e6; }
-body.theme-onepiece .section-label { color: #e63030; }
-body.theme-onepiece .rules-intro { color: rgba(0,153,230, 0.45); }
-body.theme-onepiece .rule-card { background: rgba(0,153,230, 0.04); border-color: rgba(0,153,230, 0.13); }
-body.theme-onepiece .rule-card-title { color: #a0d8f8; }
-body.theme-onepiece .rule-card-desc  { color: rgba(0,153,230, 0.45); }
-body.theme-onepiece .colors-label,
-body.theme-onepiece .arrows-label { color: rgba(0,153,230, 0.4); }
-body.theme-onepiece .arrows-table-wrap { background: rgba(0,153,230, 0.03); border-color: rgba(0,153,230, 0.1); }
-body.theme-onepiece .arrows-table th { color: rgba(0,153,230, 0.45); border-bottom-color: rgba(0,153,230, 0.08); background: rgba(0,153,230, 0.02); }
-body.theme-onepiece .arrows-table td { color: rgba(140,210,248,0.6); border-bottom-color: rgba(0,153,230, 0.06); }
-body.theme-onepiece .arrows-table td:first-child { color: rgba(0,153,230, 0.4); }
-body.theme-onepiece .divider { background: linear-gradient(90deg,transparent,#0099e6,transparent); height: 1px; opacity: 0.3; }
-body.theme-onepiece .ranking-note,
-body.theme-onepiece .pontos-note,
-body.theme-onepiece .dinheiro-note { background: rgba(0,153,230, 0.04); border-color: rgba(0,153,230, 0.12); }
-body.theme-onepiece .ranking-note-title,
-body.theme-onepiece .pontos-note-title,
-body.theme-onepiece .dinheiro-note-title { color: #0099e6; }
-body.theme-onepiece .ranking-note-text,
-body.theme-onepiece .pontos-note-text,
-body.theme-onepiece .dinheiro-note-text { color: rgba(0,153,230, 0.45); }
-body.theme-onepiece .about-tag  { color: rgba(0,153,230, 0.4); }
-body.theme-onepiece .about-name { color: #a0d8f8; }
-body.theme-onepiece .about-text { color: rgba(0,153,230, 0.5); }
-body.theme-onepiece .about-link { background: rgba(0,153,230, 0.05); border-color: rgba(0,153,230, 0.15); color: rgba(140,210,248,0.6); }
-body.theme-onepiece .about-link:hover { background: rgba(0,153,230, 0.1); color: #0099e6; }
-body.theme-onepiece footer { border-top-color: rgba(0,153,230, 0.08); color: rgba(0,153,230, 0.22); }
-body.theme-onepiece .header-stats { background: rgba(0,153,230, 0.08); border-color: rgba(0,153,230, 0.2); }
-body.theme-onepiece .header-stat  { border-right-color: rgba(0,153,230, 0.12); }
-body.theme-onepiece .header-stat-val { color: #0099e6; }
-body.theme-onepiece .user-menu { background: #00111e; border-color: rgba(0,153,230, 0.18); }
-body.theme-onepiece .user-menu-email { color: rgba(0,153,230, 0.32); border-bottom-color: rgba(0,153,230, 0.1); }
-body.theme-onepiece .user-menu-item  { color: rgba(140,210,248,0.6); }
-body.theme-onepiece .user-menu-item:hover { background: rgba(0,153,230, 0.07); color: #0099e6; }
-body.theme-onepiece .user-menu-divider { background: rgba(0,153,230, 0.1); }
-body.theme-onepiece ::-webkit-scrollbar { width: 6px; }
-body.theme-onepiece ::-webkit-scrollbar-track { background: #00060f; }
-body.theme-onepiece ::-webkit-scrollbar-thumb { background: #0099e6; border-radius: 3px; }
-body.theme-onepiece [class*="Fill"], body.theme-onepiece .xp-fill { background: linear-gradient(90deg,#e63030,#0099e6,#a0d8f8) !important; }
-
-/* ── THEME-BLEACH ────────────────────────────────────────── */
-body.theme-bleach { background: #050810; color: #d0d8f0; }
-body.theme-bleach .bg-overlay { background: rgba(5,8,16,0.88); }
-body.theme-bleach { --header-bg: rgba(5,8,16,0.95); }
-body.theme-bleach .btn-nav { border-color: rgba(96,144,224, 0.25); color: rgba(96,144,224, 0.65); }
-body.theme-bleach .btn-nav:hover { background: rgba(96,144,224, 0.1); color: #6090e0; border-color: #6090e0; }
-body.theme-bleach .btn-nav.active { background: #6090e0; border-color: #6090e0; color: #050810; }
-body.theme-bleach .btn-login,
-body.theme-bleach .btn-theme { border-color: rgba(96,144,224, 0.3); color: #6090e0; }
-body.theme-bleach .btn-login:hover,
-body.theme-bleach .btn-theme:hover { background: rgba(96,144,224, 0.08); }
-body.theme-bleach .btn-loja { border-color: rgba(96,144,224, 0.25); color: #6090e0; }
-body.theme-bleach .btn-loja:hover { background: rgba(96,144,224, 0.1); border-color: #6090e0; }
-body.theme-bleach .theme-menu { background: #0a0f1e; border-color: rgba(96,144,224, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-bleach .theme-option { color: rgba(200,210,255,0.6); }
-body.theme-bleach .theme-option:hover { background: rgba(96,144,224, 0.07); color: #6090e0; }
-body.theme-bleach .anime-section-title { color: #6090e0; }
-body.theme-bleach .anime-thumb { background: #0a0f1e; border-color: rgba(96,144,224, 0.22); }
-body.theme-bleach .anime-card:hover .anime-thumb { border-color: #6090e0; box-shadow: 0 0 16px rgba(96,144,224, 0.38), 0 0 32px rgba(96,144,224, 0.14); }
-body.theme-bleach .anime-card:hover .anime-name { color: #6090e0; }
-body.theme-bleach .section-label { color: #c8d2ff; }
-body.theme-bleach .rules-intro { color: rgba(96,144,224, 0.45); }
-body.theme-bleach .rule-card { background: rgba(96,144,224, 0.04); border-color: rgba(96,144,224, 0.13); }
-body.theme-bleach .rule-card-title { color: #d0d8f0; }
-body.theme-bleach .rule-card-desc  { color: rgba(96,144,224, 0.45); }
-body.theme-bleach .colors-label,
-body.theme-bleach .arrows-label { color: rgba(96,144,224, 0.4); }
-body.theme-bleach .arrows-table-wrap { background: rgba(96,144,224, 0.03); border-color: rgba(96,144,224, 0.1); }
-body.theme-bleach .arrows-table th { color: rgba(96,144,224, 0.45); border-bottom-color: rgba(96,144,224, 0.08); background: rgba(96,144,224, 0.02); }
-body.theme-bleach .arrows-table td { color: rgba(200,210,255,0.6); border-bottom-color: rgba(96,144,224, 0.06); }
-body.theme-bleach .arrows-table td:first-child { color: rgba(96,144,224, 0.4); }
-body.theme-bleach .divider { background: linear-gradient(90deg,transparent,#6090e0,transparent); height: 1px; opacity: 0.3; }
-body.theme-bleach .ranking-note,
-body.theme-bleach .pontos-note,
-body.theme-bleach .dinheiro-note { background: rgba(96,144,224, 0.04); border-color: rgba(96,144,224, 0.12); }
-body.theme-bleach .ranking-note-title,
-body.theme-bleach .pontos-note-title,
-body.theme-bleach .dinheiro-note-title { color: #6090e0; }
-body.theme-bleach .ranking-note-text,
-body.theme-bleach .pontos-note-text,
-body.theme-bleach .dinheiro-note-text { color: rgba(96,144,224, 0.45); }
-body.theme-bleach .about-tag  { color: rgba(96,144,224, 0.4); }
-body.theme-bleach .about-name { color: #d0d8f0; }
-body.theme-bleach .about-text { color: rgba(96,144,224, 0.5); }
-body.theme-bleach .about-link { background: rgba(96,144,224, 0.05); border-color: rgba(96,144,224, 0.15); color: rgba(200,210,255,0.6); }
-body.theme-bleach .about-link:hover { background: rgba(96,144,224, 0.1); color: #6090e0; }
-body.theme-bleach footer { border-top-color: rgba(96,144,224, 0.08); color: rgba(96,144,224, 0.22); }
-body.theme-bleach .header-stats { background: rgba(96,144,224, 0.08); border-color: rgba(96,144,224, 0.2); }
-body.theme-bleach .header-stat  { border-right-color: rgba(96,144,224, 0.12); }
-body.theme-bleach .header-stat-val { color: #6090e0; }
-body.theme-bleach .user-menu { background: #0a0f1e; border-color: rgba(96,144,224, 0.18); }
-body.theme-bleach .user-menu-email { color: rgba(96,144,224, 0.32); border-bottom-color: rgba(96,144,224, 0.1); }
-body.theme-bleach .user-menu-item  { color: rgba(200,210,255,0.6); }
-body.theme-bleach .user-menu-item:hover { background: rgba(96,144,224, 0.07); color: #6090e0; }
-body.theme-bleach .user-menu-divider { background: rgba(96,144,224, 0.1); }
-body.theme-bleach ::-webkit-scrollbar { width: 6px; }
-body.theme-bleach ::-webkit-scrollbar-track { background: #050810; }
-body.theme-bleach ::-webkit-scrollbar-thumb { background: #6090e0; border-radius: 3px; }
-body.theme-bleach [class*="Fill"], body.theme-bleach .xp-fill { background: linear-gradient(90deg,#3060c0,#6090e0,#c8d2ff) !important; }
-
-/* ── THEME-AOT ───────────────────────────────────────────── */
-body.theme-aot { background: #080e06; color: #c8ecc8; }
-body.theme-aot .bg-overlay { background: rgba(8,14,6,0.88); }
-body.theme-aot { --header-bg: rgba(8,14,6,0.95); }
-body.theme-aot .btn-nav { border-color: rgba(90,138,58, 0.25); color: rgba(90,138,58, 0.65); }
-body.theme-aot .btn-nav:hover { background: rgba(90,138,58, 0.1); color: #5a8a3a; border-color: #5a8a3a; }
-body.theme-aot .btn-nav.active { background: #5a8a3a; border-color: #5a8a3a; color: #080e06; }
-body.theme-aot .btn-login,
-body.theme-aot .btn-theme { border-color: rgba(90,138,58, 0.3); color: #5a8a3a; }
-body.theme-aot .btn-login:hover,
-body.theme-aot .btn-theme:hover { background: rgba(90,138,58, 0.08); }
-body.theme-aot .btn-loja { border-color: rgba(90,138,58, 0.25); color: #5a8a3a; }
-body.theme-aot .btn-loja:hover { background: rgba(90,138,58, 0.1); border-color: #5a8a3a; }
-body.theme-aot .theme-menu { background: #0d160a; border-color: rgba(90,138,58, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-aot .theme-option { color: rgba(180,220,150,0.6); }
-body.theme-aot .theme-option:hover { background: rgba(90,138,58, 0.07); color: #5a8a3a; }
-body.theme-aot .anime-section-title { color: #5a8a3a; }
-body.theme-aot .anime-thumb { background: #0d160a; border-color: rgba(90,138,58, 0.22); }
-body.theme-aot .anime-card:hover .anime-thumb { border-color: #5a8a3a; box-shadow: 0 0 16px rgba(90,138,58, 0.38), 0 0 32px rgba(90,138,58, 0.14); }
-body.theme-aot .anime-card:hover .anime-name { color: #5a8a3a; }
-body.theme-aot .section-label { color: #8acd5a; }
-body.theme-aot .rules-intro { color: rgba(90,138,58, 0.45); }
-body.theme-aot .rule-card { background: rgba(90,138,58, 0.04); border-color: rgba(90,138,58, 0.13); }
-body.theme-aot .rule-card-title { color: #c8ecc8; }
-body.theme-aot .rule-card-desc  { color: rgba(90,138,58, 0.45); }
-body.theme-aot .colors-label,
-body.theme-aot .arrows-label { color: rgba(90,138,58, 0.4); }
-body.theme-aot .arrows-table-wrap { background: rgba(90,138,58, 0.03); border-color: rgba(90,138,58, 0.1); }
-body.theme-aot .arrows-table th { color: rgba(90,138,58, 0.45); border-bottom-color: rgba(90,138,58, 0.08); background: rgba(90,138,58, 0.02); }
-body.theme-aot .arrows-table td { color: rgba(180,220,150,0.6); border-bottom-color: rgba(90,138,58, 0.06); }
-body.theme-aot .arrows-table td:first-child { color: rgba(90,138,58, 0.4); }
-body.theme-aot .divider { background: linear-gradient(90deg,transparent,#5a8a3a,transparent); height: 1px; opacity: 0.3; }
-body.theme-aot .ranking-note,
-body.theme-aot .pontos-note,
-body.theme-aot .dinheiro-note { background: rgba(90,138,58, 0.04); border-color: rgba(90,138,58, 0.12); }
-body.theme-aot .ranking-note-title,
-body.theme-aot .pontos-note-title,
-body.theme-aot .dinheiro-note-title { color: #5a8a3a; }
-body.theme-aot .ranking-note-text,
-body.theme-aot .pontos-note-text,
-body.theme-aot .dinheiro-note-text { color: rgba(90,138,58, 0.45); }
-body.theme-aot .about-tag  { color: rgba(90,138,58, 0.4); }
-body.theme-aot .about-name { color: #c8ecc8; }
-body.theme-aot .about-text { color: rgba(90,138,58, 0.5); }
-body.theme-aot .about-link { background: rgba(90,138,58, 0.05); border-color: rgba(90,138,58, 0.15); color: rgba(180,220,150,0.6); }
-body.theme-aot .about-link:hover { background: rgba(90,138,58, 0.1); color: #5a8a3a; }
-body.theme-aot footer { border-top-color: rgba(90,138,58, 0.08); color: rgba(90,138,58, 0.22); }
-body.theme-aot .header-stats { background: rgba(90,138,58, 0.08); border-color: rgba(90,138,58, 0.2); }
-body.theme-aot .header-stat  { border-right-color: rgba(90,138,58, 0.12); }
-body.theme-aot .header-stat-val { color: #5a8a3a; }
-body.theme-aot .user-menu { background: #0d160a; border-color: rgba(90,138,58, 0.18); }
-body.theme-aot .user-menu-email { color: rgba(90,138,58, 0.32); border-bottom-color: rgba(90,138,58, 0.1); }
-body.theme-aot .user-menu-item  { color: rgba(180,220,150,0.6); }
-body.theme-aot .user-menu-item:hover { background: rgba(90,138,58, 0.07); color: #5a8a3a; }
-body.theme-aot .user-menu-divider { background: rgba(90,138,58, 0.1); }
-body.theme-aot ::-webkit-scrollbar { width: 6px; }
-body.theme-aot ::-webkit-scrollbar-track { background: #080e06; }
-body.theme-aot ::-webkit-scrollbar-thumb { background: #5a8a3a; border-radius: 3px; }
-body.theme-aot [class*="Fill"], body.theme-aot .xp-fill { background: linear-gradient(90deg,#3a6020,#5a8a3a,#8acd5a) !important; }
-
-/* ── THEME-DEMONSLAYER ───────────────────────────────────── */
-body.theme-demonslayer { background: #05000c; color: #b0e0f8; }
-body.theme-demonslayer .bg-overlay { background: rgba(5,0,12,0.88); }
-body.theme-demonslayer { --header-bg: rgba(5,0,12,0.95); }
-body.theme-demonslayer .btn-nav { border-color: rgba(106,176,212, 0.25); color: rgba(106,176,212, 0.65); }
-body.theme-demonslayer .btn-nav:hover { background: rgba(106,176,212, 0.1); color: #6ab0d4; border-color: #6ab0d4; }
-body.theme-demonslayer .btn-nav.active { background: #6ab0d4; border-color: #6ab0d4; color: #05000c; }
-body.theme-demonslayer .btn-login,
-body.theme-demonslayer .btn-theme { border-color: rgba(106,176,212, 0.3); color: #6ab0d4; }
-body.theme-demonslayer .btn-login:hover,
-body.theme-demonslayer .btn-theme:hover { background: rgba(106,176,212, 0.08); }
-body.theme-demonslayer .btn-loja { border-color: rgba(106,176,212, 0.25); color: #6ab0d4; }
-body.theme-demonslayer .btn-loja:hover { background: rgba(106,176,212, 0.1); border-color: #6ab0d4; }
-body.theme-demonslayer .theme-menu { background: #0a0015; border-color: rgba(106,176,212, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-demonslayer .theme-option { color: rgba(160,216,240,0.6); }
-body.theme-demonslayer .theme-option:hover { background: rgba(106,176,212, 0.07); color: #6ab0d4; }
-body.theme-demonslayer .anime-section-title { color: #6ab0d4; }
-body.theme-demonslayer .anime-thumb { background: #0a0015; border-color: rgba(106,176,212, 0.22); }
-body.theme-demonslayer .anime-card:hover .anime-thumb { border-color: #6ab0d4; box-shadow: 0 0 16px rgba(106,176,212, 0.38), 0 0 32px rgba(106,176,212, 0.14); }
-body.theme-demonslayer .anime-card:hover .anime-name { color: #6ab0d4; }
-body.theme-demonslayer .section-label { color: #cc2244; }
-body.theme-demonslayer .rules-intro { color: rgba(106,176,212, 0.45); }
-body.theme-demonslayer .rule-card { background: rgba(106,176,212, 0.04); border-color: rgba(106,176,212, 0.13); }
-body.theme-demonslayer .rule-card-title { color: #b0e0f8; }
-body.theme-demonslayer .rule-card-desc  { color: rgba(106,176,212, 0.45); }
-body.theme-demonslayer .colors-label,
-body.theme-demonslayer .arrows-label { color: rgba(106,176,212, 0.4); }
-body.theme-demonslayer .arrows-table-wrap { background: rgba(106,176,212, 0.03); border-color: rgba(106,176,212, 0.1); }
-body.theme-demonslayer .arrows-table th { color: rgba(106,176,212, 0.45); border-bottom-color: rgba(106,176,212, 0.08); background: rgba(106,176,212, 0.02); }
-body.theme-demonslayer .arrows-table td { color: rgba(160,216,240,0.6); border-bottom-color: rgba(106,176,212, 0.06); }
-body.theme-demonslayer .arrows-table td:first-child { color: rgba(106,176,212, 0.4); }
-body.theme-demonslayer .divider { background: linear-gradient(90deg,transparent,#6ab0d4,transparent); height: 1px; opacity: 0.3; }
-body.theme-demonslayer .ranking-note,
-body.theme-demonslayer .pontos-note,
-body.theme-demonslayer .dinheiro-note { background: rgba(106,176,212, 0.04); border-color: rgba(106,176,212, 0.12); }
-body.theme-demonslayer .ranking-note-title,
-body.theme-demonslayer .pontos-note-title,
-body.theme-demonslayer .dinheiro-note-title { color: #6ab0d4; }
-body.theme-demonslayer .ranking-note-text,
-body.theme-demonslayer .pontos-note-text,
-body.theme-demonslayer .dinheiro-note-text { color: rgba(106,176,212, 0.45); }
-body.theme-demonslayer .about-tag  { color: rgba(106,176,212, 0.4); }
-body.theme-demonslayer .about-name { color: #b0e0f8; }
-body.theme-demonslayer .about-text { color: rgba(106,176,212, 0.5); }
-body.theme-demonslayer .about-link { background: rgba(106,176,212, 0.05); border-color: rgba(106,176,212, 0.15); color: rgba(160,216,240,0.6); }
-body.theme-demonslayer .about-link:hover { background: rgba(106,176,212, 0.1); color: #6ab0d4; }
-body.theme-demonslayer footer { border-top-color: rgba(106,176,212, 0.08); color: rgba(106,176,212, 0.22); }
-body.theme-demonslayer .header-stats { background: rgba(106,176,212, 0.08); border-color: rgba(106,176,212, 0.2); }
-body.theme-demonslayer .header-stat  { border-right-color: rgba(106,176,212, 0.12); }
-body.theme-demonslayer .header-stat-val { color: #6ab0d4; }
-body.theme-demonslayer .user-menu { background: #0a0015; border-color: rgba(106,176,212, 0.18); }
-body.theme-demonslayer .user-menu-email { color: rgba(106,176,212, 0.32); border-bottom-color: rgba(106,176,212, 0.1); }
-body.theme-demonslayer .user-menu-item  { color: rgba(160,216,240,0.6); }
-body.theme-demonslayer .user-menu-item:hover { background: rgba(106,176,212, 0.07); color: #6ab0d4; }
-body.theme-demonslayer .user-menu-divider { background: rgba(106,176,212, 0.1); }
-body.theme-demonslayer ::-webkit-scrollbar { width: 6px; }
-body.theme-demonslayer ::-webkit-scrollbar-track { background: #05000c; }
-body.theme-demonslayer ::-webkit-scrollbar-thumb { background: #6ab0d4; border-radius: 3px; }
-body.theme-demonslayer [class*="Fill"], body.theme-demonslayer .xp-fill { background: linear-gradient(90deg,#cc2244,#6ab0d4,#b0e0f8) !important; }
-
-/* ── THEME-JJK ───────────────────────────────────────────── */
-body.theme-jjk { background: #04000a; color: #e0d8ff; }
-body.theme-jjk .bg-overlay { background: rgba(4,0,10,0.88); }
-body.theme-jjk { --header-bg: rgba(4,0,10,0.95); }
-body.theme-jjk .btn-nav { border-color: rgba(139,92,246, 0.25); color: rgba(139,92,246, 0.65); }
-body.theme-jjk .btn-nav:hover { background: rgba(139,92,246, 0.1); color: #8b5cf6; border-color: #8b5cf6; }
-body.theme-jjk .btn-nav.active { background: #8b5cf6; border-color: #8b5cf6; color: #04000a; }
-body.theme-jjk .btn-login,
-body.theme-jjk .btn-theme { border-color: rgba(139,92,246, 0.3); color: #8b5cf6; }
-body.theme-jjk .btn-login:hover,
-body.theme-jjk .btn-theme:hover { background: rgba(139,92,246, 0.08); }
-body.theme-jjk .btn-loja { border-color: rgba(139,92,246, 0.25); color: #8b5cf6; }
-body.theme-jjk .btn-loja:hover { background: rgba(139,92,246, 0.1); border-color: #8b5cf6; }
-body.theme-jjk .theme-menu { background: #0c0018; border-color: rgba(139,92,246, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-jjk .theme-option { color: rgba(196,181,253,0.6); }
-body.theme-jjk .theme-option:hover { background: rgba(139,92,246, 0.07); color: #8b5cf6; }
-body.theme-jjk .anime-section-title { color: #8b5cf6; }
-body.theme-jjk .anime-thumb { background: #0c0018; border-color: rgba(139,92,246, 0.22); }
-body.theme-jjk .anime-card:hover .anime-thumb { border-color: #8b5cf6; box-shadow: 0 0 16px rgba(139,92,246, 0.38), 0 0 32px rgba(139,92,246, 0.14); }
-body.theme-jjk .anime-card:hover .anime-name { color: #8b5cf6; }
-body.theme-jjk .section-label { color: #c4b5fd; }
-body.theme-jjk .rules-intro { color: rgba(139,92,246, 0.45); }
-body.theme-jjk .rule-card { background: rgba(139,92,246, 0.04); border-color: rgba(139,92,246, 0.13); }
-body.theme-jjk .rule-card-title { color: #e0d8ff; }
-body.theme-jjk .rule-card-desc  { color: rgba(139,92,246, 0.45); }
-body.theme-jjk .colors-label,
-body.theme-jjk .arrows-label { color: rgba(139,92,246, 0.4); }
-body.theme-jjk .arrows-table-wrap { background: rgba(139,92,246, 0.03); border-color: rgba(139,92,246, 0.1); }
-body.theme-jjk .arrows-table th { color: rgba(139,92,246, 0.45); border-bottom-color: rgba(139,92,246, 0.08); background: rgba(139,92,246, 0.02); }
-body.theme-jjk .arrows-table td { color: rgba(196,181,253,0.6); border-bottom-color: rgba(139,92,246, 0.06); }
-body.theme-jjk .arrows-table td:first-child { color: rgba(139,92,246, 0.4); }
-body.theme-jjk .divider { background: linear-gradient(90deg,transparent,#8b5cf6,transparent); height: 1px; opacity: 0.3; }
-body.theme-jjk .ranking-note,
-body.theme-jjk .pontos-note,
-body.theme-jjk .dinheiro-note { background: rgba(139,92,246, 0.04); border-color: rgba(139,92,246, 0.12); }
-body.theme-jjk .ranking-note-title,
-body.theme-jjk .pontos-note-title,
-body.theme-jjk .dinheiro-note-title { color: #8b5cf6; }
-body.theme-jjk .ranking-note-text,
-body.theme-jjk .pontos-note-text,
-body.theme-jjk .dinheiro-note-text { color: rgba(139,92,246, 0.45); }
-body.theme-jjk .about-tag  { color: rgba(139,92,246, 0.4); }
-body.theme-jjk .about-name { color: #e0d8ff; }
-body.theme-jjk .about-text { color: rgba(139,92,246, 0.5); }
-body.theme-jjk .about-link { background: rgba(139,92,246, 0.05); border-color: rgba(139,92,246, 0.15); color: rgba(196,181,253,0.6); }
-body.theme-jjk .about-link:hover { background: rgba(139,92,246, 0.1); color: #8b5cf6; }
-body.theme-jjk footer { border-top-color: rgba(139,92,246, 0.08); color: rgba(139,92,246, 0.22); }
-body.theme-jjk .header-stats { background: rgba(139,92,246, 0.08); border-color: rgba(139,92,246, 0.2); }
-body.theme-jjk .header-stat  { border-right-color: rgba(139,92,246, 0.12); }
-body.theme-jjk .header-stat-val { color: #8b5cf6; }
-body.theme-jjk .user-menu { background: #0c0018; border-color: rgba(139,92,246, 0.18); }
-body.theme-jjk .user-menu-email { color: rgba(139,92,246, 0.32); border-bottom-color: rgba(139,92,246, 0.1); }
-body.theme-jjk .user-menu-item  { color: rgba(196,181,253,0.6); }
-body.theme-jjk .user-menu-item:hover { background: rgba(139,92,246, 0.07); color: #8b5cf6; }
-body.theme-jjk .user-menu-divider { background: rgba(139,92,246, 0.1); }
-body.theme-jjk ::-webkit-scrollbar { width: 6px; }
-body.theme-jjk ::-webkit-scrollbar-track { background: #04000a; }
-body.theme-jjk ::-webkit-scrollbar-thumb { background: #8b5cf6; border-radius: 3px; }
-body.theme-jjk [class*="Fill"], body.theme-jjk .xp-fill { background: linear-gradient(90deg,#4c1d95,#8b5cf6,#c4b5fd) !important; }
-
-@keyframes kiPulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(255,184,0,0.12); }
-  50%       { box-shadow: 0 0 22px rgba(255,184,0,0.28); }
-}
-
-/* ── THEME-DRAGONBALL ────────────────────────────────────── */
-body.theme-dragonball { background: #100800; color: #ffd966; }
-body.theme-dragonball .bg-overlay { background: rgba(16,8,0,0.88); }
-body.theme-dragonball { --header-bg: rgba(16,8,0,0.95); }
-body.theme-dragonball .btn-nav { border-color: rgba(255,184,0, 0.25); color: rgba(255,184,0, 0.65); }
-body.theme-dragonball .btn-nav:hover { background: rgba(255,184,0, 0.1); color: #ffb800; border-color: #ffb800; }
-body.theme-dragonball .btn-nav.active { background: #ffb800; border-color: #ffb800; color: #100800; }
-body.theme-dragonball .btn-login,
-body.theme-dragonball .btn-theme { border-color: rgba(255,184,0, 0.3); color: #ffb800; }
-body.theme-dragonball .btn-login:hover,
-body.theme-dragonball .btn-theme:hover { background: rgba(255,184,0, 0.08); }
-body.theme-dragonball .btn-loja { border-color: rgba(255,184,0, 0.25); color: #ffb800; }
-body.theme-dragonball .btn-loja:hover { background: rgba(255,184,0, 0.1); border-color: #ffb800; }
-body.theme-dragonball .theme-menu { background: #1a0e00; border-color: rgba(255,184,0, 0.18); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-body.theme-dragonball .theme-option { color: rgba(255,210,80,0.6); }
-body.theme-dragonball .theme-option:hover { background: rgba(255,184,0, 0.07); color: #ffb800; }
-body.theme-dragonball .anime-section-title { color: #ffb800; }
-body.theme-dragonball .anime-thumb { background: #1a0e00; border-color: rgba(255,184,0, 0.22); }
-body.theme-dragonball .anime-card:hover .anime-thumb { border-color: #ffb800; box-shadow: 0 0 16px rgba(255,184,0, 0.38), 0 0 32px rgba(255,184,0, 0.14); }
-body.theme-dragonball .anime-card:hover .anime-name { color: #ffb800; }
-body.theme-dragonball .section-label { color: #ff6b00; }
-body.theme-dragonball .rules-intro { color: rgba(255,184,0, 0.45); }
-body.theme-dragonball .rule-card { background: rgba(255,184,0, 0.04); border-color: rgba(255,184,0, 0.13); }
-body.theme-dragonball .rule-card-title { color: #ffd966; }
-body.theme-dragonball .rule-card-desc  { color: rgba(255,184,0, 0.45); }
-body.theme-dragonball .colors-label,
-body.theme-dragonball .arrows-label { color: rgba(255,184,0, 0.4); }
-body.theme-dragonball .arrows-table-wrap { background: rgba(255,184,0, 0.03); border-color: rgba(255,184,0, 0.1); }
-body.theme-dragonball .arrows-table th { color: rgba(255,184,0, 0.45); border-bottom-color: rgba(255,184,0, 0.08); background: rgba(255,184,0, 0.02); }
-body.theme-dragonball .arrows-table td { color: rgba(255,210,80,0.6); border-bottom-color: rgba(255,184,0, 0.06); }
-body.theme-dragonball .arrows-table td:first-child { color: rgba(255,184,0, 0.4); }
-body.theme-dragonball .divider { background: linear-gradient(90deg,transparent,#ffb800,transparent); height: 1px; opacity: 0.3; }
-body.theme-dragonball .ranking-note,
-body.theme-dragonball .pontos-note,
-body.theme-dragonball .dinheiro-note { background: rgba(255,184,0, 0.04); border-color: rgba(255,184,0, 0.12); }
-body.theme-dragonball .ranking-note-title,
-body.theme-dragonball .pontos-note-title,
-body.theme-dragonball .dinheiro-note-title { color: #ffb800; }
-body.theme-dragonball .ranking-note-text,
-body.theme-dragonball .pontos-note-text,
-body.theme-dragonball .dinheiro-note-text { color: rgba(255,184,0, 0.45); }
-body.theme-dragonball .about-tag  { color: rgba(255,184,0, 0.4); }
-body.theme-dragonball .about-name { color: #ffd966; }
-body.theme-dragonball .about-text { color: rgba(255,184,0, 0.5); }
-body.theme-dragonball .about-link { background: rgba(255,184,0, 0.05); border-color: rgba(255,184,0, 0.15); color: rgba(255,210,80,0.6); }
-body.theme-dragonball .about-link:hover { background: rgba(255,184,0, 0.1); color: #ffb800; }
-body.theme-dragonball footer { border-top-color: rgba(255,184,0, 0.08); color: rgba(255,184,0, 0.22); }
-body.theme-dragonball .header-stats { background: rgba(255,184,0, 0.08); border-color: rgba(255,184,0, 0.2); }
-body.theme-dragonball .header-stat  { border-right-color: rgba(255,184,0, 0.12); }
-body.theme-dragonball .header-stat-val { color: #ffb800; }
-body.theme-dragonball .user-menu { background: #1a0e00; border-color: rgba(255,184,0, 0.18); }
-body.theme-dragonball .user-menu-email { color: rgba(255,184,0, 0.32); border-bottom-color: rgba(255,184,0, 0.1); }
-body.theme-dragonball .user-menu-item  { color: rgba(255,210,80,0.6); }
-body.theme-dragonball .user-menu-item:hover { background: rgba(255,184,0, 0.07); color: #ffb800; }
-body.theme-dragonball .user-menu-divider { background: rgba(255,184,0, 0.1); }
-body.theme-dragonball ::-webkit-scrollbar { width: 6px; }
-body.theme-dragonball ::-webkit-scrollbar-track { background: #100800; }
-body.theme-dragonball ::-webkit-scrollbar-thumb { background: #ffb800; border-radius: 3px; }
-body.theme-dragonball [class*="Fill"], body.theme-dragonball .xp-fill { background: linear-gradient(90deg,#ff4400,#ffb800,#ffe066) !important; }
-body.theme-dragonball .rule-card,
-body.theme-dragonball .ranking-note,
-body.theme-dragonball .pontos-note,
-body.theme-dragonball .dinheiro-note { animation: kiPulse 3s ease-in-out infinite; }
-
-/* ── THEME-SAILORMOON ────────────────────────────────────── */
-body.theme-sailormoon { background: #150520; color: #ffccd8; }
-body.theme-sailormoon .bg-overlay { background: rgba(21,5,32,0.85); }
-body.theme-sailormoon { --header-bg: rgba(21,5,32,0.95); }
-body.theme-sailormoon .btn-nav { border-color: rgba(255,105,180, 0.3); color: rgba(255,105,180, 0.7); }
-body.theme-sailormoon .btn-nav:hover { background: rgba(255,105,180, 0.12); color: #ff69b4; border-color: #ff69b4; }
-body.theme-sailormoon .btn-nav.active { background: linear-gradient(135deg, #ff69b4, #ffd700); border-color: #ff69b4; color: #150520; font-weight: 800; }
-body.theme-sailormoon .btn-login,
-body.theme-sailormoon .btn-theme { border-color: rgba(255,105,180, 0.4); color: #ff69b4; }
-body.theme-sailormoon .btn-login:hover,
-body.theme-sailormoon .btn-theme:hover { background: rgba(255,105,180, 0.1); }
-body.theme-sailormoon .btn-loja { border-color: rgba(255,105,180, 0.3); color: #ff69b4; }
-body.theme-sailormoon .btn-loja:hover { background: rgba(255,105,180, 0.12); border-color: #ff69b4; }
-body.theme-sailormoon .theme-menu { background: #220a33; border-color: rgba(255,105,180, 0.25); }
-body.theme-sailormoon .theme-option { color: rgba(255,180,200,0.7); }
-body.theme-sailormoon .theme-option:hover { background: rgba(255,105,180, 0.1); color: #ff69b4; }
-body.theme-sailormoon .anime-section-title { color: #ff69b4; text-shadow: 0 0 12px rgba(255,105,180,0.6), 0 0 24px rgba(255,215,0,0.3); }
-body.theme-sailormoon .anime-thumb { background: #220a33; border-color: rgba(255,105,180, 0.3); }
-body.theme-sailormoon .anime-card:hover .anime-thumb { border-color: #ff69b4; box-shadow: 0 0 16px rgba(255,105,180,0.4), 0 0 32px rgba(255,215,0,0.2); }
-body.theme-sailormoon .anime-card:hover .anime-name { color: #ff69b4; }
-body.theme-sailormoon .section-label { color: #ffd700; text-shadow: 0 0 8px rgba(255,215,0,0.4); }
-body.theme-sailormoon .rules-intro { color: rgba(255,180,200, 0.5); }
-body.theme-sailormoon .rule-card { background: rgba(255,105,180, 0.05); border-color: rgba(255,105,180, 0.15); }
-body.theme-sailormoon .rule-card-title { color: #ffe6eb; }
-body.theme-sailormoon .rule-card-desc  { color: rgba(255,180,200, 0.5); }
-body.theme-sailormoon .colors-label,
-body.theme-sailormoon .arrows-label { color: rgba(255,105,180, 0.45); }
-body.theme-sailormoon .arrows-table-wrap { background: rgba(255,105,180, 0.02); border-color: rgba(255,105,180, 0.15); }
-body.theme-sailormoon .arrows-table th { color: rgba(255,105,180, 0.5); border-bottom-color: rgba(255,105,180, 0.1); background: rgba(255,105,180, 0.03); }
-body.theme-sailormoon .arrows-table td { color: rgba(255,200,215,0.7); border-bottom-color: rgba(255,105,180, 0.08); }
-body.theme-sailormoon .divider { background: linear-gradient(90deg,transparent,#ff69b4,transparent); }
-body.theme-sailormoon .ranking-note,
-body.theme-sailormoon .pontos-note,
-body.theme-sailormoon .dinheiro-note { background: rgba(255,105,180, 0.04); border-color: rgba(255,105,180, 0.15); }
-body.theme-sailormoon .ranking-note-title,
-body.theme-sailormoon .pontos-note-title,
-body.theme-sailormoon .dinheiro-note-title { color: #ff69b4; }
-body.theme-sailormoon .about-name { color: #ff69b4; }
-body.theme-sailormoon .about-text { color: rgba(255,180,200,0.6); }
-body.theme-sailormoon .about-link { background: rgba(255,105,180, 0.06); border-color: rgba(255,105,180, 0.2); color: rgba(255,180,200,0.7); }
-body.theme-sailormoon footer { border-top-color: rgba(255,105,180,0.12); color: rgba(255,105,180,0.3); }
-body.theme-sailormoon .header-stats { background: rgba(255,105,180, 0.06); border-color: rgba(255,105,180, 0.2); }
-body.theme-sailormoon .header-stat  { border-right-color: rgba(255,105,180, 0.15); }
-body.theme-sailormoon .header-stat-val { color: #ff69b4; }
-body.theme-sailormoon [class*="Fill"], body.theme-sailormoon .xp-fill { background: linear-gradient(90deg, #ff69b4, #9370db, #ffd700) !important; }
-body.theme-sailormoon ::-webkit-scrollbar-thumb { background: #ff69b4; }
-
-/* ── THEME-CHAINSAWMAN ───────────────────────────────────── */
-body.theme-chainsawman { background: #080808; color: #ff7744; }
-body.theme-chainsawman .bg-overlay { background: rgba(8,8,8,0.92); }
-body.theme-chainsawman { --header-bg: rgba(8,8,8,0.96); }
-body.theme-chainsawman .btn-nav { border-color: rgba(255,69,0, 0.3); color: rgba(255,69,0, 0.6); }
-body.theme-chainsawman .btn-nav:hover { background: rgba(255,69,0, 0.15); color: #ff4500; border-color: #ff4500; }
-body.theme-chainsawman .btn-nav.active { background: #ff4500; border-color: #ff4500; color: #000000; font-weight: 800; }
-body.theme-chainsawman .btn-login,
-body.theme-chainsawman .btn-theme { border-color: rgba(255,69,0, 0.4); color: #ff4500; }
-body.theme-chainsawman .btn-login:hover,
-body.theme-chainsawman .btn-theme:hover { background: rgba(255,69,0, 0.15); }
-body.theme-chainsawman .btn-loja { border-color: rgba(255,69,0, 0.3); color: #ff4500; }
-body.theme-chainsawman .btn-loja:hover { background: rgba(255,69,0, 0.15); border-color: #ff4500; }
-body.theme-chainsawman .theme-menu { background: #111; border-color: rgba(255,69,0, 0.3); }
-body.theme-chainsawman .theme-option { color: rgba(255,120,60,0.7); }
-body.theme-chainsawman .theme-option:hover { background: rgba(255,69,0, 0.12); color: #ff4500; }
-body.theme-chainsawman .anime-section-title { color: #ff4500; text-shadow: 0 0 8px rgba(255,69,0,0.5), 0 0 16px rgba(139,0,0,0.5); }
-body.theme-chainsawman .anime-thumb { background: #111; border-color: rgba(255,69,0, 0.35); }
-body.theme-chainsawman .anime-card:hover .anime-thumb { border-color: #ff4500; box-shadow: 0 0 16px rgba(255,69,0,0.5), 0 0 32px rgba(139,0,0,0.3); }
-body.theme-chainsawman .anime-card:hover .anime-name { color: #ff4500; }
-body.theme-chainsawman .section-label { color: #ff4500; text-transform: uppercase; letter-spacing: 1px; }
-body.theme-chainsawman .rules-intro { color: rgba(255,100,50, 0.6); }
-body.theme-chainsawman .rule-card { background: rgba(255,69,0, 0.05); border-color: rgba(255,69,0, 0.2); }
-body.theme-chainsawman .rule-card-title { color: #ffaa77; }
-body.theme-chainsawman .rule-card-desc  { color: rgba(255,100,50, 0.5); }
-body.theme-chainsawman .colors-label,
-body.theme-chainsawman .arrows-label { color: rgba(255,69,0, 0.45); }
-body.theme-chainsawman .arrows-table-wrap { background: rgba(255,69,0, 0.02); border-color: rgba(255,69,0, 0.2); }
-body.theme-chainsawman .arrows-table th { color: rgba(255,69,0, 0.5); border-bottom-color: rgba(255,69,0, 0.15); background: rgba(255,69,0, 0.05); }
-body.theme-chainsawman .arrows-table td { color: rgba(255,150,100,0.7); border-bottom-color: rgba(255,69,0, 0.1); }
-body.theme-chainsawman .divider { background: linear-gradient(90deg,transparent,#ff4500,transparent); }
-body.theme-chainsawman .ranking-note,
-body.theme-chainsawman .pontos-note,
-body.theme-chainsawman .dinheiro-note { background: rgba(255,69,0, 0.05); border-color: rgba(255,69,0, 0.2); }
-body.theme-chainsawman .ranking-note-title,
-body.theme-chainsawman .pontos-note-title,
-body.theme-chainsawman .dinheiro-note-title { color: #ff4500; }
-body.theme-chainsawman .about-name { color: #ff4500; }
-body.theme-chainsawman .about-text { color: rgba(255,120,60,0.6); }
-body.theme-chainsawman .about-link { background: rgba(255,69,0, 0.08); border-color: rgba(255,69,0, 0.25); color: rgba(255,150,100,0.7); }
-body.theme-chainsawman footer { border-top-color: rgba(255,69,0,0.15); color: rgba(255,69,0,0.3); }
-body.theme-chainsawman .header-stats { background: rgba(255,69,0, 0.06); border-color: rgba(255,69,0, 0.2); }
-body.theme-chainsawman .header-stat  { border-right-color: rgba(255,69,0, 0.15); }
-body.theme-chainsawman .header-stat-val { color: #ff4500; }
-body.theme-chainsawman [class*="Fill"], body.theme-chainsawman .xp-fill { background: linear-gradient(90deg, #8b0000, #ff4500, #ff8800) !important; }
-body.theme-chainsawman ::-webkit-scrollbar-thumb { background: #ff4500; }
-/* =============================================================
-   THEMATIC ATMOSPHERES - Kanji Watermarks + Anime Backgrounds
-   ============================================================= */
-
-/* NARUTO - kanji Nin + chakra laranja */
-body.theme-naruto {
-  background-image:
-    radial-gradient(ellipse at 75% 108%, rgba(255,107,0,0.18) 0%, transparent 52%),
-    radial-gradient(ellipse at 15% -5%,  rgba(255,107,0,0.07) 0%, transparent 42%),
-    radial-gradient(ellipse at 50% 50%,  rgba(180,60,0,0.04)  0%, transparent 65%);
-}
-body.theme-naruto::before {
-  content: '忍';
-  position: fixed; bottom: 20px; right: 10px;
-  font-size: 320px; font-weight: 900; line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255,107,0,0.07);
-  pointer-events: none; z-index: 0; user-select: none;
-}
-
-/* ONE PIECE - kanji Kaizoku + oceano profundo */
-body.theme-onepiece {
-  background-image:
-    radial-gradient(ellipse at 50% 108%, rgba(0,100,180,0.20) 0%, transparent 55%),
-    radial-gradient(ellipse at 15%  50%, rgba(0,50,120,0.08)  0%, transparent 40%),
-    radial-gradient(ellipse at 85%  20%, rgba(0,70,150,0.06)  0%, transparent 40%);
-}
-body.theme-onepiece::before {
-  content: '海賊';
-  position: fixed; bottom: 20px; right: 8px;
-  font-size: 160px; font-weight: 900; line-height: 1.05;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(0,153,230,0.08);
-  pointer-events: none; z-index: 0; user-select: none;
-  writing-mode: vertical-rl;
-}
-
-/* BLEACH - kanji Zanpakuto + lua cheia brilhante */
-body.theme-bleach {
-  background-image:
-    radial-gradient(circle   at 83% 17%, rgba(160,195,255,0.12) 0%, transparent 34%),
-    radial-gradient(ellipse  at 25% 85%, rgba(60,90,180,0.07)   0%, transparent 45%),
-    radial-gradient(ellipse  at 50% 50%, rgba(30,50,120,0.05)   0%, transparent 60%);
-}
-body.theme-bleach::before {
-  content: '斬魄刀';
-  position: fixed; bottom: 20px; right: 8px;
-  font-size: 110px; font-weight: 900; line-height: 1.05;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(96,144,224,0.09);
-  pointer-events: none; z-index: 0; user-select: none;
-  writing-mode: vertical-rl;
-}
-body.theme-bleach::after {
-  content: '';
-  position: fixed; top: 108px; right: 50px;
-  width: 105px; height: 105px; border-radius: 50%;
-  background: radial-gradient(circle at 38% 38%, rgba(210,225,255,0.18) 0%, rgba(150,185,255,0.08) 35%, transparent 65%);
-  border: 1px solid rgba(180,210,255,0.10);
-  box-shadow: 0 0 30px rgba(96,144,224,0.08), 0 0 80px rgba(96,144,224,0.05), inset 0 0 15px rgba(200,220,255,0.06);
-  pointer-events: none; z-index: 0;
-  animation: luaBleach 5s ease-in-out infinite;
-}
-@keyframes luaBleach {
-  0%, 100% { box-shadow: 0 0 30px rgba(96,144,224,0.08), 0 0 80px rgba(96,144,224,0.05); transform: translateY(0); }
-  50%       { box-shadow: 0 0 50px rgba(96,144,224,0.14), 0 0 120px rgba(96,144,224,0.08); transform: translateY(-5px); }
-}
-
-/* AOT - kanji Jiyuu (Liberdade) + névoa militar */
-body.theme-aot {
-  background-image:
-    radial-gradient(ellipse at 50%  95%, rgba(90,138,58,0.12) 0%, transparent 58%),
-    radial-gradient(ellipse at 80%  40%, rgba(60,100,40,0.06) 0%, transparent 38%),
-    radial-gradient(ellipse at 20%  20%, rgba(40,70,25,0.05)  0%, transparent 38%);
-}
-body.theme-aot::before {
-  content: '自由';
-  position: fixed; bottom: 20px; right: 8px;
-  font-size: 140px; font-weight: 900; line-height: 1.05;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(90,138,58,0.09);
-  pointer-events: none; z-index: 0; user-select: none;
-  writing-mode: vertical-rl;
-}
-
-/* DEMON SLAYER - kanji Zenshuchu + agua e sangue */
-body.theme-demonslayer {
-  background-image:
-    radial-gradient(ellipse at 25%  60%, rgba(100,170,210,0.09) 0%, transparent 48%),
-    radial-gradient(ellipse at 75%  75%, rgba(200,30,60,0.06)   0%, transparent 42%),
-    radial-gradient(ellipse at 50%  -5%, rgba(80,0,20,0.12)     0%, transparent 50%),
-    radial-gradient(ellipse at 50% 108%, rgba(50,100,160,0.08)  0%, transparent 50%);
-}
-body.theme-demonslayer::before {
-  content: '全集中';
-  position: fixed; bottom: 20px; right: 8px;
-  font-size: 110px; font-weight: 900; line-height: 1.05;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(106,176,212,0.09);
-  pointer-events: none; z-index: 0; user-select: none;
-  writing-mode: vertical-rl;
-}
-
-/* JJK - kanji Jujutsu + dominio escuro */
-body.theme-jjk {
-  background-image:
-    radial-gradient(ellipse at 18%  18%, rgba(139,92,246,0.12) 0%, transparent 45%),
-    radial-gradient(ellipse at 82%  82%, rgba(100,40,200,0.10) 0%, transparent 45%),
-    radial-gradient(ellipse at 50%  50%, rgba(60,0,110,0.07)   0%, transparent 58%),
-    radial-gradient(ellipse at 50% 108%, rgba(80,20,150,0.08)  0%, transparent 45%);
-}
-body.theme-jjk::before {
-  content: '呪術';
-  position: fixed; bottom: 20px; right: 8px;
-  font-size: 150px; font-weight: 900; line-height: 1.05;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(139,92,246,0.09);
-  pointer-events: none; z-index: 0; user-select: none;
-  writing-mode: vertical-rl;
-}
-
-/* DRAGON BALL - kanji Chou (Super) + aura de ki */
-body.theme-dragonball {
-  background-image:
-    radial-gradient(ellipse at 50% 110%, rgba(255,140,0,0.22)  0%, transparent 55%),
-    radial-gradient(ellipse at 82%  18%, rgba(255,80,0,0.07)   0%, transparent 38%),
-    radial-gradient(ellipse at 18%  75%, rgba(200,100,0,0.06)  0%, transparent 38%);
-}
-body.theme-dragonball::before {
-  content: '超';
-  position: fixed; bottom: 20px; right: 10px;
-  font-size: 320px; font-weight: 900; line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255,184,0,0.08);
-  pointer-events: none; z-index: 0; user-select: none;
-}
-
-/* SAILOR MOON - campo de estrelas + kanji Tsuki + lua */
-body.theme-sailormoon {
-  background-image:
-    radial-gradient(1.5px 1.5px at  7% 12%, rgba(255,255,255,0.40) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 18% 38%, rgba(255,220,255,0.28) 0%, transparent 100%),
-    radial-gradient(2px   2px   at 27%  7%, rgba(255,255,210,0.35) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 42% 25%, rgba(255,255,255,0.22) 0%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 56%  4%, rgba(255,220,255,0.32) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 67% 33%, rgba(255,255,255,0.27) 0%, transparent 100%),
-    radial-gradient(2px   2px   at 76% 14%, rgba(255,255,220,0.32) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 89% 42%, rgba(255,255,255,0.22) 0%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 13% 62%, rgba(255,200,255,0.22) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 33% 77%, rgba(255,255,255,0.17) 0%, transparent 100%),
-    radial-gradient(2px   2px   at 52% 68%, rgba(255,220,255,0.20) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 73% 83%, rgba(255,255,255,0.16) 0%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 94% 72%, rgba(255,200,220,0.22) 0%, transparent 100%),
-    radial-gradient(1px   1px   at 44% 90%, rgba(255,210,255,0.18) 0%, transparent 100%),
-    radial-gradient(circle  at 83% 12%, rgba(255,215,0,0.11)   0%, transparent 28%),
-    radial-gradient(ellipse at 20% 72%, rgba(150,50,200,0.10)  0%, transparent 48%),
-    radial-gradient(ellipse at 60% 45%, rgba(100,0,160,0.06)   0%, transparent 58%),
-    radial-gradient(ellipse at 50% 108%, rgba(180,0,120,0.08)  0%, transparent 45%);
-}
-body.theme-sailormoon::before {
-  content: '月';
-  position: fixed; bottom: 20px; right: 10px;
-  font-size: 320px; font-weight: 900; line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255,105,180,0.08);
-  pointer-events: none; z-index: 0; user-select: none;
-}
-body.theme-sailormoon::after {
-  content: '';
-  position: fixed; top: 106px; right: 46px;
-  width: 112px; height: 112px; border-radius: 50%;
-  background: radial-gradient(circle at 36% 36%, rgba(255,248,200,0.22) 0%, rgba(255,215,0,0.07) 38%, transparent 65%);
-  border: 1px solid rgba(255,215,0,0.12);
-  box-shadow: 0 0 30px rgba(255,215,0,0.09), 0 0 70px rgba(255,105,180,0.07), inset 0 0 18px rgba(255,240,180,0.06);
-  pointer-events: none; z-index: 0;
-  animation: luaSM 4s ease-in-out infinite;
-}
-@keyframes luaSM {
-  0%, 100% { box-shadow: 0 0 30px rgba(255,215,0,0.09), 0 0 70px rgba(255,105,180,0.07); transform: translateY(0); }
-  50%       { box-shadow: 0 0 55px rgba(255,215,0,0.16), 0 0 110px rgba(255,105,180,0.12); transform: translateY(-6px); }
-}
-
-/* CHAINSAW MAN - kanji Chi (Sangue) + drip no header */
-body.theme-chainsawman {
-  background-image:
-    radial-gradient(ellipse at 50%  -8%, rgba(139,0,0,0.22)  0%, transparent 48%),
-    radial-gradient(ellipse at 25%  55%, rgba(80,0,0,0.07)   0%, transparent 38%),
-    radial-gradient(ellipse at 75%  88%, rgba(60,0,0,0.09)   0%, transparent 40%),
-    radial-gradient(ellipse at 50% 108%, rgba(100,10,0,0.08) 0%, transparent 45%);
-}
-body.theme-chainsawman::before {
-  content: '血';
-  position: fixed; bottom: 20px; right: 10px;
-  font-size: 320px; font-weight: 900; line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(255,69,0,0.08);
-  pointer-events: none; z-index: 0; user-select: none;
-}
-body.theme-chainsawman .anime-section-title {
-  text-shadow: 0 0 18px rgba(255,69,0,0.55), 0 0 36px rgba(139,0,0,0.4) !important;
-}
-
-/* ── ELEMENTOS FLUTUANTES DOS TEMAS ── */
-.theme-assets-container {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  overflow: hidden;
-}
-
-.theme-float-asset {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0.50; /* Aumentada a opacidade base para ficarem bem visíveis */
-  mix-blend-mode: screen; /* Remove fundos pretos/escuros das imagens automaticamente */
-  transition: opacity 0.5s ease;
-  will-change: transform;
-}
-
-/* Tornar o chapéu do Luffy de One Piece ainda mais visível e brilhante */
-body.theme-onepiece .theme-float-asset {
-  opacity: 0.85 !important;
-  filter: drop-shadow(0 0 12px rgba(0, 153, 230, 0.45));
-}
-
-/* Animações de Flutuação Ampla que andam por TODA a tela (Sway total) */
-@keyframes floatSlowLeft {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(45vw, -30vh) rotate(120deg); }
-  50% { transform: translate(75vw, 10vh) rotate(240deg); }
-  75% { transform: translate(35vw, 50vh) rotate(360deg); }
-  100% { transform: translate(0, 0) rotate(480deg); }
-}
-
-@keyframes floatSlowRight {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(-35vw, 35vh) rotate(-90deg); }
-  50% { transform: translate(-75vw, -10vh) rotate(-180deg); }
-  75% { transform: translate(-30vw, -40vh) rotate(-270deg); }
-  100% { transform: translate(0, 0) rotate(-360deg); }
-}
-
-@keyframes floatPulse {
-  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  50% { transform: translate(-45vw, -25vh) scale(1.15) rotate(180deg); }
-  100% { transform: translate(0, 0) scale(1) rotate(360deg); }
-}
-
-/* Posicionamentos estratégicos dos assets */
-.asset-left-bottom {
-  bottom: 8%;
-  left: 5%;
-  width: 170px;
-  max-width: 28vw;
-  animation: floatSlowLeft 22s ease-in-out infinite; /* Aumentado tempo para suavizar o movimento longo */
-}
-
-.asset-right-top {
-  top: 18%;
-  right: 5%;
-  width: 210px;
-  max-width: 32vw;
-  animation: floatSlowRight 26s ease-in-out infinite;
-}
-
-.asset-center-left {
-  top: 45%;
-  left: 4%;
-  width: 140px;
-  max-width: 22vw;
-  animation: floatPulse 20s ease-in-out infinite;
-}
-
-/* ── CUSTOMIZAÇÃO DE HEADERS PARA CADA TEMA ── */
-body.theme-naruto { --header-edge: #ff6b00; --header-glow: rgba(255,107,0,0.2); }
-body.theme-onepiece { --header-edge: #0099e6; --header-glow: rgba(0, 153, 230, 0.2); }
-body.theme-bleach { --header-edge: #6090e0; --header-glow: rgba(96,144,224,0.25); }
-body.theme-aot { --header-edge: #5a8a3a; --header-glow: rgba(90,138,58,0.2); }
-body.theme-demonslayer { --header-edge: #cc2244; --header-glow: rgba(204,34,68,0.2); }
-body.theme-jjk { --header-edge: #8b5cf6; --header-glow: rgba(139,92,246,0.3); }
-body.theme-dragonball { --header-edge: #ffb800; --header-glow: rgba(255,184,0,0.25); }
-body.theme-sailormoon { --header-edge: #ff69b4; --header-glow: rgba(255,105,180,0.25); }
-body.theme-chainsawman { --header-edge: #ff4500; --header-glow: rgba(255,69,0,0.3); }
-body.light-mode { --header-edge: #b5b5b5; }
-
-
-
-
-
-/* ═══════════════════════════════════════════════════════════
-   DESIGN SYSTEM — variáveis por tema (para os componentes novos)
-   ═══════════════════════════════════════════════════════════ */
-body.light-mode {
-  --bg: #d4d4d4; --surface: #ffffff; --surface-2: #f1f1f4; --line: #d6d6dc; --line-strong: #a9a9b3;
-  --text: #111114; --text-2: #3d3d46; --text-3: #5c5c66; --accent: #5b45e6; --accent-ink: #ffffff; --gold: #9a6700;
-  --ok-bg: #dcfce7; --near-bg: #fef3c7; --bad-bg: #fee2e2;
-  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.12);
-}
-body.theme-naruto      { --accent: #ff6b00; --accent-ink: #0d0800; --text: #ffd9b3; --text-2: rgba(255,200,150,0.82); --text-3: rgba(255,170,100,0.7); }
-body.theme-onepiece    { --accent: #0099e6; --accent-ink: #00060f; }
-body.theme-bleach      { --accent: #6090e0; --accent-ink: #050810; }
-body.theme-aot         { --accent: #7fb35a; --accent-ink: #080e06; }
-body.theme-demonslayer { --accent: #6ab0d4; --accent-ink: #05000c; }
-body.theme-jjk         { --accent: #a78bfa; --accent-ink: #04000a; }
-body.theme-dragonball  { --accent: #ffb800; --accent-ink: #100800; }
-body.theme-sailormoon  { --accent: #ff69b4; --accent-ink: #150520; }
-body.theme-chainsawman { --accent: #ff5a1f; --accent-ink: #100400; }
-/* Tokens derivados: nos temas de anime o roxo da marca dá lugar à cor do tema */
-body[class*="theme-"] {
-  --accent-hi: color-mix(in srgb, var(--accent) 82%, #fff);
-  --accent-text: var(--accent);
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
-  --accent-glow: color-mix(in srgb, var(--accent) 50%, transparent);
-  --focus: var(--accent);
-}
 body.light-mode {
   color-scheme: light;
-  --bg-2: #ffffff; --panel: #ffffff; --panel-2: #ececf1; --surface-3: #e4e4ea;
-  --accent-hi: #4c32d6; --accent-text: #4527c4; --accent-soft: rgba(91, 69, 230, 0.10);
-  --accent-line: rgba(91, 69, 230, 0.40); --accent-glow: rgba(91, 69, 230, 0.35); --focus: #4527c4;
+  --bg: #f1f1f1; --bg-2: #ffffff; --panel: #ffffff; --panel-solid: #ffffff; --panel-2: #ececec;
+  --surface: rgba(0, 0, 0, 0.035); --surface-2: rgba(0, 0, 0, 0.065); --surface-3: rgba(0, 0, 0, 0.11);
+  --line: #dcdcdc; --line-strong: #a8a8a8;
+  --text: #0f0f0f; --text-2: #3d3d3d; --text-3: #5a5a5a;
+  --accent: #0f0f0f; --accent-hi: #363636; --accent-text: #0f0f0f; --accent-ink: #ffffff; --tint: #c6c6c6;
+  --accent-soft: rgba(0, 0, 0, 0.07); --accent-line: rgba(0, 0, 0, 0.32); --accent-glow: rgba(0, 0, 0, 0.26); --focus: #0f0f0f;
+  --gold: #8a5c00; --ok-bg: #dcfce7; --near-bg: #fef3c7; --bad-bg: #fee2e2;
+  --header-bg: rgba(255, 255, 255, 0.97); --header-edge: #dcdcdc;
+  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
-body.light-mode .page-transition { background: #d4d4d4; }
-body.light-mode .hero-title { color: #111; }
-body.light-mode .theme-menu, body.light-mode .udrop-menu { background: #fff; }
-body.light-mode .btn-login { color: #111; border-color: #999; }
-body.light-mode .btn-theme { color: #111; border-color: #999; background: #fff; }
-body.light-mode .btn-nav { color: #333; }
-body.light-mode .btn-nav:hover { color: #111; }
-body.light-mode .btn-nav.active { color: #fff; background: #111; border-color: #111; }
-body.light-mode .udrop-btn { color: #111; background: #fff; border-color: #bbb; }
-body.light-mode .udrop-item { color: #222; }
+body.light-mode .udrop-menu, body.light-mode .header-right { background-color: #fff; }
 body.light-mode .udrop-item.danger { color: #b91c1c; }
-body.light-mode .header-stat-icon { color: #9a6700; }
 body.light-mode .header-stat:last-child .header-stat-icon { color: #0369a1; }
-body.light-mode .arrow-up { color: #15803d; }
-body.light-mode .arrow-down { color: #b91c1c; }
-body.light-mode .chip.yellow { color: #854d0e; }
-body.light-mode .chip.green { color: #166534; }
-body.light-mode .badge-estado.soon, body.light-mode .badge-new { background: rgba(255,255,255,0.85); color: #333; }
+body.light-mode .sb-promo-cta { background: #fff; }
+body.light-mode .badge-estado.soon, body.light-mode .badge-new { background: rgba(255, 255, 255, 0.9); color: #333; }
 body.light-mode .badge-estado.on { background: #dcfce7; color: #166534; }
-body.light-mode .tile { color: #111; }
-body.light-mode .btn-login-inline, body.light-mode .btn-Ranking, body.light-mode .btn-Loja { color: #111; background: #fff; border-color: #aaa; }
-body.light-mode .btn-login-inline:hover, body.light-mode .btn-Ranking:hover, body.light-mode .btn-Loja:hover { color: #fff; }
-body.light-mode .ranking-note-icon, body.light-mode .pontos-note-icon, body.light-mode .dinheiro-note-icon { color: #9a6700; }
 
-/* Temas escuros mantêm botão de ação legível */
-body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #ffd700); }
+/* Zonas sempre escuras (têm arte por trás ou flutuam por cima de tudo): cores do Escuro também no Claro */
+body.light-mode :is(.hero, .game-hero, .auth-visual, .toast, .modal-box, .levelup-modal, .rk-stage, .shop-hero, .sp-hero, .sp-premium) {
+  --text: #f5f5f5; --text-2: rgba(255, 255, 255, 0.74); --text-3: rgba(255, 255, 255, 0.6);
+  --surface: rgba(255, 255, 255, 0.05); --surface-2: rgba(255, 255, 255, 0.08); --surface-3: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --accent: #ffffff; --accent-hi: #d4d4d4; --accent-text: #ffffff; --accent-ink: #0a0a0a; --tint: #5c5c5c;
+  --accent-soft: rgba(255, 255, 255, 0.1); --accent-line: rgba(255, 255, 255, 0.34); --accent-glow: rgba(255, 255, 255, 0.16);
+  --gold: #ffd54a; --focus: #ffffff;
+}
 
 /* ═══════════════════════════════════════════════════════════
    MODAL e TOASTS (layout.js)
    ═══════════════════════════════════════════════════════════ */
 .modal-overlay {
-  position: fixed; inset: 0; z-index: 100000; background: rgba(5, 5, 10, 0.7);
+  position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   display: grid; place-items: center; padding: var(--s4);
   animation: modal-fade 0.18s ease both;
 }
 .modal-overlay.saindo { animation: modal-fade 0.16s ease reverse both; }
 .modal-box {
-  width: min(420px, 100%); background: #17171f; color: #f3f3f7; border: 1px solid var(--line-strong);
+  width: min(420px, 100%); background: #171717; color: #f5f5f5; border: 1px solid var(--line-strong);
   border-radius: var(--r-lg); padding: var(--s5); box-shadow: var(--shadow-3); text-align: center;
   animation: modal-pop 0.22s var(--ease) both; outline: none;
 }
 .modal-ico {
   width: 52px; height: 52px; border-radius: 50%; margin: 0 auto var(--s3); display: grid; place-items: center;
-  background: rgba(139, 123, 255, 0.18); color: #b4a9ff;
+  background: rgba(255, 255, 255, 0.12); color: #ffffff;
 }
 .modal-ok .modal-ico { background: rgba(52, 209, 122, 0.18); color: #6ee7a0; }
 .modal-erro .modal-ico { background: rgba(242, 98, 107, 0.18); color: #ff9aa0; }
 .modal-aviso .modal-ico { background: rgba(245, 184, 61, 0.18); color: #fcd34d; }
 .modal-titulo { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; margin-bottom: 8px; color: #fff; }
-.modal-texto { font-size: var(--fs-md); color: rgba(243, 243, 247, 0.78); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; margin-bottom: var(--s5); }
+.modal-texto { font-size: var(--fs-md); color: rgba(245, 245, 245, 0.78); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; margin-bottom: var(--s5); }
 .modal-input {
   display: block; width: 100%; margin: calc(-1 * var(--s3)) 0 var(--s4); padding: 10px 14px; font: inherit; font-size: var(--fs-md);
-  color: #f3f3f7; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.24); border-radius: var(--r-md);
+  color: #f5f5f5; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.24); border-radius: var(--r-md);
 }
-.modal-input:focus-visible { outline: 2px solid #b4a9ff; outline-offset: 2px; }
+.modal-input:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .modal-acoes { display: flex; gap: var(--s2); justify-content: center; flex-wrap: wrap; }
 .modal-btn { font-family: var(--font); font-size: var(--fs-md); font-weight: 700; padding: 10px 22px; border-radius: var(--r-pill); border: 1px solid transparent; min-width: 110px; transition: filter 0.15s, background 0.15s; }
 .modal-btn-pri { background: #ffffff; color: #111; }
 .modal-btn-pri:hover { filter: brightness(0.92); }
-.modal-btn-sec { background: transparent; color: #f3f3f7; border-color: rgba(255, 255, 255, 0.3); }
+.modal-btn-sec { background: transparent; color: #f5f5f5; border-color: rgba(255, 255, 255, 0.3); }
 .modal-btn-sec:hover { background: rgba(255, 255, 255, 0.1); }
-.modal-btn:focus-visible { outline: 2px solid #b4a9ff; outline-offset: 2px; }
+.modal-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 @keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modal-pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 .toast-region { position: fixed; z-index: 100001; right: var(--s4); bottom: var(--s4); display: flex; flex-direction: column; gap: var(--s2); width: min(380px, calc(100vw - 32px)); pointer-events: none; }
 .toast {
-  pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; background: #17171f; color: #f3f3f7;
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; background: #171717; color: #f5f5f5;
   border: 1px solid rgba(255, 255, 255, 0.2); border-left-width: 4px; border-radius: var(--r-md);
   padding: 12px 12px 12px 14px; box-shadow: var(--shadow-2); font-size: var(--fs-sm); animation: toast-in 0.28s var(--ease) both;
 }
@@ -1306,18 +359,18 @@ body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #
 .toast-ico { display: inline-flex; margin-top: 1px; } .toast-ok .toast-ico { color: var(--ok); } .toast-erro .toast-ico { color: var(--bad); }
 .toast-aviso .toast-ico { color: var(--near); } .toast-info .toast-ico { color: var(--accent); }
 .toast-txt { flex: 1; white-space: pre-line; line-height: 1.5; overflow-wrap: anywhere; }
-.toast-x { background: none; border: none; color: rgba(243, 243, 247, 0.6); padding: 2px; border-radius: 4px; display: inline-flex; }
+.toast-x { background: none; border: none; color: rgba(245, 245, 245, 0.6); padding: 2px; border-radius: 4px; display: inline-flex; }
 .toast-x:hover { color: #fff; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
 
 /* Modal de subida de nível (auth.js) — mesma linguagem visual */
-.levelup-overlay { position: fixed; inset: 0; z-index: 100000; background: rgba(5, 5, 10, 0.75); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; animation: modal-fade 0.2s ease both; }
-.levelup-modal { width: min(380px, 100%); background: #17171f; border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 28px 24px; text-align: center; box-shadow: var(--shadow-3); color: #fff; animation: modal-pop 0.3s var(--ease) both; }
+.levelup-overlay { position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; animation: modal-fade 0.2s ease both; }
+.levelup-modal { width: min(380px, 100%); background: #171717; border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 28px 24px; text-align: center; box-shadow: var(--shadow-3); color: #fff; animation: modal-pop 0.3s var(--ease) both; }
 .levelup-icon { font-size: 2.6rem; margin-bottom: 6px; }
 .levelup-title { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 6px; }
 .levelup-level { font-family: var(--font-display); font-size: 3.6rem; font-weight: 800; line-height: 1; color: var(--gold); margin: 6px 0; }
-.levelup-reward { color: rgba(243, 243, 247, 0.8); margin-bottom: 18px; }
+.levelup-reward { color: rgba(245, 245, 245, 0.8); margin-bottom: 18px; }
 .btn-levelup-close { background: #fff; color: #111; border: none; font-weight: 700; padding: 10px 26px; border-radius: var(--r-pill); font-size: var(--fs-md); }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1334,7 +387,7 @@ body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #
     box-shadow: 0 1px 24px var(--header-glow); overflow: visible;
   }
   .logo-wrap { flex-direction: row; gap: 10px; padding: 0; }
-  .logo-mark { width: 30px; height: 30px; }
+  .logo-mark { height: 42px; }
   .logo-word { font-size: 0.95rem; }
   .header-stats { order: 0; margin: 0 0 0 auto; }
   .header-stat { padding: 6px 10px; }
@@ -1344,7 +397,7 @@ body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #
   }
   .nav-toggle:hover { background: var(--surface-2); }
   .header-stats[style*="none"] + .nav-toggle { margin-left: auto; }
-  .sb-backdrop { display: block; position: fixed; inset: 0; z-index: 205; background: rgba(3, 3, 6, 0.66); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .sb-backdrop { display: block; position: fixed; inset: 0; z-index: 205; background: rgba(0, 0, 0, 0.66); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .header-right {
     display: flex; flex-direction: column; gap: var(--s5);
     position: fixed; top: 0; left: 0; bottom: 0; z-index: 210; width: min(320px, 86vw);
@@ -1358,7 +411,6 @@ body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #
   .sb-drawer-head { display: flex; align-items: center; justify-content: space-between; }
   .sb-drawer-title { font-family: var(--font-display); font-weight: 700; color: var(--text-2); font-size: var(--fs-sm); letter-spacing: 0.08em; text-transform: uppercase; }
   .header-tools { margin-top: auto; }
-  body.light-mode .header-right { background: #ffffff; }
 }
 
 @media (max-width: 700px) {
@@ -1374,7 +426,7 @@ body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #
 }
 
 /* ═══════════════════════════════════════════════════════════
-   MOVIMENTO REDUZIDO — também desliga os canvas de tema (js/ui/tema.js)
+   MOVIMENTO REDUZIDO
    ═══════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1384,8 +436,6 @@ body.theme-sailormoon .btn-hero { background: linear-gradient(135deg, #ff69b4, #
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  @view-transition { navigation: none; }
-  .ocean-canvas, .theme-assets-container, .sakura-container { display: none !important; }
 }
 
 /* ── Barras de progresso (perfil: passe e conquistas) ── */

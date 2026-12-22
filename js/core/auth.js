@@ -1,10 +1,14 @@
 // auth.js — header (botão de perfil, pontos e diamantes), guarda das páginas privadas,
-// recompensas pendentes de convidado e streak diário. A fórmula de nível está em nivel.js.
+// recompensas pendentes de convidado e streak diário. O botão da conta e os valores já podem ter
+// sido desenhados antes da pintura, a partir da cache (pre-pintura.js): aqui confirmam-se.
+// A fórmula de nível está em nivel.js.
 
 import { supabaseClient, anigmaSessao, anigmaRpc } from './supabase.js';
-import { anigmaCriarMedia } from './util.js';
+import { anigmaAvatarUrl } from './util.js';
+import { guardarConta, atualizarConta, limparConta } from './conta-cache.js';
 import { anigmaIcone, anigmaToast } from '../ui/layout.js';
-import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
+import { criarBotaoConta } from '../ui/pre-pintura.js';
+import { NAME_STYLES } from '../features/estilos-nome.js';
 
 // Caminhos absolutos: o site é servido na raiz do domínio
 const anigmaPrefixo = () => '/';
@@ -16,6 +20,7 @@ export function atualizarHeaderStats(diamantes, pontos) {
   if (hStats) hStats.style.display = 'flex';
   if (hPontos && pontos !== null && pontos !== undefined) hPontos.textContent = Math.max(0, Number(pontos) || 0);
   if (hDiamantes && diamantes !== null && diamantes !== undefined) hDiamantes.textContent = Number(diamantes) || 0;
+  atualizarConta({ pontos, diamantes }); // a página seguinte abre já com estes valores
 }
 
 // A subida de nível e o bónus (10 💎 por nível) são do servidor (anigma_reclamar_jogo);
@@ -42,38 +47,41 @@ export function showLevelUpModal(newLevel, diamondsWon) {
 
 let _dropdownCloseLigado = false;
 
-function criarBotaoPerfil(profile, prefix) {
+// O que o cabeçalho mostra da conta. É também o que fica na cache local (conta-cache.js):
+// nome, avatar e estilo do nome, sem e-mail nem tokens.
+function dadosDoBotao(profile) {
+  const nome = profile.username || 'Perfil';
+  const s = NAME_STYLES[profile.equipped_name_style];
+  return {
+    nome,
+    avatar: anigmaAvatarUrl(profile.avatar_url),
+    estilo: s ? { id: profile.equipped_name_style, css: s.style || '', classe: s.className || '', efeito: !!s.dataText } : null,
+  };
+}
+
+function criarBotaoPerfil(dados, prefix) {
   const btnLogin = document.getElementById('btnLogin');
   if (!btnLogin) return;
 
-  const username = profile.username || 'Perfil';
-
-  document.getElementById('userDropdownWrap')?.remove();
+  // Já lá está, igual (veio da cache antes da pintura, ou de uma atualização anterior): não se
+  // redesenha, para o avatar não piscar; só se liga o menu se ainda não estiver ligado.
+  let wrap = document.getElementById('userDropdownWrap');
+  const estavaAberto = !!wrap?.querySelector('.udrop-menu.open');
+  if (wrap?.dataset.assinatura !== JSON.stringify(dados)) {
+    wrap?.remove();
+    wrap = criarBotaoConta(dados, anigmaIcone('chevron'));
+    btnLogin.parentNode.insertBefore(wrap, btnLogin.nextSibling);
+  }
   btnLogin.style.display = 'none';
+  ligarMenuConta(wrap, prefix, estavaAberto);
+}
 
-  const wrap = document.createElement('div');
-  wrap.id = 'userDropdownWrap';
-  wrap.className = 'udrop';
+// Menu «O meu perfil / Sair» do botão da conta. Liga-se uma só vez a cada botão.
+function ligarMenuConta(wrap, prefix, aberto = false) {
+  if (wrap.querySelector('#userDropdownMenu')) return;
+  const btn = wrap.querySelector('#userDropdownBtn');
 
   const ic = (n) => anigmaIcone(n);
-  const btn = document.createElement('button');
-  btn.id = 'userDropdownBtn';
-  btn.type = 'button';
-  btn.className = 'udrop-btn';
-  btn.setAttribute('aria-haspopup', 'true');
-  btn.setAttribute('aria-expanded', 'false');
-
-  const avatarEl = anigmaCriarMedia(profile.avatar_url, '', 'avatar');
-  avatarEl.id = 'headerUserAvatar';
-  btn.appendChild(avatarEl);
-
-  const usernameSpan = document.createElement('span');
-  usernameSpan.id = 'headerUsername';
-  usernameSpan.textContent = username;
-  anigmaAplicarEstiloNome(usernameSpan, profile.equipped_name_style, username);
-  btn.appendChild(usernameSpan);
-  btn.insertAdjacentHTML('beforeend', ic('chevron'));
-
   const menu = document.createElement('div');
   menu.id = 'userDropdownMenu';
   menu.className = 'udrop-menu';
@@ -102,12 +110,13 @@ function criarBotaoPerfil(profile, prefix) {
     });
   }
   btnLogout.addEventListener('click', async () => {
+    limparConta();
     await supabaseClient.auth.signOut();
     window.location.href = prefix + 'login.html';
   });
 
-  wrap.appendChild(btn); wrap.appendChild(menu);
-  btnLogin.parentNode.insertBefore(wrap, btnLogin.nextSibling);
+  wrap.appendChild(menu);
+  if (aberto) definirAberto(true); // o botão foi redesenhado com o menu aberto
 }
 
 // Páginas que convidados podem ver sem conta
@@ -211,6 +220,7 @@ async function _atualizarHeader(session) {
   const path = window.location.pathname.toLowerCase();
 
   if (!session) {
+    limparConta();
     const isAuthPage = path.includes('login.html') || path.includes('register.html') || path.includes('reset.html');
     if (path.includes('/admin/')) { window.location.href = prefix + 'index.html'; return; }
     if (!isAuthPage && !isPublicPage()) {
@@ -221,16 +231,18 @@ async function _atualizarHeader(session) {
     document.getElementById('userDropdownWrap')?.remove();
     if (btnLogin) {
       btnLogin.style.display = 'inline-flex';
-      btnLogin.href = prefix + 'register.html';
-      btnLogin.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Login`;
     }
     if (hStats) hStats.style.display = 'none';
     return;
   }
 
+  // O botão que veio da cache já abre o menu, sem esperar pela resposta do servidor
+  const wrapDaCache = document.getElementById('userDropdownWrap');
+  if (wrapDaCache) ligarMenuConta(wrapDaCache, prefix);
+
   try {
-    // Sessão partilhada (supabase.js): os mesmos dados servem o tema.js, o Season Pass e os jogos
-    const { profile, stats, cosmetics } = await anigmaSessao();
+    // Sessão partilhada (supabase.js): os mesmos dados servem o Season Pass e os jogos
+    const { profile, stats } = await anigmaSessao();
 
     if (!profile) {
       const tempProfile = {
@@ -238,7 +250,8 @@ async function _atualizarHeader(session) {
         avatar_url: session.user.user_metadata?.avatar_url || null,
         equipped_name_style: null,
       };
-      criarBotaoPerfil(tempProfile, prefix);
+      limparConta(); // o nome provisório pode vir do e-mail: não se guarda
+      criarBotaoPerfil(dadosDoBotao(tempProfile), prefix);
       atualizarHeaderStats(0, 0);
       return;
     }
@@ -256,16 +269,19 @@ async function _atualizarHeader(session) {
     await aplicarRecompensasPendentes(session.user.id, stats);
     await aplicarStreakDiario(session.user.id, stats);
 
-    if (cosmetics?.unlocked_themes) localStorage.setItem('anigma_unlocked_themes', JSON.stringify(cosmetics.unlocked_themes));
-
     atualizarHeaderStats(stats?.diamantes || 0, stats?.pontos_totais || 0);
     if (btnLoja) btnLoja.style.display = 'inline-flex';
     if (btnSeasonPass) btnSeasonPass.style.display = 'inline-flex';
     if (hStats) hStats.style.display = 'flex';
 
-    criarBotaoPerfil(profile, prefix);
+    const dados = dadosDoBotao(profile);
+    criarBotaoPerfil(dados, prefix);
+    if (stats) guardarConta({ uid: profile.id, ...dados, pontos: Math.max(0, Number(stats.pontos_totais) || 0), diamantes: Number(stats.diamantes) || 0 });
 
-  } catch (e) { console.error('Erro ao atualizar header:', e); }
+  } catch (e) {
+    console.error('Erro ao atualizar header:', e);
+    document.documentElement.classList.remove('com-sessao'); // volta a mostrar o botão Login
+  }
 }
 
 // Chamado pela entrada de cada página (js/paginas/comum.js), depois de montarLayout()

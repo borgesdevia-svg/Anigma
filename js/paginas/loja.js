@@ -5,45 +5,20 @@ import { supabaseClient, anigmaItemLoja, anigmaCatalogo, anigmaRpc, anigmaGuarda
 import { anigmaCriarMedia } from '../core/util.js';
 import { anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { atualizarHeaderStats } from '../core/auth.js';
-import { setTheme, desbloquearTema } from '../ui/tema.js';
 import { AVATARES, RARITY_CONFIG } from '../features/avatares.js';
-import { NAME_STYLES, NAME_STYLE_RARITY_CONFIG } from '../features/estilos-nome.js';
+import { NAME_STYLES, NAME_STYLE_RARITY_CONFIG, anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
+import { BANNERS_LOJA, anigmaCriarBanner } from '../features/banners.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
 
 let isPurchasing = false;
 
-// Botões de compra do loja.html: data-comprar-tema="<tema>" e data-comprar-item="<item>"
+// Botões de compra do loja.html: data-comprar-item="<item>"
 document.addEventListener('click', e => {
-  const b = e.target.closest('button[data-comprar-tema], button[data-comprar-item]');
-  if (!b) return;
-  if (b.dataset.comprarTema) comprarTema(b.dataset.comprarTema, b);
-  else comprarItem(b.dataset.comprarItem, b);
+  const b = e.target.closest('button[data-comprar-item]');
+  if (b) comprarItem(b.dataset.comprarItem, b);
 });
-
-// Estados dos cartões de tema (só apresentação): desbloqueado → botão desativado;
-// equipado = o tema aplicado agora (anigma_tema). O botão continua a ser o mesmo elemento.
-function atualizarBotoesTemas() {
-  let unlocked = [];
-  try { const s = localStorage.getItem('anigma_unlocked_themes'); if (s) unlocked = JSON.parse(s); } catch (e) { /* cache inválida */ }
-  const atual = localStorage.getItem('anigma_tema') || 'escuro';
-  ['bleach', 'aot', 'jjk', 'dragonball', 'demonslayer', 'sailormoon', 'chainsawman'].forEach(tema => {
-    const btn = document.getElementById(`btn-tema-${tema}`);
-    const card = document.getElementById(`card-tema-${tema}`);
-    if (!btn || !unlocked.includes(tema)) return;
-    const equipado = atual === tema;
-    card?.classList.add('is-owned');
-    card?.classList.toggle('is-equipped', equipado);
-    card?.classList.remove('is-short');
-    btn.innerHTML = `${anigmaIcone('check')} ${equipado ? 'Equipado' : 'Desbloqueado'}`;
-    btn.disabled = true;
-    btn.classList.remove('btn-primary');
-    btn.classList.add('btn-secondary');
-    const estado = card?.querySelector('.shop-card-state');
-    if (estado) estado.textContent = equipado ? 'Equipado' : 'Tens este tema';
-  });
-}
 
 function _botao(btnArg) {
   return btnArg instanceof HTMLElement ? btnArg : null;
@@ -70,10 +45,12 @@ let saldoDiamantes = null;
 function marcarSaldo(diamantes) {
   if (diamantes != null && !Number.isNaN(Number(diamantes))) saldoDiamantes = Number(diamantes);
   if (saldoDiamantes == null) return;
+  document.getElementById('shopSaldo').hidden = false;
+  document.getElementById('shopSaldoValor').textContent = saldoDiamantes.toLocaleString('pt-PT');
   document.querySelectorAll('.shop-card').forEach((card) => {
     const precoEl = card.querySelector('[data-preco], [data-preco-booster]');
     const preco = Number(precoEl?.dataset.valor);
-    const falta = Number.isFinite(preco) && preco > 0 && !card.classList.contains('is-owned') ? preco - saldoDiamantes : 0;
+    const falta = Number.isFinite(preco) && preco > 0 ? preco - saldoDiamantes : 0;
     card.classList.toggle('is-short', falta > 0);
     let nota = card.querySelector('.shop-short');
     if (falta > 0) {
@@ -101,7 +78,7 @@ async function _precoCatalogo(item) {
 // Preenche no loja.html os preços ([data-preco]) e as probabilidades das caixas ([data-chance="caixa:raridade"])
 async function preencherCatalogoLoja() {
   const cat = await anigmaCatalogo();
-  const fmt = (n) => String(n); // como antes: sem separador de milhares
+  const fmt = (n) => Number(n).toLocaleString('pt-PT');
   document.querySelectorAll('[data-preco]').forEach((el) => {
     const l = cat?.loja?.find((x) => x.item === el.dataset.preco);
     el.textContent = l ? fmt(l.preco) : '—';
@@ -124,59 +101,305 @@ async function preencherCatalogoLoja() {
   });
 }
 document.addEventListener('DOMContentLoaded', async () => {
+  const cat = await anigmaCatalogo();
+  montarCaixasNovas(cat);
   await preencherCatalogoLoja();
-  atualizarBotoesTemas();
   const sessao = await anigmaSessao().catch(() => null);
+  cosmeticos = sessao?.cosmetics || null;
+  montarConteudoCaixas(cat);
+  equipados = { titulo: sessao?.profile?.equipped_title, estilo: sessao?.profile?.equipped_name_style };
+  montarDiretos('shopTitulos', 'shopCatTitulos', (cat?.loja || []).filter((l) => l.tipo === 'titulo'));
+  montarDiretos('shopBanners', 'shopCatBanners', (cat?.loja || []).filter((l) => l.tipo === 'banner'));
+  montarLojaDia(cat);
+  const fim = cat?.epoca?.fim;
+  if (sessao?.seasonPass?.season_pass_premium || (fim && new Date(`${fim}T23:59:59Z`) < new Date())) {
+    document.getElementById('shopPasse').hidden = true;
+    document.getElementById('shopCatPasse').hidden = true;
+  }
   if (sessao?.stats) marcarSaldo(sessao.stats.diamantes ?? 0);
 });
 
-// ── COMPRAR TEMA ──────────────────────────────────────────────
-async function comprarTema(temaId, btnArg) {
-  if (isPurchasing) return;
-  const btn = _botao(btnArg);
-  const textoOriginal = btn ? btn.innerHTML : '';
+// ── CAIXAS: cartões do catálogo e «o que pode sair» ───────────
+// As duas caixas de sempre estão no loja.html; as outras do catálogo ganham cartão aqui.
+const RARIDADES = {
+  easy: ['r-comum', 'Comum'], medium: ['r-raro', 'Raro'], hard: ['r-epico', 'Épico'], impossible: ['r-lendario', 'Lendário'],
+  comum: ['r-comum', 'Comum'], raro: ['r-raro', 'Raro'], epico: ['r-epico', 'Épico'], lendario: ['r-lendario', 'Lendário'],
+};
+// Arte e cor por item; sem entrada própria, a do tipo
+const ARTE_CAIXA = {
+  caixa_nome_2: ['caixa-estilo-rara', '#d946b8'],
+  caixa_nome_3: ['caixa-estilo-mitica', '#e0454e'],
+  caixa_avatar: ['caixa-avatar', '#8b5cf6'],
+  caixa_nome: ['caixa-estilo', '#2f8fef'],
+};
+let cosmeticos = null; // cosméticos do jogador com sessão (objeto partilhado por anigmaSessao)
 
-  const session = await _sessaoOuLogin();
-  if (!session) return;
-  const custoDiamantes = await _precoCatalogo('tema_' + temaId);
-  if (custoDiamantes == null) return;
+const linhasCaixa = (cat, item) => (cat?.caixas || []).filter((c) => c.caixa === item).sort((a, b) => a.ate - b.ate);
 
-  let unlockedLocal = [];
-  try { const s = localStorage.getItem('anigma_unlocked_themes'); if (s) unlockedLocal = JSON.parse(s); } catch (e) { /* cache inválida */ }
-  if (unlockedLocal.includes(temaId)) { await anigmaAlert('Já tens este tema desbloqueado!'); return; }
-  if (!(await anigmaConfirm(`Desbloquear o tema por ${custoDiamantes} 💎?`))) return;
+function montarCaixasNovas(cat) {
+  const grid = document.querySelector('.shop-grid-boxes');
+  (cat?.loja || []).filter((l) => l.tipo === 'caixa_avatar' || l.tipo === 'caixa_nome').forEach((l) => {
+    if ([...grid.querySelectorAll('[data-comprar-item]')].some((b) => b.dataset.comprarItem === l.item)) return;
+    const linhas = linhasCaixa(cat, l.item);
+    if (!linhas.length) return;
+    const [arte, tom] = ARTE_CAIXA[l.item] || ARTE_CAIXA[l.tipo];
+    const card = document.createElement('article');
+    card.className = 'shop-card shop-box';
+    card.style.setProperty('--tone', tom);
+    card.innerHTML = `<div class="shop-box-media"><img src="/imagens/loja/${arte}.svg" alt="" width="150" height="150"></div>
+      <div class="shop-box-body">
+        <div class="shop-card-top"><h3 class="shop-card-title"></h3><span class="shop-card-badge badge badge-accent">Novo</span></div>
+        <p class="shop-card-desc"></p>
+        <ul class="shop-card-chances" aria-label="Probabilidades"></ul>
+        <div class="shop-card-foot">
+          <span class="shop-price"><img class="shop-gem" src="/imagens/loja/diamante.svg" alt="" width="22" height="22"><span data-preco>…</span><span class="sr-only"> diamantes</span></span>
+          <button type="button" class="btn btn-primary btn-sm btn-buy">Abrir caixa</button>
+        </div>
+      </div>`;
+    card.querySelector('.shop-card-title').textContent = l.titulo || l.item;
+    card.querySelector('.shop-card-desc').textContent = l.descricao || '';
+    card.querySelector('[data-preco]').dataset.preco = l.item;
+    card.querySelector('.btn-buy').dataset.comprarItem = l.item;
+    linhas.forEach((c) => {
+      const [classe, nome] = RARIDADES[c.raridade] || ['r-comum', c.raridade];
+      const li = document.createElement('li');
+      li.className = `chance-tag ${classe}`;
+      li.innerHTML = '<span class="chance-dot" aria-hidden="true"></span><span></span><strong><span data-chance>…</span>%</strong>';
+      li.children[1].textContent = nome;
+      li.querySelector('[data-chance]').dataset.chance = `${l.item}:${c.raridade}`;
+      card.querySelector('.shop-card-chances').appendChild(li);
+    });
+    grid.appendChild(card);
+  });
+}
 
-  try {
-    isPurchasing = true;
-    if (btn) { btn.disabled = true; btn.textContent = 'A processar...'; }
+// Lista fechada em cada caixa; os itens só são criados ao abrir (os avatares só descarregam aí)
+const atualizarListas = [];
+function montarConteudoCaixas(cat) {
+  document.querySelectorAll('.shop-box').forEach((card) => {
+    const item = card.querySelector('[data-comprar-item]').dataset.comprarItem;
+    const linhas = linhasCaixa(cat, item).reverse(); // melhores primeiro
+    if (!linhas.length) return;
+    const avatar = cat.loja?.find((l) => l.item === item)?.tipo === 'caixa_avatar';
+    const todos = linhas.flatMap((c) => c.premios || []);
+    const det = document.createElement('details');
+    det.className = 'shop-preview';
+    det.innerHTML = '<summary></summary><div class="shop-preview-lista"></div>';
+    const atualizar = () => {
+      const meus = cosmeticos?.[avatar ? 'unlocked_avatars' : 'unlocked_name_styles'];
+      const tenho = new Set(Array.isArray(meus) ? meus : []);
+      const conta = cosmeticos ? `tens ${todos.filter((p) => tenho.has(p)).length} de ${todos.length}` : `${todos.length} itens`;
+      det.firstElementChild.textContent = `Ver o que pode sair (${conta})`;
+      if (det.open) desenharPremios(det.lastElementChild, linhas, avatar, tenho);
+    };
+    det.addEventListener('toggle', atualizar);
+    atualizarListas.push(atualizar);
+    atualizar();
+    card.querySelector('.shop-card-foot').before(det);
+  });
+}
 
-    let novosDiamantes, novosThemes;
-    const rpc = await anigmaRpc('anigma_comprar', { p_item: 'tema_' + temaId });
+function desenharPremios(lista, linhas, avatar, tenho) {
+  lista.classList.toggle('is-avatares', avatar);
+  lista.replaceChildren(...linhas.map((c) => {
+    const [classe, nome] = RARIDADES[c.raridade] || ['r-comum', c.raridade];
+    const grupo = document.createElement('div');
+    grupo.className = `shop-preview-grupo ${classe}`;
+    const titulo = document.createElement('p');
+    titulo.className = 'shop-preview-raridade';
+    titulo.textContent = nome;
+    const ul = document.createElement('ul');
+    (c.premios || []).forEach((p) => {
+      const li = document.createElement('li');
+      li.className = avatar ? 'shop-premio shop-premio-avatar' : 'shop-premio';
+      if (avatar) li.appendChild(anigmaCriarMedia(p, 'shop-premio-img', getAvatarInfo(p).name));
+      else {
+        const s = document.createElement('span');
+        s.textContent = (NAME_STYLES[p]?.name || p).replace(/^[^\p{L}]+/u, ''); // sem o emoji do início
+        anigmaAplicarEstiloNome(s, p, s.textContent);
+        li.appendChild(s);
+      }
+      if (tenho.has(p)) li.insertAdjacentHTML('beforeend', `${anigmaIcone('check')}<span class="sr-only"> (já tens)</span>`);
+      ul.appendChild(li);
+    });
+    grupo.append(titulo, ul);
+    return grupo;
+  }));
+}
 
-    if (rpc.ok) {
-      novosDiamantes = rpc.data?.diamantes;
-      novosThemes = [...new Set([...unlockedLocal, temaId])];
-    } else {
-      await anigmaAlert(_msgErro(rpc.error));
-      _restaurar(btn, textoOriginal); return;
-    }
+// Depois de uma compra: junta o prémio à coleção e refaz as contagens
+function juntarAColecao(coluna, premio) {
+  if (!cosmeticos || !premio) return;
+  const lista = Array.isArray(cosmeticos[coluna]) ? cosmeticos[coluna] : [];
+  if (!lista.includes(premio)) cosmeticos[coluna] = [...lista, premio];
+  atualizarListas.forEach((f) => f());
+}
 
-    localStorage.setItem('anigma_unlocked_themes', JSON.stringify(novosThemes));
-    atualizarHeaderStats(novosDiamantes, null);
-    desbloquearTema(temaId);
+// ── COMPRA DIRETA: loja do dia, títulos e banners (11_loja_direta.sql) ──
+// dados.valor = o que se ganha. «existe»: o site sabe desenhá-lo (senão o item não aparece).
+const DIRETA = {
+  titulo: { coluna: 'unlocked_titles', existe: () => true },
+  banner: { coluna: 'unlocked_banners', existe: (v) => Object.hasOwn(BANNERS_LOJA, v) },
+  estilo: { coluna: 'unlocked_name_styles', existe: (v) => Object.hasOwn(NAME_STYLES, v) },
+};
+let equipados = {}; // tipo → valor equipado (o banner só se sabe depois de equipar aqui)
 
-    atualizarBotoesTemas();
-    marcarSaldo(novosDiamantes);
-    setTimeout(async () => {
-      if (await anigmaConfirm('Tema desbloqueado! Queres aplicá-lo agora?')) { setTheme(temaId); atualizarBotoesTemas(); }
-      isPurchasing = false;
-    }, 500);
+function tenhoDireto(l) {
+  const meus = cosmeticos?.[DIRETA[l.tipo].coluna];
+  return Array.isArray(meus) && meus.some((x) => (x?.url ?? x) === l.dados.valor);
+}
 
-  } catch (e) {
-    console.error('Erro ao comprar tema:', e);
-    await anigmaAlert('Erro: ' + _msgErro(e));
-    _restaurar(btn, textoOriginal);
+// Mostra a secção com um cartão por item; sem itens, fica escondida. Devolve a função que a refaz.
+function montarDiretos(seccaoId, atalhoId, itens) {
+  const visiveis = itens.filter((l) => l.dados?.valor && DIRETA[l.tipo].existe(l.dados.valor));
+  const seccao = document.getElementById(seccaoId);
+  seccao.hidden = document.getElementById(atalhoId).hidden = !visiveis.length;
+  const desenhar = () => {
+    seccao.querySelector('.shop-grid').replaceChildren(...visiveis.map(cartaoDireto));
+    marcarSaldo();
+  };
+  desenhar();
+  atualizarListas.push(desenhar);
+  return desenhar;
+}
+
+function cartaoDireto(l) {
+  const { valor, raridade } = l.dados;
+  const card = document.createElement('article');
+  card.className = `shop-card shop-item shop-item-${l.tipo}`;
+  const media = document.createElement('div');
+  media.className = 'shop-item-media';
+  if (l.tipo === 'banner') {
+    const img = anigmaCriarBanner(valor);
+    img.loading = 'lazy';
+    media.appendChild(img);
+  } else {
+    const amostra = document.createElement('span');
+    amostra.textContent = l.tipo === 'titulo' ? valor : document.getElementById('shopDia').dataset.nome || 'O teu nome';
+    if (l.tipo === 'estilo') anigmaAplicarEstiloNome(amostra, valor, amostra.textContent);
+    else amostra.className = 'shop-item-etiqueta';
+    media.appendChild(amostra);
   }
+
+  const corpo = document.createElement('div');
+  corpo.className = 'shop-item-body';
+  // Num título, a amostra já é o nome: o cartão só diz de que anime é
+  const nome = document.createElement('h3');
+  nome.className = 'shop-card-title';
+  nome.textContent = l.titulo || valor;
+  if (l.tipo === 'titulo') nome.classList.add('sr-only');
+  corpo.appendChild(nome);
+  const [classe, texto] = RARIDADES[raridade] || ['', l.descricao];
+  if (texto) {
+    const nota = document.createElement('p');
+    nota.className = `shop-item-nota ${classe}`;
+    nota.textContent = texto;
+    corpo.appendChild(nota);
+  }
+
+  const pe = document.createElement('div');
+  pe.className = 'shop-card-foot';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.direto = l.item;
+  if (tenhoDireto(l)) {
+    const equipado = equipados[l.tipo] === valor;
+    pe.innerHTML = `<span class="shop-tenho">${anigmaIcone('check')} Já tens</span>`;
+    btn.className = 'btn btn-secondary btn-sm btn-buy';
+    btn.textContent = equipado ? 'Equipado' : 'Equipar';
+    btn.disabled = equipado;
+    btn.addEventListener('click', () => equiparDireto(l, btn));
+  } else {
+    pe.innerHTML = '<span class="shop-price"><img class="shop-gem" src="/imagens/loja/diamante.svg" alt="" width="22" height="22"><span data-preco></span><span class="sr-only"> diamantes</span></span>';
+    const preco = pe.querySelector('[data-preco]');
+    preco.dataset.preco = l.item;
+    preco.dataset.valor = String(l.preco);
+    preco.textContent = l.preco.toLocaleString('pt-PT');
+    btn.className = 'btn btn-primary btn-sm btn-buy';
+    btn.textContent = 'Comprar';
+    btn.addEventListener('click', () => comprarDireto(l, btn));
+  }
+  btn.setAttribute('aria-label', `${btn.textContent} ${l.titulo || valor}`);
+  pe.appendChild(btn);
+  corpo.appendChild(pe);
+  card.append(media, corpo);
+  return card;
+}
+
+// Os cartões são refeitos depois de comprar ou equipar: o foco volta ao mesmo item
+function focarDireto(l) {
+  document.querySelector(`[data-direto="${CSS.escape(l.item)}"]`)?.focus({ preventScroll: true });
+}
+
+async function comprarDireto(l, btn) {
+  if (isPurchasing) return;
+  isPurchasing = true;
+  const texto = btn.innerHTML;
+  btn.disabled = true;
+  try {
+    if (!(await _sessaoOuLogin())) return;
+    if (!(await anigmaConfirm(`Comprar «${l.titulo || l.dados.valor}» por ${l.preco.toLocaleString('pt-PT')} 💎?`))) return;
+    btn.textContent = 'A comprar...';
+    const rpc = await anigmaRpc('anigma_comprar', { p_item: l.item });
+    if (!rpc.ok) {
+      await anigmaAlert(_msgErro(rpc.error));
+      if (rpc.error?.code === 'AN009') await carregarLojaDia();
+      return;
+    }
+    atualizarHeaderStats(rpc.data?.diamantes, null);
+    marcarSaldo(rpc.data?.diamantes);
+    cosmeticos = cosmeticos || {};
+    juntarAColecao(DIRETA[l.tipo].coluna, l.dados.valor);
+    focarDireto(l);
+  } catch (e) {
+    console.error('Erro na compra:', e);
+    await anigmaAlert('Erro: ' + _msgErro(e));
+  } finally {
+    _restaurar(btn, texto);
+  }
+}
+
+async function equiparDireto(l, btn) {
+  btn.disabled = true;
+  const rpc = await anigmaRpc('anigma_equipar', { p_tipo: l.tipo, p_valor: l.dados.valor });
+  if (!rpc.ok) {
+    btn.disabled = false;
+    await anigmaAlert('Não foi possível equipar: ' + _msgErro(rpc.error));
+    return;
+  }
+  equipados[l.tipo] = l.dados.valor;
+  atualizarListas.forEach((f) => f());
+}
+
+// Loja do dia: o servidor diz que estilos estão à venda hoje e quanto falta para mudarem
+let estilosCatalogo = [];
+let diaAcaba = 0;
+let desenharDia = null;
+
+async function montarLojaDia(cat) {
+  estilosCatalogo = (cat?.loja || []).filter((l) => l.tipo === 'estilo');
+  if (!estilosCatalogo.length) return; // catálogo sem o 11: não pede uma função que não existe
+  document.getElementById('shopDia').dataset.nome = (await anigmaSessao().catch(() => null))?.profile?.username || '';
+  await carregarLojaDia();
+  setInterval(tempoLojaDia, 1000);
+}
+
+async function carregarLojaDia() {
+  const rpc = await anigmaRpc('anigma_loja_dia', {});
+  if (!rpc.ok) { console.warn('[Loja do dia]', rpc.error?.message); diaAcaba = Date.now() + 60000; return; }
+  const itens = (rpc.data?.itens || []).map((id) => estilosCatalogo.find((l) => l.item === id)).filter(Boolean);
+  diaAcaba = Date.now() + Math.max(1, Number(rpc.data?.segundos) || 0) * 1000;
+  if (desenharDia) atualizarListas.splice(atualizarListas.indexOf(desenharDia), 1);
+  desenharDia = montarDiretos('shopDia', 'shopCatDia', itens);
+  tempoLojaDia();
+}
+
+function tempoLojaDia() {
+  const falta = Math.ceil((diaAcaba - Date.now()) / 1000);
+  if (falta <= 0) { diaAcaba = Infinity; carregarLojaDia(); return; }
+  if (!Number.isFinite(falta)) return;
+  const p = (n) => String(n).padStart(2, '0');
+  document.getElementById('shopDiaTempo').textContent = `Muda em ${p(Math.floor(falta / 3600))}:${p(Math.floor(falta / 60) % 60)}:${p(falta % 60)}`;
 }
 
 // ── COMPRAR ITEM (caixas avatar / estilos de nome) ────────────
@@ -216,6 +439,7 @@ async function comprarItem(itemId, btnArg) {
     if (btn) { btn.classList.add('is-success'); btn.textContent = successMessage; }
     atualizarHeaderStats(novosDiamantes, null);
     marcarSaldo(novosDiamantes);
+    juntarAColecao(avatarGanhoUrl ? 'unlocked_avatars' : 'unlocked_name_styles', avatarGanhoUrl || estiloGanhoId);
 
     if (avatarGanhoUrl) iniciarRoleta(avatarGanhoUrl, overlayMessage);
     if (estiloGanhoId) mostrarAnimacaoEstilo(estiloGanhoId, overlayMessage);
@@ -358,8 +582,8 @@ function atualizarEstadoBooster() {
 
 // Secção do booster criada aqui (o loja.html não tem de mudar)
 async function montarSecaoBooster() {
-  const primeira = document.querySelector('.shop-section');
-  if (!primeira || document.getElementById('shopBoosters')) return;
+  const caixas = document.getElementById('shopCaixas');
+  if (!caixas || document.getElementById('shopBoosters')) return;
   await carregarBoosters();
   if (!BOOSTERS.length || document.getElementById('shopBoosters')) return;
 
@@ -382,14 +606,14 @@ async function montarSecaoBooster() {
     const card = document.createElement('article');
     card.className = 'shop-card shop-booster';
     const ic = document.createElement('div'); ic.className = 'shop-booster-ico'; ic.setAttribute('aria-hidden', 'true');
-    ic.innerHTML = `${anigmaIcone('flame')}<span class="shop-booster-mult">${b.mult}×</span>`;
+    ic.innerHTML = `<img src="/imagens/loja/booster.svg" alt="" width="60" height="60"><span class="shop-booster-mult">${b.mult.toLocaleString('pt-PT')}×</span>`;
     const body = document.createElement('div'); body.className = 'shop-booster-body';
     const ti = document.createElement('h3'); ti.className = 'shop-card-title'; ti.textContent = b.titulo;
     const de = document.createElement('p'); de.className = 'shop-card-desc'; de.textContent = b.desc || `${b.mult}× XP durante ${b.horas} h`;
     const foot = document.createElement('div'); foot.className = 'shop-card-foot';
     const preco = document.createElement('span'); preco.className = 'shop-price';
-    preco.innerHTML = anigmaIcone('gem');
-    const valor = document.createElement('span'); valor.dataset.precoBooster = b.item; valor.dataset.valor = String(b.custo); valor.textContent = String(b.custo);
+    preco.innerHTML = '<img class="shop-gem" src="/imagens/loja/diamante.svg" alt="" width="22" height="22">';
+    const valor = document.createElement('span'); valor.dataset.precoBooster = b.item; valor.dataset.valor = String(b.custo); valor.textContent = b.custo.toLocaleString('pt-PT');
     const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' diamantes';
     preco.append(valor, sr);
     const bt = document.createElement('button'); bt.className = 'btn btn-primary btn-sm btn-buy'; bt.type = 'button';
@@ -402,7 +626,7 @@ async function montarSecaoBooster() {
   });
 
   sec.append(header, grid);
-  primeira.insertAdjacentElement('afterend', sec);
+  caixas.insertAdjacentElement('afterend', sec);
   const cat = document.getElementById('shopCatBoosters');
   if (cat) cat.hidden = false;
   atualizarEstadoBooster();

@@ -2,10 +2,11 @@
 // Época, preço do Premium e recompensas vêm do catálogo (anigmaCatalogo, 07_catalogo.sql);
 // o que os jogos precisam está em js/features/season-pass-nucleo.js.
 
-import { anigmaSessao, anigmaCatalogo, anigmaRpc } from '../core/supabase.js';
+import { supabaseClient, anigmaSessao, anigmaCatalogo, anigmaRpc } from '../core/supabase.js';
 import { anigmaEscape } from '../core/util.js';
 import { anigmaToast, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { ANIGMA_SP_NIVEIS, ANIGMA_SP_XP_POR_NIVEL, anigmaSpNivel } from '../features/season-pass-nucleo.js';
+import { JOGOS, CAPAS } from '../jogos/jogos.js';
 import { atualizarHeaderStats } from '../core/auth.js';
 import { arrancarPagina } from './comum.js';
 
@@ -53,23 +54,6 @@ function usarCatalogoSP(cat) {
   REWARDS = montarRecompensas(cat.sp_recompensas);
 }
 
-const MILESTONES = [10, 20, 25, 30, 40, 50, 60, 70, 75];
-
-// Ícones SVG das recompensas (só apresentação). Os que não existem em layout.js ficam aqui.
-const SP_SVG = {
-  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/>',
-  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-  sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-  frame: '<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="7" width="10" height="10" rx="1.5"/>',
-  gift: '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/>',
-  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
-};
-function spIco(nome) {
-  if (SP_SVG[nome]) return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${SP_SVG[nome]}</svg>`;
-  return anigmaIcone(nome);
-}
-const SP_ICO_TIPO = { avatar: 'user', title: 'tag', style: 'sparkle', frame: 'frame', banner: 'image' };
-
 const spLv = anigmaSpNivel;
 const spXpInLv = xp => (xp || 0) % SP.xp_per_lv;
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d + 'T23:59:59Z') - new Date()) / 86400000));
@@ -81,16 +65,17 @@ const naPaginaSP = () => !!document.getElementById('spMain');
 // ── Boot: dados da sessão partilhada (anigmaSessao, supabase.js) ──
 document.addEventListener('DOMContentLoaded', async () => {
   if (!naPaginaSP()) return;
-  initBg();
+  const main = document.getElementById('spMain');
+  const wall = document.getElementById('spGuestWall');
+  // Até aqui o CSS mostrou o bloco provável (html.com-sessao); agora decide a sessão verdadeira
   const sessao = await anigmaSessao();
   G.session = sessao.session;
-  if (!sessao.session) {
-    const wall = document.getElementById('spGuestWall');
-    if (wall) wall.style.display = 'flex';
-    return;
-  }
+  wall.style.display = sessao.session ? 'none' : 'flex';
+  main.style.display = sessao.session ? 'block' : 'none';
+  if (!sessao.session) return;
   const cat = await anigmaCatalogo();
   if (!cat?.epoca) {
+    main.style.display = 'none';
     anigmaToast('O Season Pass está indisponível de momento. Tenta mais tarde.', 'erro', 6000);
     return;
   }
@@ -107,196 +92,202 @@ document.addEventListener('DOMContentLoaded', async () => {
     season_claimed_rewards: sp?.season_claimed_rewards ?? [],
   };
 
-  if (!p.id) return;
+  if (!p.id) { main.style.display = 'none'; return; }
   G.profile = p;
   G.isPrem = p.season_pass_premium;
   G.xp = p.season_pass_xp;
   G.level = spLv(G.xp);
 
-  document.getElementById('spMain').style.display = 'block';
-  renderHero(); renderBuy(); renderProgress(); renderLevels(); initDrag();
+  renderHero(); renderPremium(); renderProgress(); renderLevels(); initDrag(); renderMissoes(cat.sp_xp || {});
+  main.classList.remove('a-carregar');
 });
 
-// ── Hero ──────────────────────────────────────────────
+// ── Cabeçalho ─────────────────────────────────────────
 function renderHero() {
-  setText('spHeroSeason', `Época ${SP.numero}`);
-  setText('spDaysLeft', spTerminou() ? '0 (época terminada)' : daysLeft(SP.end));
-  setText('spHeroLv', G.level);
+  setText('spHeroSeason', `Época ${SP.numero} · ${SP.name}`);
+  const dias = daysLeft(SP.end);
+  setText('spDaysLeft', spTerminou() ? 'Época terminada' : dias === 1 ? 'Termina hoje ou amanhã' : `Termina em ${dias} dias`);
   const badge = document.getElementById('spPremBadge');
-  if (badge) {
-    if (G.isPrem) { badge.className = 'badge badge-gold sp-prem-badge'; badge.innerHTML = `${anigmaIcone('crown')} Premium ativo`; }
-    else { badge.className = 'badge'; badge.textContent = 'Plano gratuito'; }
-  }
+  badge.className = G.isPrem ? 'badge badge-gold' : 'badge';
+  badge.innerHTML = G.isPrem ? `${anigmaIcone('crown')} Premium ativo` : 'Plano gratuito';
 }
 
-// ── Cards de compra ───────────────────────────────────
-function renderBuy() {
-  const el = document.getElementById('spBuySection');
-  if (!el) return;
-  if (G.isPrem) {
-    el.classList.add('is-prem');
-    el.innerHTML = `<div class="sp-card sp-card-active">
-      <span class="sp-card-active-ico">${anigmaIcone('crown')}</span>
-      <div><div class="sp-card-name">Tens o Premium</div>
-      <p class="sp-card-note">Aproveita todas as recompensas exclusivas da Época ${SP.numero} e +15% de XP.</p></div>
-      <span class="badge badge-gold">Ativo</span></div>`;
-    return;
-  }
-  const precoEur = SP.price_eur != null ? '€' + Number(SP.price_eur).toLocaleString('pt-PT', { minimumFractionDigits: 2 }) : '—';
-  el.innerHTML = `
-    <article class="sp-card sp-card-free">
-      <span class="sp-card-tag badge">Incluído</span>
-      <h3 class="sp-card-name">Gratuito</h3>
-      <div class="sp-card-price">€0</div>
-      <p class="sp-card-note">Sempre grátis com conta</p>
-      <ul class="sp-card-list">
-        <li>Acesso a todos os 75 níveis</li><li>Recompensas base por nível</li>
-        <li>Diamantes nos marcos</li><li>Títulos gratuitos desbloqueáveis</li>
-      </ul>
-      <div class="sp-card-cta sp-card-owned">${anigmaIcone('check')} Já incluído</div>
-    </article>
-    <article class="sp-card sp-card-premium">
-      <span class="sp-card-tag badge badge-gold">${anigmaIcone('star')} Recomendado</span>
-      <h3 class="sp-card-name">Premium</h3>
-      <div class="sp-card-price">${precoEur}</div>
-      <p class="sp-card-note">Pagamento único · esta época</p>
-      <ul class="sp-card-list">
-        <li>Tudo do plano gratuito</li><li>Linha extra de diamantes por nível</li>
-        <li>Avatares exclusivos do universo Frieren</li><li>Títulos animados únicos</li>
-        <li>Estilos de nome rúnicos e élficos</li><li>Frames de perfil exclusivos</li>
-        <li>+15% XP em todas as ações</li><li>Recompensa final lendária (nível 75)</li>
-      </ul>
-      <button type="button" class="btn btn-secondary btn-block sp-card-cta" disabled title="Pagamentos em euros ainda não estão disponíveis">${anigmaIcone('clock')} Em breve</button>
-    </article>
-    <article class="sp-card sp-card-gems">
-      <span class="sp-card-tag badge badge-accent">${anigmaIcone('gem')} Com gemas</span>
-      <h3 class="sp-card-name">Premium</h3>
-      <div class="sp-card-price">${(SP.price_gems ?? 0).toLocaleString()} <span class="sp-card-gem">${anigmaIcone('gem')}</span></div>
-      <p class="sp-card-note">Para os mais dedicados</p>
-      <ul class="sp-card-list">
-        <li>Exatamente igual ao Premium pago</li><li>Sem gastar dinheiro real</li>
-        <li>Requer muito grind: és capaz?</li><li>Apenas para verdadeiros fãs</li>
-      </ul>
-      ${spTerminou()
-        ? '<button type="button" class="btn btn-secondary btn-block sp-card-cta" disabled>Época terminada</button>'
-        : `<button type="button" class="btn btn-primary btn-block sp-card-cta" data-sp-acao="comprar-gemas">${anigmaIcone('gem')} Comprar com gemas</button>`}
-    </article>`;
-}
-
-// ── Progresso ─────────────────────────────────────────
 function renderProgress() {
-  const xpInLv = spXpInLv(G.xp);
-  const pct = Math.round((xpInLv / SP.xp_per_lv) * 100);
-  setText('spProgLv', `Nível ${G.level}`);
-  setText('spProgNext', Math.min(G.level + 1, SP.levels));
-  setText('spProgXp', `${xpInLv} / ${SP.xp_per_lv} XP`);
+  const maximo = G.level >= SP.levels;
+  const xp = maximo ? SP.xp_per_lv : spXpInLv(G.xp);
   setText('spHeroLv', G.level);
-  setTimeout(() => { const bar = document.getElementById('spBarInner'); if (bar) bar.style.width = pct + '%'; }, 300);
-  const ring = document.getElementById('spRing');
-  if (ring) {
-    ring.style.setProperty('--p', Math.round((Math.min(G.level, SP.levels) / SP.levels) * 100));
-    ring.setAttribute('aria-label', `Nível ${G.level} de ${SP.levels} do passe`);
-  }
+  setText('spProgXp', maximo ? 'Nível máximo' : `${xp} / ${SP.xp_per_lv} XP`);
+  document.getElementById('spBarInner').style.width = Math.round((xp / SP.xp_per_lv) * 100) + '%';
+  document.getElementById('spBar').setAttribute('aria-valuenow', String(xp));
 }
 
-// ── Níveis ────────────────────────────────────────────
-function renderLevels(scrollToLv) {
+// ── Premium ───────────────────────────────────────────
+// As vantagens são contadas das recompensas do catálogo, para nunca prometerem o que não está lá
+function renderPremium() {
+  const el = document.getElementById('spBuySection');
+  const diamantes = REWARDS.reduce((s, r) => s + (r.prem.d || 0), 0);
+  const titulos = REWARDS.reduce((s, r) => s + especiais(r.prem).filter(c => c.type === 'title').length, 0);
+  const vantagens = [
+    `${diamantes.toLocaleString('pt-PT')} diamantes ao longo dos ${SP.levels} níveis`,
+    `${titulos} títulos exclusivos`,
+    `+${Math.round(SP.premium_xp_bonus * 100)}% de XP em todos os jogos`,
+  ];
+  const euros = SP.price_eur != null ? Number(SP.price_eur).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : null;
+  const compra = G.isPrem || spTerminou() || SP.price_gems == null
+    ? `<span class="badge badge-gold">${G.isPrem ? `${anigmaIcone('check')} Ativo nesta época` : 'Já não está à venda'}</span>`
+    : `<span class="sp-premium-preco"><img src="/imagens/loja/diamante.svg" alt="" width="26" height="26">${SP.price_gems.toLocaleString('pt-PT')}<span class="sr-only"> diamantes</span></span>
+       <button type="button" class="btn btn-primary" data-sp-acao="comprar-gemas">Comprar Premium</button>
+       ${euros ? `<span class="sp-premium-nota">O pagamento em euros (${euros}) ainda não está disponível.</span>` : ''}`;
+  el.innerHTML = `
+    <div>
+      <h2 class="sp-premium-title">${G.isPrem ? 'Tens o Passe Premium' : 'Passe Premium'}</h2>
+      <p class="sp-premium-desc">${G.isPrem ? 'As recompensas douradas de cada nível são tuas. Não te esqueças de as receber.' : 'Desbloqueia a recompensa dourada de cada nível, incluindo os que já passaste.'}</p>
+      <div class="sp-premium-compra">${compra}</div>
+    </div>
+    <img class="sp-premium-arte" src="/imagens/loja/premium.svg" alt="" width="176" height="176">
+    <ul class="sp-premium-lista">${vantagens.map(v => `<li>${anigmaIcone('check')} ${v}</li>`).join('')}</ul>`;
+}
+
+// ── Recompensas ───────────────────────────────────────
+const especiais = rew => [rew.special, rew.special2, rew.special3].filter(Boolean);
+const temAlgo = rew => !!(rew.special || rew.d);
+const recebidas = () => (Array.isArray(G.profile?.season_claimed_rewards) ? G.profile.season_claimed_rewards : []);
+
+function renderLevels() {
   const scroll = document.getElementById('spLevelsScroll');
-  if (!scroll) return;
-  // 1.ª vez (ainda sem trilho): vai para o nível atual em vez de repor scrollLeft = 0
+  // 1.ª vez: abre com o nível atual à vista; depois fica onde o jogador estava
   const primeira = !scroll.querySelector('.sp-levels-inner');
-  const savedScroll = (scrollToLv !== undefined || primeira) ? null : scroll.scrollLeft;
-  const claimed = Array.isArray(G.profile?.season_claimed_rewards) ? G.profile.season_claimed_rewards : [];
+  const antes = scroll.scrollLeft;
+  const claimed = recebidas();
 
-  const temPendentes = REWARDS.some(r => {
-    if (G.level < r.lv) return false;
-    return !claimed.includes(`f${r.lv}`) || (G.isPrem && !claimed.includes(`p${r.lv}`));
-  });
-
-  let btnTudo = document.getElementById('spBtnReceberTudo');
-  if (!btnTudo) {
-    const trackHeader = document.querySelector('.sp-track-header');
-    if (trackHeader) {
-      btnTudo = document.createElement('button');
-      btnTudo.id = 'spBtnReceberTudo'; btnTudo.type = 'button'; btnTudo.className = 'btn btn-primary btn-sm sp-btn-tudo'; btnTudo.onclick = receberTudo;
-      (trackHeader.querySelector('.sp-track-tools') || trackHeader).prepend(btnTudo);
-    }
-  }
-  if (btnTudo) {
-    btnTudo.innerHTML = temPendentes ? `${spIco('gift')} Receber tudo` : `${anigmaIcone('check')} Tudo recebido`;
-    btnTudo.disabled = !temPendentes;
-    btnTudo.classList.toggle('btn-primary', temPendentes);
-    btnTudo.classList.toggle('btn-secondary', !temPendentes);
-  }
+  const pendentes = REWARDS.filter(r => G.level >= r.lv).reduce((n, r) => n
+    + (temAlgo(r.free) && !claimed.includes(`f${r.lv}`) ? 1 : 0)
+    + (G.isPrem && temAlgo(r.prem) && !claimed.includes(`p${r.lv}`) ? 1 : 0), 0);
+  const btnTudo = document.getElementById('spBtnReceberTudo');
+  btnTudo.hidden = !pendentes || spTerminou();
+  btnTudo.disabled = false;
+  btnTudo.textContent = `Receber tudo (${pendentes})`;
 
   const inner = document.createElement('div');
   inner.className = 'sp-levels-inner';
-
   REWARDS.forEach(r => {
     const unlocked = G.level >= r.lv;
     const current = G.level === r.lv;
-    const milestone = MILESTONES.includes(r.lv);
-    const claimedF = claimed.includes(`f${r.lv}`);
-    const claimedP = claimed.includes(`p${r.lv}`);
-
     const cell = document.createElement('div');
-    cell.dataset.lv = r.lv;
-    cell.className = ['sp-level-cell', unlocked ? 'unlocked' : '', current ? 'current' : '', milestone ? 'milestone' : '', r.lv === SP.levels ? 'final' : ''].filter(Boolean).join(' ');
+    cell.className = `sp-level-cell${unlocked ? ' unlocked' : ''}${current ? ' current' : ''}`;
     cell.setAttribute('role', 'group');
     cell.setAttribute('aria-label', `Nível ${r.lv}${current ? ' (atual)' : ''}`);
     cell.innerHTML = `
-      <div class="sp-slot sp-slot-prem">${buildRew(r.prem, unlocked, G.isPrem, claimedP, true, r.lv)}</div>
-      <div class="sp-lv-badge"><span>${r.lv === SP.levels ? spIco('flag') : r.lv}</span></div>
-      <div class="sp-slot sp-slot-free">${buildRew(r.free, unlocked, true, claimedF, false, r.lv)}</div>
-    `;
+      <div class="sp-cartao">
+        <h3 class="sp-cartao-nivel">Nível ${r.lv}</h3>
+        ${cartaoRecompensa(r.free, r.lv, false, unlocked, claimed.includes(`f${r.lv}`))}
+        ${cartaoRecompensa(r.prem, r.lv, true, unlocked, claimed.includes(`p${r.lv}`))}
+      </div>
+      <div class="sp-ponto" aria-hidden="true"><span>${unlocked ? anigmaIcone('check') : ''}</span></div>`;
     inner.appendChild(cell);
   });
-
-  scroll.innerHTML = '';
-  scroll.appendChild(inner);
-
-  setTimeout(() => {
-    if (scrollToLv !== undefined) {
-      const targetCell = inner.querySelector(`[data-lv="${scrollToLv}"]`);
-      if (targetCell) scroll.scrollLeft = targetCell.offsetLeft - (scroll.offsetWidth / 2 - targetCell.offsetWidth / 2);
-    } else if (savedScroll !== null) {
-      scroll.scrollLeft = savedScroll;
-    } else {
-      const idx = Math.max(0, G.level - 3);
-      const cells = inner.querySelectorAll('.sp-level-cell');
-      if (cells[idx]) scroll.scrollLeft = cells[idx].offsetLeft - 16;
-    }
-  }, 80);
+  scroll.replaceChildren(inner);
+  const atras = scroll.clientWidth < 700 ? 2 : 3; // no telemóvel só cabem 2 cartões: o atual fica em 2.º
+  scroll.scrollLeft = primeira ? inner.children[Math.max(0, G.level - atras)].offsetLeft : antes;
+  marcarSetas();
 }
 
-function buildRew(rew, unlocked, hasAccess, claimed, isPrem, lv) {
-  const cls = isPrem ? 'sp-rew-prem' : 'sp-rew-free';
-  const btnCls = isPrem ? 'prem-btn' : 'free-btn';
+function cartaoRecompensa(rew, lv, isPrem, unlocked, claimed) {
+  const plano = `<span class="sp-rew-plano">${isPrem ? 'Premium' : 'Grátis'}</span>`;
+  const classe = `sp-rew${isPrem ? ' sp-rew-prem' : ''}${claimed ? ' claimed' : ''}`;
+  if (!temAlgo(rew)) return `<div class="${classe}">${plano}<span class="sp-rew-vazio">Sem recompensa</span></div>`;
 
-  if (claimed) {
-    return `<div class="${cls} claimed"><div class="sp-rew-icon">${anigmaIcone('check')}</div><div class="sp-rew-sub">Recebido</div></div><button type="button" class="sp-rew-btn done-btn" disabled>Recebido</button>`;
-  }
-  if (!hasAccess && isPrem) {
-    return `<div class="${cls} locked-prem"><div class="sp-rew-icon">${anigmaIcone('lock')}</div><div class="sp-rew-sub">Premium</div></div><button type="button" class="sp-rew-btn prem-btn" data-sp-acao="ir-compra" style="${!unlocked ? 'display:none;' : ''}">Desbloquear</button>`;
-  }
+  const [principal, ...outros] = especiais(rew);
+  const img = principal ? `/imagens/passe/${SP_ARTE.includes(principal.type) ? principal.type : 'passe'}.svg` : '/imagens/loja/diamante.svg';
+  const nome = principal
+    ? (principal.type === 'title' ? principal.val : principal.name || capType(principal.type))
+    : `${rew.d} diamantes`;
+  const extra = [...outros.map(o => capType(o.type)), principal && rew.d ? `${rew.d} diamantes` : ''].filter(Boolean).join(' + ');
 
-  let content, vazio = false;
-  if (rew.special) {
-    const icon = spIco(SP_ICO_TIPO[rew.special.type] || 'gift');
-    const label = rew.special.type === 'title' ? rew.special.val.slice(0, 14) : capType(rew.special.type);
-    content = `<div class="sp-rew-icon">${icon}</div><div class="sp-rew-val">${anigmaEscape(label)}</div>`;
-    if (rew.special2) content += `<div class="sp-rew-sub">+${anigmaEscape(capType(rew.special2.type))}</div>`;
-  } else if (rew.d) {
-    content = `<div class="sp-rew-icon sp-rew-gem">${anigmaIcone('gem')}</div><div class="sp-rew-val num">${rew.d}</div>`;
-  } else {
-    vazio = true;
-    content = `<div class="sp-rew-icon sp-rew-none" aria-label="Sem recompensa">—</div>`;
-  }
+  let pe;
+  if (claimed) pe = `<span class="sp-estado sp-estado-feito">${anigmaIcone('check')}<span class="sr-only">Recebido</span></span>`;
+  else if (!unlocked) pe = `<span class="sp-estado sp-estado-fechado">${anigmaIcone('lock')}<span class="sr-only">Bloqueado</span></span>`;
+  else if (isPrem && !G.isPrem) pe = `<button type="button" class="sp-estado sp-estado-fechado" style="border:0;background:none" data-sp-acao="ir-compra" title="Precisas do Premium" aria-label="Precisas do Premium para receber">${anigmaIcone('lock')}</button>`;
+  else pe = `<button type="button" class="sp-rew-btn" data-sp-receber="${isPrem ? 'p' : 'f'}${lv}" data-lv="${lv}" aria-label="Receber ${anigmaEscape(nome)}">Receber</button>`;
 
-  return `<div class="${cls}${vazio ? ' empty' : ''}${unlocked && !vazio ? ' ready' : ''}">${content}</div><button type="button" class="sp-rew-btn ${btnCls}" style="${!unlocked ? 'display:none;' : ''}" data-sp-receber="${isPrem ? 'p' : 'f'}${lv}" data-lv="${lv}">Receber</button>`;
+  return `<div class="${classe}">${plano}
+    <img class="sp-rew-arte" src="${img}" alt="" width="76" height="76" draggable="false">
+    <span class="sp-rew-nome">${anigmaEscape(nome)}</span>
+    ${extra ? `<span class="sp-rew-extra">+ ${anigmaEscape(extra)}</span>` : ''}
+    <div class="sp-rew-pe">${pe}</div></div>`;
 }
 
-function capType(t) { return { avatar: 'Avatar', title: 'Título', style: 'Estilo', frame: 'Frame', banner: 'Banner' }[t] || t; }
+const SP_ARTE = ['avatar', 'title', 'style', 'frame', 'banner']; // public/imagens/passe/<tipo>.svg
+function capType(t) { return { avatar: 'Avatar', title: 'Título', style: 'Estilo de nome', frame: 'Moldura', banner: 'Banner' }[t] || t; }
+
+function marcarSetas() {
+  const el = document.getElementById('spLevelsScroll');
+  document.querySelector('.sp-seta-ant').disabled = el.scrollLeft < 8;
+  document.querySelector('.sp-seta-seg').disabled = el.scrollLeft + el.clientWidth > el.scrollWidth - 8;
+}
+
+// ── Missões de hoje ───────────────────────────────────
+// Não há missões no servidor: são os jogos do dia, que é de onde vem o XP. O estado lê-se de
+// game_claims (só o servidor escreve lá; dia UTC) e o valor de cada fonte vem de catalogo_sp_xp.
+async function renderMissoes(xp) {
+  const v = f => Number(xp[f]) || 0;
+  const { data, error } = await supabaseClient.from('game_claims').select('jogo,pontos,tentativas,ganhou')
+    .eq('user_id', G.profile.id).eq('dia', new Date().toISOString().slice(0, 10));
+  if (error) console.warn('[missões]', error.message);
+  const hoje = Object.fromEntries((data || []).map(c => [c.jogo, c]));
+  const jogos = Object.values(JOGOS);
+
+  const missoes = jogos.map(j => {
+    const c = hoje[j.sufixo];
+    const tent = Number(c?.tentativas) || 0;
+    const base = !c ? v('jogar') + v('primeira_tent')
+      : v('jogar') + (!c.ganhou ? 0 : tent === 1 ? v('primeira_tent') : tent <= 3 ? v('acertar_top3') : v('acertar'));
+    return {
+      feito: !!c,
+      media: `<img class="sp-missao-img" src="${CAPAS}${j.capa}" alt="" width="128" height="80" loading="lazy">`,
+      nome: `Descobre o personagem de ${j.nome}`,
+      texto: !c ? 'Quanto menos tentativas, mais XP.' : c.ganhou && tent ? `Acertaste à ${tent}.ª tentativa.` : 'Jogo de hoje terminado.',
+      xp: !c ? `até ${base} XP` : tent ? `${base} XP` : '',
+      acao: `<a class="btn btn-secondary btn-sm" href="/jogos/${j.pagina}" aria-label="Jogar ${j.nome}">Jogar</a>`,
+    };
+  });
+  const jogou = missoes.some(m => m.feito);
+  missoes.push({
+    feito: jogou,
+    media: `<span class="sp-missao-img sp-missao-ico">${anigmaIcone('flame')}</span>`,
+    nome: 'Mantém o teu streak',
+    texto: jogou ? 'O dia de hoje já conta.' : 'Termina pelo menos um jogo hoje.',
+    xp: `${v('streak')} XP`,
+    acao: '',
+  });
+
+  document.getElementById('spMissoesLista').innerHTML = missoes.map(m => `<li class="sp-missao">${m.media}
+    <div class="sp-missao-txt"><h3>${m.nome}</h3><p>${m.texto}</p></div>
+    <span class="sp-missao-xp">${m.xp}</span>
+    <div class="sp-missao-fim">${m.feito ? `<span class="sp-estado sp-estado-feito">${anigmaIcone('check')}<span class="sr-only">Feita</span></span>` : m.acao}</div></li>`).join('');
+
+  const conta = document.getElementById('spMissoesConta');
+  conta.hidden = !!error;
+  conta.textContent = `${missoes.filter(m => m.feito).length}/${missoes.length}`;
+  const total = Number(hoje.sp_xp?.pontos) || 0;
+  setText('spXpHoje', error ? '--' : total);
+  document.getElementById('spXpHojeBarra').style.width = Math.min(100, Math.round((total / SP_XP_DIA) * 100)) + '%';
+  document.getElementById('spXpTabela').innerHTML = [
+    ['Terminar o jogo', 'jogar'], ['Acertar', 'acertar'], ['Acertar em 2 ou 3 tentativas', 'acertar_top3'],
+    ['Acertar à primeira', 'primeira_tent'],
+  ].map(([t, f]) => `<div><dt>${t}</dt><dd>+${v(f)} XP</dd></div>`).join('');
+}
+const SP_XP_DIA = 600; // teto diário (anigma_sp_xp_dar, 07_catalogo.sql)
+
+function mudarSeparador(nome) {
+  for (const [id, painel] of [['Recompensas', 'recompensas'], ['Missoes', 'missoes']]) {
+    const ativo = painel === nome;
+    const tab = document.getElementById(`spTab${id}`);
+    tab.classList.toggle('active', ativo);
+    tab.setAttribute('aria-selected', String(ativo));
+    document.getElementById(`spPainel${id}`).hidden = !ativo;
+  }
+}
 
 // ── Receber ───────────────────────────────────────────
 // Diamantes e cosméticos: pelo RPC anigma_sp_receber (calculados e gravados no servidor).
@@ -317,7 +308,7 @@ function _spRecompensa(chave) {
 
 let _spAReceber = false;
 
-async function receber(key, isPrem, lv) {
+async function receber(key) {
   if (!G.session || !G.profile || _spAReceber) return;
   if (spTerminou()) { await anigmaAlert('A época já terminou: as recompensas já não podem ser recebidas.'); return; }
   const claimed = Array.isArray(G.profile.season_claimed_rewards) ? [...G.profile.season_claimed_rewards] : [];
@@ -341,8 +332,7 @@ async function receber(key, isPrem, lv) {
     G.profile.season_claimed_rewards = claimed;
     atualizarHeaderStats(G.profile.diamantes, null);
     mostrarToast(rew);
-    renderLevels(lv);
-    initDrag();
+    renderLevels();
   } finally {
     _spAReceber = false;
   }
@@ -395,7 +385,7 @@ async function receberTudo() {
   if (!G.session || !G.profile || _spAReceber) return;
   if (spTerminou()) { await anigmaAlert('A época já terminou: as recompensas já não podem ser recebidas.'); return; }
   const btn = document.getElementById('spBtnReceberTudo');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ A processar...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'A receber...'; }
 
   _spAReceber = true;
   try {
@@ -411,7 +401,7 @@ async function receberTudo() {
     const cred = await _spCreditar(candidatas);
     if (!cred.ok) {
       await anigmaAlert('Não foi possível receber: ' + (cred.error?.message || 'erro'));
-      if (btn) { btn.disabled = false; btn.textContent = '✦ Receber Tudo'; }
+      if (btn) { btn.disabled = false; renderLevels(); }
       return;
     }
 
@@ -431,13 +421,14 @@ async function receberTudo() {
     G.profile.diamantes = cred.diamantes ?? G.profile.diamantes;
 
     G.profile.season_claimed_rewards = novasClaimed;
+    atualizarHeaderStats(G.profile.diamantes, null);
     if (totalDiamantes > 0) animarDiamantes(totalDiamantes);
 
     const toastSub = itens.length > 0
       ? `+${totalDiamantes} 💎 · ${itens.slice(0, 2).join(' · ')}${itens.length > 2 ? ` +${itens.length - 2} mais` : ''}`
       : `+${totalDiamantes} 💎 adicionados`;
     _spToast('🎁', 'Tudo Recebido!', toastSub, 3500);
-    renderLevels(); initDrag();
+    renderLevels();
   } finally {
     _spAReceber = false;
   }
@@ -476,19 +467,20 @@ document.addEventListener('click', (e) => {
   if (!b || !document.getElementById('spMain')?.contains(b)) return;
   if (b.dataset.spReceber) {
     const chave = b.dataset.spReceber;
-    receber(chave, chave[0] === 'p', Number(b.dataset.lv));
+    receber(chave);
   } else if (b.dataset.spAcao === 'comprar-gemas') comprarPremGemas();
   else if (b.dataset.spAcao === 'ir-compra') irParaCompra();
 });
 
-// Setas do trilho: deslizam ~80% da largura visível
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-sp-scroll]');
+// Separadores, «Receber tudo» e setas do trilho (cada seta avança todos os cartões à vista)
+document.querySelectorAll('[data-sp-tab]').forEach(b => b.addEventListener('click', () => mudarSeparador(b.dataset.spTab)));
+document.getElementById('spBtnReceberTudo').addEventListener('click', receberTudo);
+document.getElementById('spLevelsScroll').addEventListener('scroll', marcarSetas, { passive: true });
+document.querySelectorAll('[data-sp-scroll]').forEach(b => b.addEventListener('click', () => {
   const el = document.getElementById('spLevelsScroll');
-  if (!b || !el) return;
   const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollBy({ left: Number(b.dataset.spScroll) * el.clientWidth * 0.8, behavior: reduzir ? 'auto' : 'smooth' });
-});
+  el.scrollBy({ left: Number(b.dataset.spScroll) * el.clientWidth, behavior: reduzir ? 'auto' : 'smooth' });
+}));
 
 // ── Comprar Premium ───────────────────────────────────
 // Pagamento em euros ainda não existe: o botão mostra «Em breve» e nada é ativado.
@@ -512,6 +504,7 @@ async function comprarPremGemas() {
     const rpc = await anigmaRpc('anigma_comprar', { p_item: 'sp_premium' });
     if (rpc.ok) {
       G.profile.diamantes = rpc.data?.diamantes ?? (atual - custo);
+      atualizarHeaderStats(G.profile.diamantes, null);
       mostrarPremAtivado();
       return;
     }
@@ -527,29 +520,6 @@ function mostrarPremAtivado() {
   setTimeout(() => location.reload(), 2800);
 }
 
-
-// ── Fundo animado ─────────────────────────────────────
-function initBg() {
-  const starsEl = document.getElementById('spStars');
-  if (starsEl) {
-    for (let i = 0; i < 120; i++) {
-      const s = document.createElement('div'); s.className = 'sp-star';
-      const sz = Math.random() * 2 + 0.5;
-      s.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random() * 100}%;top:${Math.random() * 100}%;--dur:${2 + Math.random() * 4}s;--delay:${Math.random() * 5}s;--lo:${0.05 + Math.random() * 0.1};--hi:${0.4 + Math.random() * 0.5};`;
-      starsEl.appendChild(s);
-    }
-  }
-  const runesEl = document.getElementById('spRunes');
-  const runeChars = ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᚹ', 'ᚺ', 'ᚾ', 'ᛁ', 'ᛃ', 'ᛇ', 'ᛈ', 'ᛉ', 'ᛊ', 'ᛏ', 'ᛒ', 'ᛖ', 'ᛗ', 'ᛚ', 'ᛜ', 'ᛞ', 'ᛟ'];
-  if (runesEl) {
-    for (let i = 0; i < 18; i++) {
-      const r = document.createElement('div'); r.className = 'sp-rune';
-      r.textContent = runeChars[Math.floor(Math.random() * runeChars.length)];
-      r.style.cssText = `left:${Math.random() * 100}%;--sz:${0.8 + Math.random() * 1.2}rem;--dur:${18 + Math.random() * 20}s;--delay:${Math.random() * 18}s;`;
-      runesEl.appendChild(r);
-    }
-  }
-}
 
 // ── Drag scroll ───────────────────────────────────────
 function initDrag() {

@@ -1,7 +1,9 @@
 // estilos-nome.js — Estilos de Nome ANIGMA (catálogo, raridades e aplicação a um elemento)
 
 import { anigmaInjetarCss } from '../core/util.js';
-// CSS dos estilos (classes .ns-*): fica depois do CSS da página, como sempre
+// CSS dos estilos (classes .ns-*): fica depois do CSS da página, como sempre, para lhe ganhar.
+// O vite.config.js também o liga no HTML, mas aí vem antes: serve só para o nome no cabeçalho já
+// aparecer com o estilo certo na primeira pintura.
 import cssEstilosNome from '../../css/componentes/estilos-nome.css?inline';
 
 anigmaInjetarCss('name-styles-css', cssEstilosNome);

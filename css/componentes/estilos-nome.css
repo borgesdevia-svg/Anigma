@@ -93,3 +93,16 @@
 .ns-forest     { background:linear-gradient(135deg,#4ade80,#16a34a,#22d3ee); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:800; }
 .ns-crimson    { color:#c0392b; font-weight:800; letter-spacing:1px; text-shadow:1px 1px 0 #7b0f0f; }
 .ns-white-soul { color:#fff; font-weight:800; letter-spacing:2px; text-shadow:0 0 8px rgba(255,255,255,0.7),0 1px 0 #aaa; }
+
+/* FUNDO BRANCO: «Alma Branca» e «Chamas de Rengoku» ganham uma placa escura, à medida do nome.
+   A margem negativa anula a folga, para não mexer no layout. A escolha de estilo do perfil fica
+   de fora: a pré-visualização já é escura (css/paginas/perfil.css). */
+body.light-mode :is(.ns-white-soul, .ns-kira):not(.name-style-preview) { background:#141414; border-radius:6px; padding:2px 6px; margin:-2px -6px; }
+/* Pódio: o max-width conta com a folga; sem folga em cima e em baixo, para as duas linhas do
+   telemóvel não deixarem espreitar uma terceira */
+body.light-mode .podium-name:is(.ns-white-soul, .ns-kira) { max-width:calc(100% + 12px); padding-block:0; margin-block:0; }
+/* Onde o nome esticava até ao fim da linha: fica à medida do texto e o que vem a seguir encosta à direita */
+body.light-mode :is(#headerUsername, .rank-nome):is(.ns-white-soul, .ns-kira) { flex:0 1 auto; }
+body.light-mode :is(#headerUsername:is(.ns-white-soul, .ns-kira) ~ .ico, .rank-nome:is(.ns-white-soul, .ns-kira) ~ .rank-pts) { margin-left:auto; }
+/* Sorteio da loja (cartão branco): a folga lateral é uma sombra, que não alarga o cartão */
+body.light-mode .gacha-card > .name-style-preview:is(.ns-white-soul, .ns-kira) { width:fit-content; max-width:100%; margin-inline:auto; border-radius:8px; background:#141414; box-shadow:-10px 0 #141414, 10px 0 #141414; }

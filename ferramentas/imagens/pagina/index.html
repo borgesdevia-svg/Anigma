@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Imagens das personagens · Anigma</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/estilo.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#trabalho">Saltar para os resultados</a>
+  <div class="ferramenta">
+    <aside class="lista-lado">
+      <h1>Imagens</h1>
+      <div class="separadores" id="jogos" role="group" aria-label="Jogo"></div>
+      <label class="field">
+        <span class="field-label">Filtrar por nome</span>
+        <input class="input" id="filtro" type="search" autocomplete="off">
+      </label>
+      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <div class="marcar">
+        <button class="btn btn-secondary btn-sm" id="marcarSemFoto" type="button">Marcar os sem foto</button>
+        <button class="btn btn-ghost btn-sm" id="limparMarcados" type="button" hidden>Desmarcar</button>
+      </div>
+      <ul class="personagens" id="personagens"></ul>
+    </aside>
+
+    <main id="trabalho" tabindex="-1">
+      <p class="aviso" id="avisoPasta" hidden></p>
+      <form class="opcoes" id="opcoes">
+        <fieldset>
+          <legend>Quantas</legend>
+          <div class="grupo">
+            <label class="escolha"><input type="radio" name="quantidade" value="3"><span>Poucas (3)</span></label>
+            <label class="escolha"><input type="radio" name="quantidade" value="9" checked><span>Normal (9)</span></label>
+            <label class="escolha"><input type="radio" name="quantidade" value="24"><span>Muitas (24)</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Fontes</legend>
+          <div class="grupo" id="fontes"></div>
+        </fieldset>
+        <div class="fila" id="fila" hidden>
+          <button class="btn btn-primary" id="procurarMarcados" type="button"></button>
+          <button class="btn btn-secondary" id="parar" type="button" hidden>Parar</button>
+          <button class="btn btn-secondary" id="voltarFila" type="button" hidden></button>
+        </div>
+      </form>
+      <p class="estado" id="estadoGeral" role="status"></p>
+      <div id="grupos"><p class="vazio">Escolhe uma personagem na lista para procurar fotos dela. Para várias de seguida, marca as caixas.</p></div>
+    </main>
+
+    <form class="gravar" id="gravar">
+      <label class="field"><span class="field-label">Recorte</span>
+        <select class="input" id="recorte"><option value="quadrado">Quadrado</option><option value="original">Original</option></select>
+      </label>
+      <label class="field"><span class="field-label">Tamanho máximo</span>
+        <select class="input" id="maximo"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="0">Original</option></select>
+      </label>
+      <label class="field"><span class="field-label">Qualidade: <output id="qualidadeTexto">85</output></span>
+        <input id="qualidade" type="range" min="50" max="100" value="85">
+      </label>
+      <label class="escolha"><input type="checkbox" id="usar" checked><span>Usar no jogo se ainda não tiver foto</span></label>
+      <button class="btn btn-primary" id="guardar" type="submit" disabled>Guardar</button>
+    </form>
+  </div>
+</body>
+</html>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANIGMA — Season Pass · Época 2: Frieren</title>
   <meta name="description" content="Season Pass do ANIGMA: sobe de nível a jogar e recebe avatares, títulos e diamantes.">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#050505">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ANIGMA">
   <meta property="og:title" content="ANIGMA — Season Pass · Época 2: Frieren">
@@ -16,27 +16,19 @@
   <meta property="og:image" content="https://anigma-xi.vercel.app/imagens/logo-site.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/imagens/logo-site.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/paginas/season-pass.css">
 </head>
 <body>
 
   <div class="page-transition" id="pageTransition"></div>
-  <div class="sakura-container" id="sakuraContainer"></div>
-  <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
-  <div class="bg-photo"></div>
-  <div class="bg-overlay"></div>
 
-<!-- SEM SESSÃO -->
-  <div class="sp-guest-wall" id="spGuestWall" style="display:none;">
+<!-- SEM SESSÃO (qual dos dois blocos se vê até o JS confirmar a sessão: css/paginas/season-pass.css) -->
+  <div class="sp-guest-wall" id="spGuestWall">
     <div class="sp-guest-inner panel panel-feature">
-      <span class="sp-guest-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v2z"/><path d="M14 5v14" stroke-dasharray="2 3"/></svg></span>
-      <p class="eyebrow">Season Pass</p>
+      <img class="sp-guest-arte" src="/imagens/passe/passe.svg" alt="" width="160" height="120">
       <h1 class="sp-guest-title">Sobe de nível e ganha recompensas</h1>
-      <p>Cria uma conta gratuita para aceder ao Season Pass e desbloquear as recompensas exclusivas da época atual.</p>
+      <p>Cria uma conta gratuita para aceder ao passe e desbloquear as recompensas da época atual.</p>
       <div class="sp-guest-btns">
         <a href="register.html" class="btn btn-primary btn-lg">Criar conta grátis</a>
         <a href="login.html" class="btn btn-secondary btn-lg">Já tenho conta</a>
@@ -45,103 +37,69 @@
   </div>
 
   <!-- MAIN -->
-  <main class="sp-main" id="spMain" style="display:none;">
+  <main class="sp-main a-carregar" id="spMain">
 
-    <!-- CABEÇALHO: época + progresso -->
+    <!-- CABEÇALHO: época, nível e XP -->
     <section class="sp-hero" aria-labelledby="spTitulo">
+      <img class="sp-hero-arte" src="/imagens/animes/demon-slayer.webp" alt="" width="1920" height="1080" decoding="async">
+      <img class="sp-hero-passe" src="/imagens/passe/passe.svg" alt="" width="200" height="150">
       <div class="sp-hero-info">
-        <p class="sp-hero-season eyebrow" id="spHeroSeason">Época 2</p>
-        <h1 class="sp-hero-title" id="spTitulo">Frieren <span class="sp-hero-subtitle">Além da jornada</span></h1>
-        <p class="sp-hero-quote">«Ela viajou durante mil anos para encontrar magia que fizesse as pessoas sorrirem.»</p>
-        <div class="sp-hero-meta">
-          <span class="badge"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg> Termina em <strong id="spDaysLeft">--</strong> dias</span>
+        <div class="sp-hero-topo">
+          <h1 class="sp-hero-title" id="spTitulo">Passe de Batalha</h1>
+          <span class="badge badge-accent" id="spHeroSeason">Época 2</span>
           <span id="spPremBadge" class="badge">Gratuito</span>
         </div>
+        <p class="sp-hero-desc">Joga todos os dias, ganha XP e desbloqueia recompensas em 75 níveis.</p>
+        <p class="sp-hero-fim"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> <span id="spDaysLeft">Termina em -- dias</span></p>
       </div>
-
       <div class="sp-hero-progress">
-        <div class="sp-ring" id="spRing" role="img" aria-label="Nível do passe">
-          <div class="sp-ring-inner">
-            <span class="sp-ring-label">Nível</span>
-            <strong class="sp-ring-lv" id="spHeroLv">1</strong>
-            <span class="sp-ring-max">de 75</span>
-          </div>
+        <div class="sp-nivel"><span>Nível</span><strong id="spHeroLv">1</strong></div>
+        <div class="sp-bar-outer" id="spBar" role="progressbar" aria-label="XP para o próximo nível" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0">
+          <div class="sp-bar-inner" id="spBarInner" style="width:0%"></div>
         </div>
-        <div class="sp-progress-section">
-          <div class="sp-progress-top">
-            <div>
-              <div class="sp-prog-lv" id="spProgLv">Nível 1</div>
-              <div class="sp-prog-next">Próximo: nível <span id="spProgNext">2</span></div>
-            </div>
-            <div class="sp-prog-xp num" id="spProgXp">0 / 200 XP</div>
-          </div>
-          <div class="sp-bar-outer">
-            <div class="sp-bar-inner" id="spBarInner" style="width:0%"></div>
-          </div>
-        </div>
+        <span class="sp-prog-xp" id="spProgXp">0 / 200 XP</span>
+        <button type="button" class="btn btn-primary sp-ver-missoes" data-sp-tab="missoes">Ver missões <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="14 6 20 12 14 18"/></svg></button>
       </div>
     </section>
 
-    <!-- COMO GANHAR XP -->
-    <section class="sp-xp" aria-label="Como ganhar XP">
-      <h2 class="sp-xp-title">Como ganhar XP</h2>
-      <ul class="sp-xp-pills">
-        <li class="sp-xp-pill"><span class="sp-xp-ico pista pista-vazia" aria-hidden="true">▶</span> Jogar <strong>+2 XP</strong></li>
-        <li class="sp-xp-pill"><span class="sp-xp-ico pista pista-verde" aria-hidden="true">✓</span> Acertar <strong>+15 XP</strong></li>
-        <li class="sp-xp-pill"><span class="sp-xp-ico pista pista-amarelo" aria-hidden="true">3</span> Top 3 tentativas <strong>+35 XP</strong></li>
-        <li class="sp-xp-pill"><span class="sp-xp-ico pista pista-verde" aria-hidden="true">1</span> À 1.ª tentativa <strong>+80 XP</strong></li>
-        <li class="sp-xp-pill"><span class="sp-xp-ico pista pista-vermelho" aria-hidden="true">🔥</span> Streak <strong>+8 XP</strong></li>
-      </ul>
-    </section>
-
-    <!-- TRILHO DE RECOMPENSAS -->
-    <section class="sp-track-section" aria-labelledby="spTrackTitulo">
-      <div class="sp-track-header">
-        <div>
-          <h2 class="section-title" id="spTrackTitulo">Recompensas por nível</h2>
-          <p class="section-sub">Desliza para ver os 75 níveis. A linha de cima é Premium, a de baixo é grátis.</p>
-        </div>
-        <div class="sp-track-tools">
-          <div class="rail-nav">
-            <button type="button" class="btn btn-secondary btn-icon btn-sm" data-sp-scroll="-1" aria-label="Níveis anteriores"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button>
-            <button type="button" class="btn btn-secondary btn-icon btn-sm" data-sp-scroll="1" aria-label="Níveis seguintes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
-          </div>
-        </div>
+    <!-- SEPARADORES -->
+    <div class="sp-tabs">
+      <div class="sp-tabs-lista" role="tablist" aria-label="Passe">
+        <button type="button" class="sp-tab active" role="tab" id="spTabRecompensas" aria-controls="spPainelRecompensas" aria-selected="true" data-sp-tab="recompensas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8c-2-4-6-4-6-1.500S9 8 12 8zm0 0c2-4 6-4 6-1.500S15 8 12 8z"/></svg> Recompensas</button>
+        <button type="button" class="sp-tab" role="tab" id="spTabMissoes" aria-controls="spPainelMissoes" aria-selected="false" data-sp-tab="missoes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg> Missões <span class="sp-tab-conta" id="spMissoesConta" hidden></span></button>
       </div>
+      <button type="button" class="btn btn-primary btn-sm" id="spBtnReceberTudo" hidden></button>
+    </div>
 
+    <!-- RECOMPENSAS: um cartão por nível, a toda a largura -->
+    <section id="spPainelRecompensas" role="tabpanel" aria-labelledby="spTabRecompensas">
       <div class="sp-track">
-        <div class="sp-lanes" aria-hidden="true">
-          <span class="sp-lane sp-lane-prem"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg><span>Premium</span></span>
-          <span class="sp-lane sp-lane-lv">Nível</span>
-          <span class="sp-lane sp-lane-free"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/></svg><span>Grátis</span></span>
-        </div>
-        <div class="sp-levels-scroll" id="spLevelsScroll" tabindex="0" aria-label="Trilho de recompensas">
+        <button type="button" class="sp-seta sp-seta-ant" data-sp-scroll="-1" aria-label="Níveis anteriores"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button>
+        <div class="sp-levels-scroll" id="spLevelsScroll" tabindex="0" role="group" aria-label="Recompensas por nível">
           <div class="sp-loading"><div class="loading-spinner"></div></div>
         </div>
+        <button type="button" class="sp-seta sp-seta-seg" data-sp-scroll="1" aria-label="Níveis seguintes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
       </div>
     </section>
 
-    <!-- PLANOS -->
-    <section class="sp-buy-wrap" aria-labelledby="spPlanosTitulo">
-      <div class="section-head">
-        <h2 class="section-title" id="spPlanosTitulo">Planos do passe</h2>
+    <!-- MISSÕES: o que dá XP hoje (season-pass.js lê os jogos de hoje da conta) -->
+    <section id="spPainelMissoes" role="tabpanel" aria-labelledby="spTabMissoes" hidden>
+      <div class="sp-missoes">
+        <ul class="sp-missoes-lista" id="spMissoesLista"></ul>
+        <aside class="sp-xp">
+          <h2 class="sp-xp-title">XP de hoje</h2>
+          <p class="sp-xp-hoje"><strong id="spXpHoje">--</strong> de 600</p>
+          <div class="sp-bar-outer"><div class="sp-bar-inner" id="spXpHojeBarra" style="width:0%"></div></div>
+          <p class="sp-xp-nota">O limite e as missões recomeçam à meia-noite (UTC).</p>
+          <h2 class="sp-xp-title">Quanto vale cada jogo</h2>
+          <dl class="sp-xp-tabela" id="spXpTabela"></dl>
+          <p class="sp-xp-nota">Valores base: os boosters e o Premium aumentam-nos.</p>
+        </aside>
       </div>
-      <div class="sp-buy-section" id="spBuySection"></div>
     </section>
 
-    <!-- VANTAGENS -->
-    <section class="sp-perks-section" aria-labelledby="spPerksTitulo">
-      <p class="eyebrow">Porque comprar o Premium?</p>
-      <h2 class="sp-perks-title" id="spPerksTitulo">Vale cada diamante</h2>
-      <div class="sp-perks-grid">
-        <div class="sp-perk"><span class="sp-perk-icon" aria-hidden="true">💎</span><h3>Mais diamantes</h3><p>Uma linha extra de recompensas com diamantes em quase todos os níveis.</p></div>
-        <div class="sp-perk"><span class="sp-perk-icon" aria-hidden="true">🖼️</span><h3>Avatares Frieren</h3><p>Avatares exclusivos do universo de Frieren. Nunca mais disponíveis.</p></div>
-        <div class="sp-perk"><span class="sp-perk-icon" aria-hidden="true">✨</span><h3>Estilos rúnicos</h3><p>Estilos de nome com magia élfica: rúnico, glacial, transcendente.</p></div>
-        <div class="sp-perk"><span class="sp-perk-icon" aria-hidden="true">🏷️</span><h3>Títulos animados</h3><p>Títulos exclusivos que só os Premium desta época vão ter para sempre.</p></div>
-        <div class="sp-perk"><span class="sp-perk-icon" aria-hidden="true">🔳</span><h3>Frames de perfil</h3><p>Bordas mágicas exclusivas à volta do teu avatar.</p></div>
-        <div class="sp-perk"><span class="sp-perk-icon" aria-hidden="true">⚡</span><h3>+15% XP</h3><p>Sobe de nível mais depressa e desbloqueia mais recompensas.</p></div>
-      </div>
-    </section>
+    <!-- PREMIUM (enchido pelo season-pass.js) -->
+    <section class="sp-premium" id="spBuySection" aria-label="Passe Premium"></section>
 
   </main>
 

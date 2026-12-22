@@ -1,111 +1,166 @@
 /* ANIGMA — css/paginas/ranking.css
-   Ranking «Premium Gaming UI»: cabeçalho compacto com separadores segmentados, pódio do top 3
+   Ranking «Premium Gaming UI»: palco com arte de anime (uma por separador), pódio do top 3
    (o 1.º mais alto, com coroa) e tabela alinhada. A linha do jogador com sessão (.is-me) fica
-   realçada a roxo. Em mobile a tabela passa a linhas de 2 níveis (nível por baixo do valor).
+   realçada com o destaque do tema. Em mobile a tabela passa a linhas de 2 níveis (nível por baixo do valor).
    Usa os tokens de base.css; as cores de medalha (ouro/prata/bronze) são próprias da página. */
 
 .ranking-main { max-width: var(--content-max); padding: var(--s6) var(--s6) var(--s8); }
 
+/* ── Palco: arte de anime por trás do cabeçalho e do pódio ─────
+   Cada separador tem a sua arte e a sua cor (--rk-cor), que também tinge a página e as barras
+   da tabela. A arte ocupa toda a área à direita da sidebar e desvanece para o fundo.
+   O palco é sempre escuro, também no tema claro (tokens em base.css, «Zonas sempre escuras»). */
+.ranking-main { --rk-cor: #8b5cf6; }
+.ranking-main[data-tab="nivel"] { --rk-cor: #2f8fef; }
+.ranking-main[data-tab="streak"] { --rk-cor: #f4691e; }
+
+.rk-fundo {
+  position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: calc(100vw - var(--sidebar-w)); pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(0deg, transparent, #000 220px); mask-image: linear-gradient(0deg, transparent, #000 220px);
+  background:
+    radial-gradient(60% 700px at 100% 760px, color-mix(in srgb, var(--rk-cor) 20%, transparent), transparent),
+    radial-gradient(55% 800px at 0% 1000px, color-mix(in srgb, var(--rk-cor) 15%, transparent), transparent);
+}
+.rk-artes {
+  position: absolute; top: 0; left: 0; right: 0; height: 780px; background: #080808;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent);
+}
+.rk-arte {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--foco, center);
+  opacity: 0; transition: opacity .6s ease;
+}
+.rk-arte.is-active { opacity: 1; }
+/* Sombra: forte à esquerda e em cima (texto), leve onde a arte respira */
+.rk-artes::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(5, 5, 5, 0.82) 0%, rgba(5, 5, 5, 0.5) 38%, rgba(5, 5, 5, 0.12) 72%),
+    linear-gradient(180deg, rgba(5, 5, 5, 0.42) 0%, rgba(5, 5, 5, 0.1) 40%, rgba(5, 5, 5, 0.5) 100%);
+}
+.rk-stage { color: var(--text); }
+
 /* ── Cabeçalho ─────────────────────────────────────────────── */
 .rk-head {
   display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s5); flex-wrap: wrap;
-  margin-bottom: var(--s6);
+  margin-bottom: var(--s7);
 }
+.rk-head-text { text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
 .rk-title {
-  font-family: var(--font-display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.05;
-  font-size: clamp(1.9rem, 3.4vw, 2.6rem); color: var(--text); margin: 6px 0 8px;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: -0.035em; line-height: 1;
+  font-size: clamp(2.4rem, 5vw, 4rem); color: var(--text); margin: 6px 0 12px;
 }
-.rk-sub { color: var(--text-2); font-size: var(--fs-md); max-width: 52ch; }
+.rk-sub { color: var(--text-2); font-size: var(--fs-md); max-width: 44ch; }
 .rk-head-side { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 
 /* Separadores segmentados (diferentes dos botões em pílula do resto do site) */
 .rk-tabs {
   display: inline-flex; padding: 4px; gap: 2px; border-radius: var(--r-md);
-  background: var(--panel); border: 1px solid var(--line);
+  background: rgba(8, 8, 8, 0.78); border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
 .rk-tab {
-  min-height: 36px; padding: 0 16px; border-radius: var(--r-sm); border: 0; background: transparent;
+  min-height: 38px; padding: 0 18px; border-radius: var(--r-sm); border: 0; background: transparent;
   font-size: var(--fs-sm); font-weight: 700; color: var(--text-2);
   transition: background-color .16s, color .16s;
 }
 .rk-tab:hover { color: var(--text); background: var(--surface-2); }
-.rk-tab.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px -8px var(--accent-glow); }
+.rk-tab.active { background: var(--accent); color: var(--accent-ink); }
 
 /* Atalho «A tua posição» */
 .rk-me {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 14px;
-  border-radius: var(--r-md); border: 1px solid var(--accent-line); background: var(--accent-soft);
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 6px 0 14px;
+  border-radius: var(--r-md); border: 1px solid var(--accent-line); background: rgba(8, 8, 8, 0.78);
   color: var(--text-2); font-size: var(--fs-sm); font-weight: 600;
-  transition: background-color .16s, border-color .16s;
+  transition: border-color .16s;
 }
 .rk-me strong {
   min-width: 44px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink);
   font-family: var(--font-display); font-weight: 800;
 }
-.rk-me:hover { border-color: var(--accent-hi); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.rk-me:hover { border-color: var(--accent-hi); }
 
 /* ═══════════════════════════════════════════════════════════
    PÓDIO
    ═══════════════════════════════════════════════════════════ */
 .podium {
   display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: var(--s4); align-items: end;
-  max-width: 860px; margin: 0 auto var(--s7);
+  max-width: 940px; margin: 0 auto var(--s6);
 }
 .podium[hidden] { display: none; }
 .podium-item {
-  --tone: #c8cdd7; --tone-soft: rgba(200, 205, 215, 0.12); --tone-line: rgba(200, 205, 215, 0.35);
+  --tone: #c8cdd7; --tone-line: rgba(200, 205, 215, 0.35);
   position: relative; isolation: isolate; overflow: hidden; min-width: 0;
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
-  padding: var(--s5) var(--s4) 0; border-radius: var(--r-xl);
-  background:
-    radial-gradient(120% 70% at 50% 0%, var(--tone-soft), transparent 70%),
-    var(--panel);
+  padding: 44px var(--s4) 0; border-radius: var(--r-xl);
+  background: rgba(11, 11, 11, 0.93); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8);
   border: 1px solid var(--tone-line);
   transition: transform .2s var(--ease), box-shadow .2s, border-color .2s;
 }
 .podium-item:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px var(--tone); }
-.podium-1 { --tone: #ffd54a; --tone-soft: rgba(255, 213, 74, 0.16); --tone-line: rgba(255, 213, 74, 0.45); padding-top: var(--s6); }
-.podium-3 { --tone: #df9a5e; --tone-soft: rgba(205, 127, 50, 0.15); --tone-line: rgba(205, 127, 50, 0.4); }
+.podium-1 { --tone: #ffd54a; --tone-line: rgba(255, 213, 74, 0.45); padding-top: 60px; }
+.podium-3 { --tone: #df9a5e; --tone-line: rgba(205, 127, 50, 0.4); }
 .podium-item.is-me { box-shadow: 0 0 0 2px var(--accent-hi), 0 18px 40px -18px var(--accent-glow); }
+
+/* Faixa do topo: o banner do jogador; sem banner, a cor da medalha */
+.podium-banner {
+  position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 96px; overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 62%, #111), color-mix(in srgb, var(--tone) 16%, #111));
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent);
+}
+.podium-1 .podium-banner { height: 128px; }
+.podium-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .podium-avatar-wrap { position: relative; display: inline-block; margin-bottom: 6px; }
 .podium-avatar {
-  width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: block;
+  width: 80px; height: 80px; border-radius: 50%; object-fit: cover; display: block;
   background: var(--panel-2); border: 3px solid var(--tone);
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 14%, transparent);
+  box-shadow: 0 0 0 5px rgba(11, 11, 11, 0.75);
 }
-.podium-1 .podium-avatar { width: 96px; height: 96px; }
+.podium-1 .podium-avatar { width: 112px; height: 112px; }
 .podium-crown {
-  position: absolute; left: 50%; top: -22px; transform: translateX(-50%);
-  color: var(--tone); filter: drop-shadow(0 4px 10px rgba(255, 213, 74, 0.45));
+  position: absolute; left: 50%; top: -32px; transform: translateX(-50%);
+  color: var(--tone); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
 }
-.podium-crown .ico { width: 28px; height: 28px; fill: currentColor; }
+.podium-crown .ico { width: 32px; height: 32px; fill: currentColor; }
 .podium-name {
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-weight: 800; font-size: var(--fs-md); color: var(--text);
 }
 .podium-value { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); color: var(--tone); font-variant-numeric: tabular-nums; }
-.podium-1 .podium-value { font-size: 1.35rem; }
+.podium-1 .podium-value { font-size: 1.6rem; }
 .podium-level {
   font-size: var(--fs-xs); font-weight: 700; color: var(--text-3);
-  padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface);
+  padding: 2px 10px; border-radius: var(--r-pill); border: 1px solid rgba(255, 255, 255, 0.12); background: var(--surface);
 }
 /* Degrau com o número: altura diferente por lugar */
 .podium-base {
-  width: calc(100% + 2 * var(--s4)); margin-top: var(--s4); height: 48px;
+  width: calc(100% + 2 * var(--s4)); margin-top: var(--s4); height: 60px;
   display: grid; place-items: center;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 22%, transparent), color-mix(in srgb, var(--tone) 6%, transparent));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 38%, transparent), color-mix(in srgb, var(--tone) 8%, transparent));
   border-top: 1px solid var(--tone-line);
 }
-.podium-1 .podium-base { height: 72px; }
-.podium-3 .podium-base { height: 36px; }
+.podium-1 .podium-base { height: 92px; }
+.podium-3 .podium-base { height: 42px; }
 .podium-medal { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--tone); line-height: 1; }
-.podium-1 .podium-medal { font-size: 2rem; }
+.podium-1 .podium-medal { font-size: 3rem; }
+
+/* Sobem ao entrar e ao mudar de separador (não na atualização automática): 3.º, 2.º, 1.º */
+.podium.entra .podium-item { animation: rk-sobe .5s var(--ease) backwards; }
+.podium.entra .podium-2 { animation-delay: .08s; }
+.podium.entra .podium-1 { animation-delay: .16s; }
+@keyframes rk-sobe { from { opacity: 0; transform: translateY(28px); } }
+
+/* Lugares vazios enquanto carrega: o conteúdo não salta */
+.podium-skel { height: 307px; }
+.podium-skel.podium-1 { height: 397px; }
+.podium-skel.podium-3 { height: 289px; }
+.podium-skel:hover { transform: none; }
 
 /* ═══════════════════════════════════════════════════════════
    TABELA
    ═══════════════════════════════════════════════════════════ */
-.ranking-table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; }
+.ranking-table-wrap { background: color-mix(in srgb, var(--rk-cor) 5%, var(--panel)); border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; }
 
 .ranking-header, .ranking-row {
   display: grid; grid-template-columns: 64px minmax(0, 1fr) 110px 170px; align-items: center; column-gap: var(--s3);
@@ -130,10 +185,13 @@
 .ranking-row:last-child { border-bottom: none; }
 .ranking-row:hover, .ranking-row:focus-within { background: var(--surface); }
 
-/* Banner do jogador como fundo ténue da linha */
-.rank-banner-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.rank-banner-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0.14; }
-.rank-banner-overlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, var(--panel) 0%, transparent 70%); }
+/* Banner do jogador como fundo da linha, tapado por baixo do nome e do valor */
+.rank-banner-bg { position: absolute; inset: 0 0 0 3px; z-index: 0; pointer-events: none; }
+.rank-banner-bg img { width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 0.36; }
+.rank-banner-overlay {
+  position: absolute; inset: 0 0 0 3px; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, var(--panel) 4%, transparent 45%, color-mix(in srgb, var(--panel) 80%, transparent) 88%);
+}
 
 .rank-pos {
   font-family: var(--font-display); font-weight: 800; font-size: var(--fs-md); color: var(--text-3);
@@ -155,6 +213,10 @@ a.rank-user:hover .rank-username { text-decoration: underline; text-underline-of
   padding: 4px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line);
 }
 .rank-points { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranking-row .rank-points { flex-direction: column; align-items: flex-end; gap: 6px; }
+/* Barra: distância ao líder (no separador Nível, progresso para o nível seguinte) */
+.rank-bar { width: 120px; max-width: 100%; height: 4px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
+.rank-bar span { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--rk-cor); }
 
 /* Top 3 na tabela: só a posição ganha a cor da medalha e uma barra fina à esquerda */
 .ranking-row.top-1 { box-shadow: inset 3px 0 0 #ffd54a; }
@@ -166,12 +228,12 @@ a.rank-user:hover .rank-username { text-decoration: underline; text-underline-of
 
 /* Jogador atual */
 .ranking-row.is-me {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 6%, transparent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rk-cor) 30%, transparent), color-mix(in srgb, var(--rk-cor) 8%, transparent));
   box-shadow: inset 3px 0 0 var(--accent-hi), inset 0 0 0 1px var(--accent-line);
 }
 .ranking-row.is-me .rank-pos { color: var(--accent-text); }
 .ranking-row.is-flash { animation: rk-flash 1.4s var(--ease); }
-@keyframes rk-flash { 0%, 40% { background-color: color-mix(in srgb, var(--accent) 40%, transparent); } }
+@keyframes rk-flash { 0%, 40% { background-color: color-mix(in srgb, var(--rk-cor) 45%, transparent); } }
 
 .loading-spinner {
   position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px;
@@ -181,37 +243,40 @@ a.rank-user:hover .rank-username { text-decoration: underline; text-underline-of
 @keyframes rk-spin { to { transform: rotate(360deg); } }
 .ranking-empty { text-align: center; padding: 56px 20px; color: var(--text-2); }
 
-/* ── Tema claro ── */
-body.light-mode .podium-item { background: radial-gradient(120% 70% at 50% 0%, var(--tone-soft), transparent 70%), #fff; }
-body.light-mode .podium-1 { --tone: #a87900; }
-body.light-mode .podium-2 { --tone: #5c6370; }
-body.light-mode .podium-3 { --tone: #9a5a22; }
-body.light-mode .ranking-row.top-1 .rank-pos { color: #a87900; }
+/* ── Tema claro (o palco fica escuro) ── */
+body.light-mode .ranking-row.top-1 .rank-pos { color: #856000; }
 body.light-mode .ranking-row.top-2 .rank-pos { color: #5c6370; }
 body.light-mode .ranking-row.top-3 .rank-pos { color: #9a5a22; }
 body.light-mode .rank-prem-badge { color: #7a5200; }
-body.light-mode .rank-banner-bg img { opacity: 0.1; }
+body.light-mode .rank-banner-bg img { opacity: 0.2; }
 
 /* ═══════════════════════════════════════════════════════════
    RESPONSIVO
    ═══════════════════════════════════════════════════════════ */
 @media (max-width: 960px) {
   .ranking-main { padding: var(--s5) var(--s5) var(--s8); }
+  .rk-fundo { width: 100vw; }
 }
 @media (max-width: 700px) {
   .ranking-main { padding: var(--s4) var(--s4) var(--s7); }
-  .rk-head { margin-bottom: var(--s5); align-items: stretch; }
+  .rk-artes { height: 640px; }
+  .rk-head { margin-bottom: var(--s6); align-items: stretch; }
   .rk-head-side { width: 100%; }
   .rk-tabs { flex: 1; }
   .rk-tab { flex: 1; padding: 0 8px; }
   .rk-me { width: 100%; justify-content: space-between; }
 
   .podium { gap: var(--s2); margin-bottom: var(--s6); }
-  .podium-item { padding: var(--s4) var(--s2) 0; border-radius: var(--r-lg); }
-  .podium-1 { padding-top: var(--s5); }
+  .podium-item { padding: 32px var(--s2) 0; border-radius: var(--r-lg); }
+  .podium-1 { padding-top: 42px; }
+  .podium-banner { height: 68px; }
+  .podium-1 .podium-banner { height: 88px; }
+  .podium-skel { height: 198px; }
+  .podium-skel.podium-1 { height: 240px; }
+  .podium-skel.podium-3 { height: 190px; }
   .podium-avatar { width: 52px; height: 52px; border-width: 2px; }
   .podium-1 .podium-avatar { width: 68px; height: 68px; }
-  .podium-crown { top: -18px; }
+  .podium-crown { top: -24px; }
   .podium-crown .ico { width: 22px; height: 22px; }
   /* nomes longos: até 2 linhas, quebram em qualquer ponto (sem «…» numa só linha) */
   .podium-name {
@@ -222,6 +287,7 @@ body.light-mode .rank-banner-bg img { opacity: 0.1; }
   .podium-level { display: none; }
   .podium-base { width: calc(100% + 2 * var(--s2)); height: 36px; }
   .podium-1 .podium-base { height: 52px; }
+  .podium-1 .podium-medal { font-size: 2rem; }
   .podium-3 .podium-base { height: 28px; }
 
   /* Linha em 2 níveis: valor em cima, nível por baixo, à direita */
@@ -234,8 +300,9 @@ body.light-mode .rank-banner-bg img { opacity: 0.1; }
   }
   .ranking-row .rank-pos { grid-area: pos; font-size: var(--fs-sm); }
   .ranking-row .rank-user { grid-area: user; gap: var(--s2); }
-  .ranking-row .rank-points { grid-area: points; font-size: var(--fs-sm); }
+  .ranking-row .rank-points { grid-area: points; font-size: var(--fs-sm); gap: 4px; }
   .ranking-row .rank-level { grid-area: level; justify-content: flex-end; }
+  .rank-bar { width: 72px; height: 3px; }
   .rank-level-badge { padding: 1px 7px; font-size: 0.68rem; }
   .rank-avatar { width: 36px; height: 36px; }
   .rank-username { font-size: var(--fs-sm); }

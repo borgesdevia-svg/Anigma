@@ -2,7 +2,7 @@
    Ecrã de autenticação do sistema «Premium Gaming UI»: painel visual escuro (capas + grelha de
    pistas) ao lado do formulário. Usa os tokens de base.css e os componentes de ui.css
    (.btn, .field, .field-label, .eyebrow). O painel visual é sempre escuro, por isso usa cores
-   claras fixas; o cartão do formulário segue os tokens e, com eles, os temas.
+   claras fixas; o cartão do formulário segue os tokens (preto ou branco).
    Mensagens (.form-msg): os scripts põem data-tipo = erro | ok | aviso | info. */
 
 html, body { height: 100%; }
@@ -36,15 +36,15 @@ main.login-page {
   position: relative; isolation: isolate; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--s5);
   min-height: 580px; padding: var(--s6);
-  background: #0a0a10; color: #fff;
+  background: #080808; color: #fff;
   border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 .auth-visual-bg {
   position: absolute; inset: 0; z-index: -1;
   background:
-    radial-gradient(60% 50% at 70% 22%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%),
-    radial-gradient(50% 40% at 10% 100%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
-    linear-gradient(180deg, #0c0b14, #07070b);
+    radial-gradient(60% 50% at 70% 22%, color-mix(in srgb, var(--tint) 55%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 10% 100%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, #0c0c0c, #050505);
 }
 .auth-visual-bg::after {
   /* grelha muito leve, ao estilo «tabuleiro» */

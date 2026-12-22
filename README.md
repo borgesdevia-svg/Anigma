@@ -2,7 +2,7 @@
 
 Site de jogos de adivinhar personagens de anime. Cada dia há uma personagem secreta por jogo; o jogador vai tentando e recebe pistas (género, raça, afiliação, altura, arco de estreia, estado). Disponíveis: **Dragon Ball**, **Jujutsu Kaisen** e **Demon Slayer**.
 
-Além dos jogos, o site tem contas, ranking, loja (temas, avatares, estilos de nome), Season Pass, conquistas e um painel de administração.
+Além dos jogos, o site tem contas, ranking, loja (avatares, estilos de nome), Season Pass, conquistas e um painel de administração.
 
 ## Stack
 
@@ -15,31 +15,48 @@ Além dos jogos, o site tem contas, ranking, loja (temas, avatares, estilos de n
 ```
 .
 ├── index.html, login.html, register.html, reset.html, perfil.html, season-pass.html, 404.html
-├── jogos/<jogo>.html        uma página fina por jogo (o motor desenha o resto)
+├── jogos/<jogo>.html        uma página fina por jogo (o corpo vem de js/jogos/pagina.js)
 ├── loja/loja.html, ranking/ranking.html, admin/admin.html
 ├── css/
-│   ├── base.css             design system: variáveis, cabeçalho, modal, temas (todas as páginas)
+│   ├── base.css             design system: variáveis, cabeçalho, modal, fundo preto/branco (todas as páginas)
+│   ├── fontes.css, fontes/  DM Sans, Sora e Cinzel servidas pelo próprio site (licença OFL)
 │   ├── paginas/<página>.css CSS de cada página (login.css também serve register e reset)
 │   ├── jogos/motor.css      CSS dos jogos
 │   └── componentes/         estilos de nome e conquistas (o JS injeta-os depois do CSS da página)
 ├── js/
-│   ├── core/                config, cliente Supabase, util, nível, auth (header e sessão)
-│   ├── ui/                  layout (cabeçalho, modal, toasts), tema, temas/<tema>.js, banner premium
+│   ├── core/                config, cliente Supabase, util, nível, auth (header e sessão), conta-cache
+│   ├── ui/                  cabecalho (HTML da sidebar), layout (gaveta, modal, toasts), tema (fundo preto ou branco),
+│   │                        pre-pintura e pre-carregar (mudança de página), banner premium
 │   ├── features/            conquistas, estilos de nome, avatares, núcleo do Season Pass
-│   ├── jogos/               motor.js (interface), regras.js (regras puras), dados/<jogo>.js
+│   ├── jogos/               jogos.js (configurações), pagina.js (HTML), motor.js (interface), regras.js (regras puras), dados/<jogo>.js
 │   └── paginas/<página>.js  entrada de cada página (um <script type="module"> por HTML)
 ├── public/                  copiado tal como está: imagens/, manifest, robots.txt, sitemap.xml
 ├── supabase/sql/            scripts SQL numerados (ver abaixo)
 ├── tests/                   testes automáticos (node:test)
-├── vite.config.js           lista das páginas (entradas do build)
-└── vercel.json              build, redirects dos URLs antigos e página 404
+├── ferramentas/imagens/     ferramenta local para as fotos das personagens (não vai para o site)
+├── vite.config.js           lista das páginas (entradas do build) e plugin que desenha a sidebar no HTML
+└── vercel.json              build, cache, redirects dos URLs antigos e página 404
 ```
 
-Cada HTML carrega só `/js/paginas/<página>.js`, que importa o que precisa e chama `arrancarPagina()` (`js/paginas/comum.js`: cabeçalho, sessão e tema). Nada é posto em `window`; os botões ligam-se com `addEventListener` (sem `onclick` no HTML). Os efeitos de cada tema carregam-se com `import()` só quando o tema fica ativo.
+Cada HTML carrega só `/js/paginas/<página>.js`, que importa o que precisa e chama `arrancarPagina()` (`js/paginas/comum.js`: cabeçalho, sessão e tema). Nada é posto em `window`; os botões ligam-se com `addEventListener` (sem `onclick` no HTML).
 
-Para mudar o visual, o CSS está todo em `css/`: `base.css` tem as variáveis e o que é comum; cada página tem o seu ficheiro em `css/paginas/`.
+### Mudança de página
 
-Para acrescentar um jogo: criar `js/jogos/dados/<jogo>.js` (`export default { personagens, arcos }`), a entrada `js/paginas/jogo-<jogo>.js` (copiar uma existente e mudar a configuração), a página `jogos/<jogo>.html`, e acrescentar a página ao `vite.config.js` e ao `public/sitemap.xml`. Atenção ao número de personagens: se dividir 2654435760 (ex.: 60, 80, 90, 120), dias seguidos dão personagens seguidos (o `tests/regras.test.js` avisa).
+As páginas são ficheiros HTML separados, mas a sidebar não pode desaparecer entre elas. Por isso:
+
+- O plugin `anigma-html` do `vite.config.js` põe em cada HTML (em dev e no build) a sidebar de `js/ui/cabecalho.js` e, nos jogos, a página de `js/jogos/pagina.js`. O JS só liga os eventos. Estes módulos correm em Node: não podem usar `window` nem `document`.
+- `js/ui/pre-pintura.js` vai escrito no HTML e corre antes da primeira pintura: aplica o fundo preto ou branco e mostra nome, avatar, pontos e diamantes a partir da cache local `anigma_conta` (`js/core/conta-cache.js`). Essa cache não tem e-mail nem tokens, limpa-se ao sair e nunca decide acessos; o `auth.js` confirma tudo no servidor.
+- `<link rel="expect" blocking="render">` impede o browser de pintar a página a meio: até a estrutura estar lida, fica no ecrã a página anterior.
+- As páginas seguintes são **pré-carregadas, nunca pré-executadas** (`js/ui/pre-carregar.js` e as «speculation rules» do HTML). Não trocar `prefetch` por `prerender`: o `auth.js` atribui o streak diário e recompensas ao arrancar.
+- O `vercel.json` manda guardar `/assets/` (nomes com hash) para sempre e `/imagens/` durante um dia. Ao trocar uma imagem de `public/imagens/`, muda-lhe o nome para aparecer logo a toda a gente.
+
+Para mudar o visual, o CSS está todo em `css/`: `base.css` tem as variáveis e o que é comum; cada página tem o seu ficheiro em `css/paginas/`. A interface é preta e branca; só as pistas dos jogos, os estados de erro/sucesso e as raridades têm cor.
+
+O site tem dois fundos: **preto** (o predefinido, nos tokens do `:root`) e **branco** (classe `light-mode` no `body`, secção FUNDO BRANCO de `css/base.css`). O botão «Fundo» da barra lateral troca-os (`js/ui/tema.js`) e a escolha fica no `localStorage`, em `anigma_tema` (`escuro` ou `claro`; qualquer outro valor passa a `escuro`). Os antigos temas de anime saíram do site: as imagens estão em `docs/temas/` e os itens `tema_*` continuam no catálogo da base de dados, sem uso no site.
+
+A página do jogo usa toda a largura ao lado da sidebar (até 2400 px); as outras ficam em `--content-max`. As medidas que crescem com o ecrã estão no topo do `.game-main` e, na tabela, em `--cel` (`css/jogos/motor.css`), que segue a largura do painel.
+
+Para acrescentar um jogo: criar `js/jogos/dados/<jogo>.js` (`export default { personagens, arcos }`), a configuração em `js/jogos/jogos.js`, a entrada `js/paginas/jogo-<jogo>.js` (copiar uma existente), a página `jogos/<jogo>.html`, e acrescentar a página ao `vite.config.js` e ao `public/sitemap.xml`. Atenção ao número de personagens: se dividir 2654435760 (ex.: 60, 80, 90, 120), dias seguidos dão personagens seguidos (o `tests/regras.test.js` avisa).
 
 ## Correr localmente
 
@@ -53,6 +70,25 @@ npm run preview    # serve o dist/ em http://127.0.0.1:4173 (ver o build antes d
 ```
 
 Os servidores só escutam em `127.0.0.1`. As páginas falam com o Supabase configurado em `js/core/config.js`, que é o de produção: o que fizeres com uma conta conta mesmo, por isso usa uma conta de teste. O `npm run preview` não aplica os redirects do `vercel.json` (só a Vercel os aplica).
+
+## Fotos das personagens
+
+```sh
+npm run imagens                    # abre a ferramenta no browser (http://127.0.0.1:5180)
+npm run imagens:verificar curto    # experimenta as fontes com 3 personagens por jogo
+npm run imagens:verificar          # todas; Ctrl+C pára e correr outra vez continua
+```
+
+A ferramenta corre só no teu computador e não entra no build. Procura cada personagem no AniList, MyAnimeList (API Tenrai), Kitsu e, em Dragon Ball e Demon Slayer, numa API só desse anime, sem chaves de API; escolhes as fotos, ajustas o recorte e ela converte-as para WebP. As personagens vêm de `js/jogos/dados/<jogo>.js`, por isso um jogo novo aparece sozinho.
+
+- As fotos ficam em `public/imagens/personagens/<jogo>/` e a escolhida de cada personagem em `js/jogos/dados/imagens.js` (gerado: não editar à mão). Sem foto, o jogo mostra as iniciais. Para as publicar, inclui os dois no commit.
+- O Fandom não deixa programas descarregarem imagens: a ferramenta dá o link da página, e podes copiar lá uma foto e colá-la (Ctrl+V), ou usar «Juntar foto do PC».
+- Se uma personagem não aparecer, muda o texto da pesquisa na página. Para ficar resolvido, acrescenta o nome a `ALTERNATIVOS`, em `ferramentas/imagens/series.js`; é também aí que se indica a wiki e o título de um anime novo.
+- `imagens:verificar` não grava fotos: conta as fotos diferentes de cada personagem, com o critério da página, e escreve um relatório em `.cache/imagens/relatorio.md`.
+- Só há uma ferramenta aberta por pasta: correr `npm run imagens` outra vez abre a que já está aberta.
+- Para experimentar sem mexer no site, define `ANIGMA_IMAGENS_PASTA` e `ANIGMA_IMAGENS_MAPA` com outros caminhos.
+
+As imagens são dos autores de cada anime: confirma se as podes usar antes de publicar.
 
 ## Testes e lint
 
@@ -83,7 +119,7 @@ O projeto `anigma` na Vercel publica a partir do GitHub (branch `main`). O `verc
 | `/Imagens/LogoSite/LogoSite.png`, `LogoPreta.png`, `Imagem Borges/Borges.jpg` | `/imagens/logo-site.png`, `logo-preta.png`, `borges.jpg` |
 | qualquer caminho que não exista | `404.html`, com estado 404 |
 
-Os redirects estão em `routes`, **depois** de `{ "handle": "filesystem" }`: a Vercel compara as rotas sem distinguir maiúsculas, e assim `/jogos/…` (que existe) é servido antes de poder casar com a regra de `/Jogos/…`.
+Os redirects estão em `routes`, **depois** de `{ "handle": "filesystem" }` (antes só há cabeçalhos de cache, com `continue`): a Vercel compara as rotas sem distinguir maiúsculas, e assim `/jogos/…` (que existe) é servido antes de poder casar com a regra de `/Jogos/…`.
 
 O domínio (`https://anigma-xi.vercel.app`) está escrito no canonical e og:url das páginas, no `public/sitemap.xml` e no `public/robots.txt`. Se mudar de domínio, procura `anigma-xi.vercel.app` e troca em todos (e nos Redirect URLs do Supabase, ver LEIA-ME).
 

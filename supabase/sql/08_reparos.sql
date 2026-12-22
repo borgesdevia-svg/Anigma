@@ -344,6 +344,9 @@ select x ->> 'type', x ->> 'val'
   cross join lateral jsonb_array_elements(r.cosmeticos) as x
  where x ->> 'type' in ('title', 'frame') and x ->> 'val' is not null
 union
+-- títulos vendidos na loja (11_loja_direta.sql), mesmo os que já saíram de venda
+select 'title', dados ->> 'valor' from public.catalogo_loja where tipo = 'titulo' and dados ->> 'valor' is not null
+union
 -- 01/04: títulos das conquistas e do Season Pass (época 2) escritos no código
 select 'title', v from unnest(array[
   'Capitão', 'Guerreiro Z', 'Hashira', 'Rei dos Piratas', 'Veterano', 'Lendário', 'Ultra Instinto',

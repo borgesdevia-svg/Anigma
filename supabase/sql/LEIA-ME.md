@@ -30,6 +30,10 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 9. `09_epoca1.sql`: regista a Época 1 no catálogo (inativa) e repõe os títulos e frames da Época 1 que o `08` tirou, e arruma dois avisos do advisor (ver «09: Época 1 e avisos do advisor»). **Aplica-o depois do `08`.** Se o aplicares sem ter corrido o `08`, não faz mal (só regista a Época 1 e arruma os avisos). Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `09` a seguir (o `01` repõe as policies com `auth.uid()`).
 
+10. `10_loja_novidades.sql` (**por aplicar em produção**): produtos novos na loja (Caixa de Estilo Rara e Mítica, boosters 3× 1 h e 2× 24 h). Só insere linhas em `catalogo_loja` e `catalogo_caixas`; a loja mostra-os sozinha. Aplica-o depois do `07`, com o site novo publicado (o antigo não mostra as caixas novas). Para tirar um produto: `update public.catalogo_loja set ativo = false where item = '<item>';`
+
+11. `11_loja_direta.sql` (**por aplicar em produção**): compra direta de títulos e banners e «loja do dia» (ver «11: compra direta e loja do dia»). Aplica-o depois do `07`, com o site novo publicado. Não depende do `10`. Se voltares a correr o `01`, o `04` ou o `07`, corre o `11` no fim (eles repõem o `anigma_comprar` antigo).
+
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo já está aplicado, incluindo o `06`.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
@@ -67,6 +71,7 @@ O `01` não depende de `profiles.bio` nem de colunas `updated_at`: só dá permi
   | `AN006` | Conquista desconhecida, indisponível ou ainda não cumprida |
   | `AN007` | Não tens este item (ou GIF sem plano pago); do `04` |
   | `AN008` | Recompensas de convidado fora do prazo (primeiras 24 h da conta); do `08` |
+  | `AN009` | O estilo já não está na loja do dia; do `11` |
 
 O site deixou de ter o «método antigo»: se uma função faltar no servidor (erro `PGRST202`/`42883`), o site mostra erro em vez de fingir que gravou.
 
@@ -346,13 +351,35 @@ Aplica-o depois do `08`. Não muda nenhuma regra do jogo: repara o que o `08` ti
 
 A Época 1 no catálogo pode ficar: `delete from public.catalogo_epocas where id = 'S1_frieren';` apaga-a e as recompensas dela (cascata), mas o `08`, se for corrido outra vez, voltaria a limpar os títulos da Época 1. Os títulos repostos não precisam de ser desfeitos. As policies voltam à forma antiga com o bloco das policies do `01_seguranca.sql`; o `search_path` das duas funções tira-se com `alter function public.set_updated_at() reset search_path;` (idem `create_profile_stats(uuid)`).
 
+## 11: compra direta e loja do dia (`11_loja_direta.sql`)
+
+### O que muda
+
+- `catalogo_loja` aceita os tipos `titulo`, `banner` e `estilo`, com `dados = {"valor": "..."}` (o texto do título, o id do banner em `js/features/banners.js` ou o id do estilo).
+- `anigma_loja_dia()`: devolve os 4 estilos de hoje (`itens`) e os `segundos` até mudarem (meia-noite UTC). Rodam pela coluna `ordem`: os 27 passam todos antes de repetir. Ligar, desligar ou reordenar estilos muda logo a seleção do dia.
+- `anigma_comprar`: igual à do `07`, mais o ramo da compra direta. Item que já é teu → `AN003`; estilo fora da loja do dia → `AN009` (nunca cobra).
+- O `08` passou a aceitar os títulos vendidos (se o correres outra vez, não os limpa). Para tirar um título de venda, usa `ativo = false`; **não apagues a linha**.
+- Banner novo: imagem em `public/imagens/`, linha em `BANNERS_LOJA` (`js/features/banners.js`) e linha em `catalogo_loja`.
+
+### Como testar (conta de teste)
+
+1. `await supabaseClient.rpc('anigma_loja_dia')` (sem sessão) devolve 4 itens; a loja mostra os mesmos.
+2. Compra um título: os diamantes descem e aparece em Perfil → Títulos, onde se equipa. Outra vez, `anigma_comprar` dá `AN003` e não desconta.
+3. `await supabaseClient.rpc('anigma_comprar', { p_item: '<estilo fora de hoje>' })` dá `AN009` e não desconta (com diamantes suficientes; senão, `AN002`).
+4. Compra e equipa um banner: aparece no perfil e no ranking.
+5. Uma caixa e um booster continuam a comprar-se como antes.
+
+### Desfazer
+
+`update public.catalogo_loja set ativo = false where tipo in ('titulo', 'banner', 'estilo');` tira tudo da loja (as compras ficam com os jogadores). Não é preciso repor a função.
+
 ## Testar à mão
 
 Com uma conta de teste, depois de `04` → `05` → `07` → `08` → `09` e de publicar o site:
 
 1. Jogar e receber um jogo: header, streak e toast do Season Pass. Receber outra vez noutro separador tem de dar «Já recebido hoje».
 2. Primeira visita do dia: aparece o toast do streak. Ao recarregar, não aparece.
-3. Loja: caixa de nome (−650 💎), um tema (depois aplicá-lo) e um booster (o estado mostra o tempo).
+3. Loja: caixa de nome (−650 💎) e um booster (o estado mostra o tempo).
 4. Season Pass: «Receber» de um nível e depois «Receber Tudo». Os diamantes sobem.
 5. Perfil: equipar avatar, estilo, título de uma conquista, banner desbloqueado, banner por link https e banner por upload.
 6. Admin (conta admin): dar 100 💎 a um username de teste.

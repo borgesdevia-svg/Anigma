@@ -5,23 +5,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANIGMA — Loja</title>
-  <meta name="description" content="Loja do ANIGMA: temas, avatares, estilos de nome e boosters com diamantes ganhos a jogar.">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="description" content="Loja do ANIGMA: avatares, estilos de nome e boosters com diamantes ganhos a jogar.">
+  <meta name="theme-color" content="#050505">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ANIGMA">
   <meta property="og:title" content="ANIGMA — Loja">
-  <meta property="og:description" content="Loja do ANIGMA: temas, avatares, estilos de nome e boosters com diamantes ganhos a jogar.">
+  <meta property="og:description" content="Loja do ANIGMA: avatares, estilos de nome e boosters com diamantes ganhos a jogar.">
   <meta property="og:locale" content="pt_PT">
   <link rel="canonical" href="https://anigma-xi.vercel.app/loja/loja.html">
   <meta property="og:url" content="https://anigma-xi.vercel.app/loja/loja.html">
   <meta property="og:image" content="https://anigma-xi.vercel.app/imagens/logo-site.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/imagens/logo-site.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700;9..40,800&display=swap"
-    rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/paginas/loja.css">
 </head>
@@ -29,25 +24,38 @@
 <body>
 
   <div class="page-transition" id="pageTransition"></div>
-  <div class="sakura-container" id="sakuraContainer"></div>
-  <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
-  <div class="bg-photo"></div>
-  <div class="bg-overlay"></div>
 
-<main class="shop-main">
+<main class="shop-main" id="conteudo">
 
     <header class="shop-hero">
+      <img class="shop-hero-arte" src="/imagens/animes/demon-slayer.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
       <div class="shop-hero-text">
         <p class="eyebrow">Loja oficial</p>
         <h1 class="shop-hero-title">Personaliza o teu perfil</h1>
-        <p class="shop-hero-desc">Ganha diamantes a jogar e troca-os por avatares, estilos de nome, boosters e temas exclusivos. Naruto e One Piece são gratuitos!</p>
+        <p class="shop-hero-desc">Ganha diamantes a jogar e troca-os por avatares, estilos de nome, títulos e banners.</p>
+        <p class="shop-saldo" id="shopSaldo" hidden><img src="/imagens/loja/diamante.svg" alt="" width="24" height="24"><span><strong id="shopSaldoValor">0</strong> diamantes</span></p>
       </div>
       <nav class="shop-cats" aria-label="Secções da loja">
+        <a class="shop-cat" href="#shopDia" id="shopCatDia" hidden>Loja do dia</a>
         <a class="shop-cat" href="#shopCaixas">Caixas</a>
         <a class="shop-cat" href="#shopBoosters" id="shopCatBoosters" hidden>Boosters</a>
-        <a class="shop-cat" href="#shopTemas">Temas</a>
+        <a class="shop-cat" href="#shopTitulos" id="shopCatTitulos" hidden>Títulos</a>
+        <a class="shop-cat" href="#shopBanners" id="shopCatBanners" hidden>Banners</a>
+        <a class="shop-cat" href="#shopPasse" id="shopCatPasse">Passe</a>
       </nav>
     </header>
+
+    <!-- COMPRA DIRETA: loja do dia, títulos e banners. O loja.js enche e mostra cada secção se o catálogo tiver os itens -->
+    <section class="shop-section" id="shopDia" aria-labelledby="shopDiaTitulo" hidden>
+      <div class="shop-section-header section-head">
+        <div>
+          <h2 class="shop-section-title section-title" id="shopDiaTitulo">Loja do dia</h2>
+          <p class="shop-section-sub section-sub">Escolhes o estilo de nome que queres, sem sorteio. Amanhã há outros.</p>
+        </div>
+        <p class="shop-dia-tempo" id="shopDiaTempo" role="timer"></p>
+      </div>
+      <div class="shop-grid shop-grid-itens"></div>
+    </section>
 
     <!-- CAIXAS -->
     <section class="shop-section" id="shopCaixas" aria-labelledby="shopCaixasTitulo">
@@ -60,26 +68,26 @@
       <div class="shop-grid shop-grid-boxes">
 
         <article class="shop-card shop-box" style="--tone:#8b5cf6">
-          <div class="shop-box-media" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg></div>
+          <div class="shop-box-media"><img src="/imagens/loja/caixa-avatar.svg" alt="" width="150" height="150"></div>
           <div class="shop-box-body">
             <div class="shop-card-top"><h3 class="shop-card-title">Caixa de Avatar</h3><span class="shop-card-badge badge badge-accent">Popular</span></div>
             <p class="shop-card-desc">Avatar aleatório para o teu perfil. Pode ser animado e de raridade Lendária!</p>
             <ul class="shop-card-chances" aria-label="Probabilidades"><li class="chance-tag r-comum"><span class="chance-dot" aria-hidden="true"></span>Comum<strong><span data-chance="caixa_avatar_1:easy">…</span>%</strong></li><li class="chance-tag r-raro"><span class="chance-dot" aria-hidden="true"></span>Raro<strong><span data-chance="caixa_avatar_1:medium">…</span>%</strong></li><li class="chance-tag r-epico"><span class="chance-dot" aria-hidden="true"></span>Épico<strong><span data-chance="caixa_avatar_1:hard">…</span>%</strong></li><li class="chance-tag r-lendario"><span class="chance-dot" aria-hidden="true"></span>Lendário<strong><span data-chance="caixa_avatar_1:impossible">…</span>%</strong></li></ul>
             <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="caixa_avatar_1">…</span><span class="sr-only"> diamantes</span></span>
+              <span class="shop-price"><img class="shop-gem" src="/imagens/loja/diamante.svg" alt="" width="22" height="22"><span data-preco="caixa_avatar_1">…</span><span class="sr-only"> diamantes</span></span>
               <button type="button" class="btn btn-primary btn-sm btn-buy" data-comprar-item="caixa_avatar_1">Abrir caixa</button>
             </div>
           </div>
         </article>
 
-        <article class="shop-card shop-box" style="--tone:#f2b33d">
-          <div class="shop-box-media" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div>
+        <article class="shop-card shop-box" style="--tone:#2f8fef">
+          <div class="shop-box-media"><img src="/imagens/loja/caixa-estilo.svg" alt="" width="150" height="150"></div>
           <div class="shop-box-body">
-            <div class="shop-card-top"><h3 class="shop-card-title">Caixa de Estilo</h3><span class="shop-card-badge badge badge-accent">Novo</span></div>
+            <div class="shop-card-top"><h3 class="shop-card-title">Caixa de Estilo</h3></div>
             <p class="shop-card-desc">Desbloqueia um estilo de nome exclusivo e aleatório para o teu nome no ranking e no perfil.</p>
             <ul class="shop-card-chances" aria-label="Probabilidades"><li class="chance-tag r-comum"><span class="chance-dot" aria-hidden="true"></span>Comum<strong><span data-chance="caixa_nome_1:comum">…</span>%</strong></li><li class="chance-tag r-raro"><span class="chance-dot" aria-hidden="true"></span>Raro<strong><span data-chance="caixa_nome_1:raro">…</span>%</strong></li><li class="chance-tag r-epico"><span class="chance-dot" aria-hidden="true"></span>Épico<strong><span data-chance="caixa_nome_1:epico">…</span>%</strong></li><li class="chance-tag r-lendario"><span class="chance-dot" aria-hidden="true"></span>Lendário<strong><span data-chance="caixa_nome_1:lendario">…</span>%</strong></li></ul>
             <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="caixa_nome_1">…</span><span class="sr-only"> diamantes</span></span>
+              <span class="shop-price"><img class="shop-gem" src="/imagens/loja/diamante.svg" alt="" width="22" height="22"><span data-preco="caixa_nome_1">…</span><span class="sr-only"> diamantes</span></span>
               <button type="button" class="btn btn-primary btn-sm btn-buy" data-comprar-item="caixa_nome_1">Abrir caixa</button>
             </div>
           </div>
@@ -87,135 +95,39 @@
       </div>
     </section>
 
-    <!-- TEMAS -->
-    <section class="shop-section" id="shopTemas" aria-labelledby="shopTemasTitulo">
+    <section class="shop-section" id="shopTitulos" aria-labelledby="shopTitulosTitulo" hidden>
       <div class="shop-section-header section-head">
         <div>
-          <h2 class="shop-section-title section-title" id="shopTemasTitulo">Temas exclusivos</h2>
-          <p class="shop-section-sub section-sub">Muda as cores e os efeitos de todo o site. Depois de desbloqueado, escolhe-o no menu de temas.</p>
+          <h2 class="shop-section-title section-title" id="shopTitulosTitulo">Títulos</h2>
+          <p class="shop-section-sub section-sub">Aparecem por baixo do teu nome no perfil.</p>
         </div>
       </div>
-      <div class="shop-grid shop-grid-themes">
+      <div class="shop-grid shop-grid-itens"></div>
+    </section>
 
-        <article class="shop-card shop-theme" id="card-tema-bleach" data-tema="bleach" style="--tone:#6090e0">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel bleach-panel" aria-hidden="true"><div class="bleach-moon"></div><div class="bleach-reiatsu"></div><div class="bleach-sword"><div class="bleach-sword-blade"></div><div class="bleach-sword-guard"></div><div class="bleach-sword-handle"></div></div><span class="preview-label" style="--pl:#8fb2f0">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/temas/hollowmask.webp" alt="" class="shop-theme-img" loading="lazy"></span>
-            
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Bleach</h3>
-            <p class="shop-card-desc">Preto profundo com partículas de reiatsu azul. Para os shinigami de alma.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_bleach">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-bleach" data-comprar-tema="bleach">Desbloquear</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="shop-card shop-theme" id="card-tema-aot" data-tema="aot" style="--tone:#6aa547">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel aot-panel" aria-hidden="true"><div class="aot-fog"></div><div class="aot-wings">🦅</div><div class="aot-grid-lines"></div><span class="preview-label" style="--pl:#9ad46e">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/temas/asasliberdade.webp" alt="" class="shop-theme-img" loading="lazy"></span>
-            
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Attack on Titan</h3>
-            <p class="shop-card-desc">Névoa militar verde e cinza do Survey Corps. Oferece as tuas asas.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_aot">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-aot" data-comprar-tema="aot">Desbloquear</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="shop-card shop-theme" id="card-tema-jjk" data-tema="jjk" style="--tone:#8b5cf6">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel jjk-panel" aria-hidden="true"><div class="jjk-orb jjk-orb-1"></div><div class="jjk-orb jjk-orb-2"></div><div class="jjk-orb jjk-orb-3"></div><div class="jjk-cracks"></div><span class="preview-label" style="--pl:#c4b5fd">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/temas/fingersukuna.webp" alt="" class="shop-theme-img" loading="lazy"></span>
-            
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Jujutsu Kaisen</h3>
-            <p class="shop-card-desc">Energia amaldiçoada roxa cintilante e expansão de domínio escuro.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_jjk">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-jjk" data-comprar-tema="jjk">Desbloquear</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="shop-card shop-theme" id="card-tema-dragonball" data-tema="dragonball" style="--tone:#ffb800">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel db-panel" aria-hidden="true"><div class="db-aura"></div><div class="db-ball">★</div><div class="db-sparks"><span></span><span></span><span></span><span></span><span></span></div><span class="preview-label" style="--pl:#ffc533">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/temas/dragonball.png" alt="" class="shop-theme-img" loading="lazy"></span>
-            
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Dragon Ball</h3>
-            <p class="shop-card-desc">Ki dourado pulsante e aura flamejante de Super Saiyan no espaço.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_dragonball">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-dragonball" data-comprar-tema="dragonball">Desbloquear</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="shop-card shop-theme" id="card-tema-demonslayer" data-tema="demonslayer" style="--tone:#6ab0d4">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel ds-panel" aria-hidden="true"><div class="ds-wave ds-wave-1"></div><div class="ds-wave ds-wave-2"></div><div class="ds-wave ds-wave-3"></div><div class="ds-petals"><span>🌸</span><span>🌸</span><span>🌸</span></div><div class="ds-blade"></div><span class="preview-label" style="--pl:#8cc6e4">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><span class="shop-theme-emoji">🌊</span></span>
-            
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Demon Slayer</h3>
-            <p class="shop-card-desc">Respiração da Água e flores de ameixeira sob fundo negro.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_demonslayer">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-demonslayer" data-comprar-tema="demonslayer">Desbloquear</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="shop-card shop-theme" id="card-tema-sailormoon" data-tema="sailormoon" style="--tone:#ff69b4">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel sm-panel" aria-hidden="true"><div class="sm-stars"><span class="sm-star" style="top:12%;left:10%;">✦</span><span class="sm-star" style="top:25%;left:75%;animation-delay:0.4s;">✦</span><span class="sm-star" style="top:60%;left:30%;animation-delay:0.8s;">★</span><span class="sm-star" style="top:70%;left:80%;animation-delay:0.2s;">✦</span><span class="sm-star" style="top:8%;left:50%;animation-delay:1s;">✧</span></div><div class="sm-moon"><div class="sm-moon-glow"></div><div class="sm-moon-crescent"></div></div><div class="sm-wand">🪄</div><span class="preview-label" style="--pl:#ff8cc6">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/temas/sailormoon.png" alt="" class="shop-theme-img" loading="lazy"></span>
-            <span class="shop-card-badge badge badge-gold">Lendário</span>
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Sailor Moon</h3>
-            <p class="shop-card-desc">Magia cósmica cor-de-rosa e estrelas douradas cintilantes a cair.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_sailormoon">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-sailormoon" data-comprar-tema="sailormoon">Desbloquear</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="shop-card shop-theme" id="card-tema-chainsawman" data-tema="chainsawman" style="--tone:#ff4500">
-          <div class="shop-card-media">
-            <div class="theme-preview-panel csm-panel" aria-hidden="true"><div class="csm-sparks"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="csm-blood-drops"><span class="csm-drop" style="left:20%;animation-delay:0s;"></span><span class="csm-drop" style="left:55%;animation-delay:0.4s;"></span><span class="csm-drop" style="left:80%;animation-delay:0.8s;"></span></div><div class="csm-pochita">🐕</div><div class="csm-chainsaw"><div class="csm-cs-body"></div><div class="csm-cs-chain"></div><div class="csm-cs-teeth"></div></div><span class="preview-label" style="--pl:#ff6a33">A N I G M A</span></div>
-            <span class="shop-theme-emblem" aria-hidden="true"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/temas/pochita.png" alt="" class="shop-theme-img" loading="lazy"></span>
-            <span class="shop-card-badge badge badge-gold">Lendário</span>
-            <span class="shop-card-state" aria-hidden="true"></span>
-          </div>
-          <div class="shop-card-body">
-            <h3 class="shop-card-title">Chainsaw Man</h3>
-            <p class="shop-card-desc">Estilo industrial com faíscas incandescentes e Pochita a correr.</p>
-            <div class="shop-card-foot">
-              <span class="shop-price"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/></svg><span data-preco="tema_chainsawman">…</span><span class="sr-only"> diamantes</span></span>
-              <button type="button" class="btn btn-primary btn-sm btn-buy" id="btn-tema-chainsawman" data-comprar-tema="chainsawman">Desbloquear</button>
-            </div>
-          </div>
-        </article>
+    <section class="shop-section" id="shopBanners" aria-labelledby="shopBannersTitulo" hidden>
+      <div class="shop-section-header section-head">
+        <div>
+          <h2 class="shop-section-title section-title" id="shopBannersTitulo">Banners</h2>
+          <p class="shop-section-sub section-sub">A imagem no topo do teu perfil e atrás do teu nome no ranking.</p>
+        </div>
       </div>
+      <div class="shop-grid shop-grid-banners"></div>
+    </section>
+
+    <!-- PASSE (loja.js esconde-o a quem já tem o Premium ou se a época tiver acabado) -->
+    <section class="shop-section" id="shopPasse" aria-labelledby="shopPasseTitulo">
+      <article class="shop-card shop-passe" style="--tone:#ffd54a">
+        <img class="shop-passe-ico" src="/imagens/loja/premium.svg" alt="" width="104" height="104">
+        <div class="shop-passe-body">
+          <h2 class="section-title" id="shopPasseTitulo">Passe Premium</h2>
+          <p class="shop-card-desc">Recompensas premium da época e mais 15% de XP do passe.</p>
+        </div>
+        <div class="shop-card-foot">
+          <span class="shop-price"><img class="shop-gem" src="/imagens/loja/diamante.svg" alt="" width="22" height="22"><span data-preco="sp_premium">…</span><span class="sr-only"> diamantes</span></span>
+          <a class="btn btn-primary btn-sm" href="/season-pass.html">Ver recompensas</a>
+        </div>
+      </article>
     </section>
 
   </main>

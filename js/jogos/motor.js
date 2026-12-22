@@ -2,17 +2,19 @@
 // As regras puras (comparação, diamantes, personagem do dia, partilha) estão em regras.js.
 //
 // Cada jogo tem uma entrada em js/paginas/jogo-<jogo>.js que chama:
-//   iniciarMotor(CFG, DADOS)
-//   CFG   = { id, nome, subtitulo, tabela, sufixo, chaveLocal, pontosIniciais, cores }
+//   iniciarMotor(JOGOS.<jogo>, DADOS)
+//   CFG   = { id, nome, subtitulo, tabela, sufixo, chaveLocal, pontosIniciais, cores }  (jogos.js)
 //   DADOS = { personagens: [...], arcos: { n: 'Nome do arco' } }  (js/jogos/dados/<jogo>.js)
-// O motor desenha a página logo (antes de montarLayout) e arranca o jogo a seguir.
+// O HTML da página está em pagina.js e já vem no jogos/<jogo>.html; o motor só lhe dá vida.
 
 import { supabaseClient, anigmaRpc } from '../core/supabase.js';
-import { anigmaEscape } from '../core/util.js';
+import { anigmaEscape as escapar } from '../core/util.js';
 import { atualizarHeaderStats, showLevelUpModal } from '../core/auth.js';
 import { spRegistarXp } from '../features/season-pass-nucleo.js';
 import { verificarConquistas } from '../features/conquistas.js';
 import { anigmaToast } from '../ui/layout.js';
+import { IC, htmlPaginaJogo } from './pagina.js';
+import IMAGENS from './dados/imagens.js';
 import {
   CUSTO_TENTATIVA, DICAS_GRATIS, TENTATIVAS_DICAS, MAX_TENTATIVAS, CARACTERISTICAS,
   hojeUTC, indicePersonagemDoDia, comparar, aplicarDiamantes, recalcularDiamantes, textoPartilha as textoPartilhaRegras,
@@ -21,43 +23,16 @@ import {
 export function iniciarMotor(CFG, DADOS) {
   if (!CFG || !DADOS) { console.error('[motor] Falta a configuração ou os dados do jogo.'); return; }
 
-  // Ícones SVG (traço, herdam a cor) — substituem emojis de interface
-  const svg = (d, w) => '<svg class="ico" viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const IC = {
-    estrela: svg('<polygon points="12 2 15 9 22 9.5 16.5 14.5 18 22 12 18 6 22 7.5 14.5 2 9.5 9 9 12 2"/>'),
-    gema: svg('<path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/>'),
-    tentativas: svg('<circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/>'),
-    relogio: svg('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>'),
-    lampada: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>', 16),
-    cadeado: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 16),
-    visto: svg('<polyline points="4 12 10 18 20 6"/>', 16),
-  };
-
   const PERSONAGENS = DADOS.personagens;
   const ARCOS       = DADOS.arcos || {};
 
   // ── Regras (as constantes comuns estão em regras.js) ──────
   const PONTOS_INICIAIS  = CFG.pontosIniciais;
 
-  // ── Catálogo de jogos ─────────────────────────────────────
-  const CAPAS = 'https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/';
-  const JOGOS = {
-    dragonball:    { nome: 'Dragon Ball',    pagina: 'dragonball.html',    tabela: 'game_state_db',  sufixo: 'db',  capa: 'Dragon_Ball.webp' },
-    jujutsukaisen: { nome: 'Jujutsu Kaisen', pagina: 'jujutsukaisen.html', tabela: 'game_state_jjk', sufixo: 'jjk', capa: 'Jujutsu_Kaisen.webp' },
-    demonslayer:   { nome: 'Demon Slayer',   pagina: 'demonslayer.html',   tabela: 'game_state_ds',  sufixo: 'ds',  capa: 'Demon_Slayer.webp' },
-  };
-  const EM_BREVE = [
-    ['One Piece', 'One_Piece.webp'], ['Naruto', 'Naruto.webp'], ['JoJo', 'JoJos_Bizarre_Adventure.webp'],
-    ['Hunter x Hunter', 'Hunter_x_Hunter.webp'], ['Attack on Titan', 'Attack_on_Titan.webp'],
-    ['Chainsaw Man', 'Chainsaw_Man.webp'], ['Solo Leveling', 'Solo_Leveling.webp'],
-    ['Sousou no Frieren', 'Sousou_no_Frieren.webp'], ['Fullmetal Alchemist', 'Fullmetal_Alchemist.webp'],
-  ];
-
   const col = (nome, sufixo = CFG.sufixo) => `${nome}_${sufixo}`;
 
   // ── Utilitários ───────────────────────────────────────────
   const $ = (id) => document.getElementById(id);
-  const escapar = anigmaEscape; // um só escape HTML (core/util.js)
   const porNome = (nome) => PERSONAGENS.find((p) => p.nome === nome);
 
   function tabelaEmFalta(err) {
@@ -81,9 +56,10 @@ export function iniciarMotor(CFG, DADOS) {
   }
 
   function criarAvatar(p, pequeno = false) {
-    if (p.img) {
+    const foto = p.img || IMAGENS[CFG.id]?.[p.nome];
+    if (foto) {
       const img = document.createElement('img');
-      img.src = p.img; img.alt = p.nome;
+      img.src = foto; img.alt = p.nome;
       img.width = img.height = pequeno ? 36 : 40;
       img.loading = 'lazy'; img.decoding = 'async';
       if (pequeno) img.className = 'suggestion-img';
@@ -279,133 +255,12 @@ export function iniciarMotor(CFG, DADOS) {
   function desenharPagina() {
     if (CFG.cores?.titulo) document.documentElement.style.setProperty('--jogo-titulo', CFG.cores.titulo);
     document.title = `ANIGMA — ${CFG.nome}`;
-    document.getElementById('jogoEstatico')?.remove(); // o h1 passa a ser o do motor
-
-    const capaJogo = JOGOS[CFG.id] ? CAPAS + JOGOS[CFG.id].capa : '';
-    const outros = Object.entries(JOGOS).filter(([id]) => id !== CFG.id).map(([, j]) =>
-      `<a class="anime-card" href="${j.pagina}"><div class="anime-thumb"><img src="${CAPAS + j.capa}" alt="${escapar(j.nome)}" width="400" height="500" loading="lazy" decoding="async"><span class="badge-estado on">Disponível</span></div><div class="anime-name">${escapar(j.nome)}</div></a>`);
-    const breve = EM_BREVE.map(([nome, capa]) =>
-      `<div class="anime-card em-breve" aria-disabled="true" title="Em breve"><div class="anime-thumb"><img src="${CAPAS + capa}" alt="${escapar(nome)}" width="400" height="500" loading="lazy" decoding="async"><span class="badge-estado soon">Em breve</span></div><div class="anime-name">${escapar(nome)}</div></div>`);
-
-    const botaoDica = (n) =>
-      `<button class="btn-hint locked" id="hint${n}" data-dica="${n}"><span class="hint-lock">${IC.cadeado}</span><span class="hint-text">Dica ${n}</span><span class="hint-cost">Grátis</span></button>`;
-
-    // Legenda das pistas: cor + símbolo + palavra (não depende só da cor)
-    const legenda = `
-          <li><span class="pista-mini correct" aria-hidden="true"></span><span><strong>Certo</strong> igual ao secreto</span></li>
-          <li><span class="pista-mini close" aria-hidden="true"></span><span><strong>Perto</strong> altura a ±10 cm ou arco ao lado</span></li>
-          <li><span class="pista-mini wrong" aria-hidden="true"></span><span><strong>Errado</strong> não coincide</span></li>`;
-
-    document.body.insertAdjacentHTML('afterbegin', `
-  <div class="page-transition" id="pageTransition"></div>
-  <div class="sakura-container" id="sakuraContainer"></div>
-  <canvas class="ocean-canvas" id="oceanCanvas"></canvas>
-  <div class="bg-photo"></div>
-  <div class="bg-overlay"></div>
-
-  <main class="game-main">
-    <section class="game-hero" id="gameHero">
-      <div class="game-hero-bg" aria-hidden="true"></div>
-      <div class="game-cover">
-        ${capaJogo ? `<img src="${capaJogo}" alt="Arte de ${escapar(CFG.nome)}" width="400" height="500" fetchpriority="high" decoding="async">` : ''}
-        <span class="badge-estado on">Disponível</span>
-      </div>
-      <div class="game-top">
-        <p class="eyebrow">Desafio diário · adivinha o personagem</p>
-        <h1 class="game-anime-title">${escapar(CFG.nome)}</h1>
-        <div class="game-subtitle">${escapar(CFG.subtitulo || 'Adivinha o personagem secreto de hoje')}</div>
-        <div class="jogo-modo-badge" id="badgeTreino" hidden>Modo treino · sem pontos nem diamantes</div>
-      </div>
-      <div class="game-stats">
-        <div class="stat-box"><div class="stat-icon">${IC.estrela}</div><div class="stat-info"><div class="stat-value" id="pontos">${PONTOS_INICIAIS}</div><div class="stat-label">Pontos</div></div></div>
-        <div class="stat-box"><div class="stat-icon">${IC.gema}</div><div class="stat-info"><div class="stat-value" id="diamantes">0</div><div class="stat-label">Diamantes</div></div></div>
-        <div class="stat-box"><div class="stat-icon">${IC.tentativas}</div><div class="stat-info"><div class="stat-value" id="tentativas">0</div><div class="stat-label">Tentativas</div></div></div>
-        <div class="stat-box timer-box"><div class="stat-icon">${IC.relogio}</div><div class="stat-info"><div class="stat-value" id="timer">00:00:00</div><div class="stat-label">Novo personagem em</div></div></div>
-      </div>
-    </section>
-
-    <div class="jogo-aviso" id="avisoJogo" role="status" aria-live="polite" hidden></div>
-
-    <div class="game-layout">
-      <div class="game-col">
-        <section class="game-play" aria-labelledby="tituloPalpite">
-          <h2 class="game-play-title" id="tituloPalpite">Quem é o personagem de hoje?</h2>
-          <div class="game-search-wrap">
-            <div class="game-search-box">
-              <span class="game-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></span>
-              <label for="searchInput" class="sr-only">Nome do personagem</label>
-              <input type="text" id="searchInput" placeholder="Escreve o nome do personagem..." autocomplete="off"
-                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions" aria-describedby="erroPalpite">
-              <button class="btn-submit-guess" id="btnSubmeter" aria-label="Submeter palpite">
-                <span class="btn-submit-txt" aria-hidden="true">Adivinhar</span>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-              </button>
-            </div>
-            <div class="search-suggestions" id="searchSuggestions" role="listbox" aria-label="Personagens sugeridos"></div>
-            <div class="jogo-erro" id="erroPalpite" role="alert"></div>
-            <div class="sr-only" id="anuncioJogo" aria-live="polite"></div>
-          </div>
-          <div class="jogo-acoes">
-            <button class="btn-acao ico-treino" id="btnModo">Modo treino</button>
-            <button class="btn-acao ico-novo" id="btnNovoTreino" hidden>Novo treino</button>
-            <button class="btn-acao ico-partilhar" id="btnPartilhar" hidden>Partilhar resultado</button>
-          </div>
-        </section>
-
-        <section class="regras-jogo">
-          <h2 class="regras-titulo">Como ler as pistas</h2>
-          <ul class="regras-lista">${legenda}</ul>
-          <p class="regras-setas"><span class="arrow-up" aria-hidden="true">▲</span> o secreto é mais alto ou de um arco mais tarde · <span class="arrow-down" aria-hidden="true">▼</span> mais baixo ou de um arco mais cedo.</p>
-          <p class="regras-nota">Cada palpite errado custa ${CUSTO_TENTATIVA} pontos · máximo de ${MAX_TENTATIVAS} tentativas.</p>
-        </section>
-      </div>
-
-      <aside class="game-side" aria-label="Dicas">
-        <section class="hints-section">
-          <div class="hints-header">
-            <div class="hints-title">${IC.lampada} Dicas <span class="hints-count" id="dicasRestantes">3 gratuitas</span></div>
-            <div class="hints-info">Disponíveis a partir da ${TENTATIVAS_DICAS}.ª tentativa · ${DICAS_GRATIS} grátis por dia</div>
-          </div>
-          <div class="hints-buttons" id="hintsButtons">${[1, 2, 3].map(botaoDica).join('')}</div>
-          <div id="hintResult" class="hint-result" aria-live="polite"></div>
-        </section>
-      </aside>
-    </div>
-
-    <div class="game-result" id="gameResult" style="display:none;" role="status" aria-live="polite">
-      <div class="result-icon" id="resultIcon">&#127881;</div>
-      <div class="result-title" id="resultTitle">Acertaste!</div>
-      <div class="result-text" id="resultText"></div>
-      <div class="result-diamonds" id="resultDiamonds"></div>
-      <div class="result-acoes" id="resultAcoes"></div>
-    </div>
-
-    <section class="guesses-panel" aria-labelledby="tituloTentativas">
-      <div class="guesses-head">
-        <h2 class="section-title" id="tituloTentativas">Tentativas</h2>
-        <ul class="pistas-legenda" aria-label="Legenda das pistas">${legenda}</ul>
-      </div>
-      <div class="guesses-vazio">
-        <div class="guesses-vazio-tiles" aria-hidden="true"><span class="pista-mini wrong"></span><span class="pista-mini close"></span><span class="pista-mini correct"></span></div>
-        <p>Ainda sem palpites. Escreve um nome acima: cada característica fica <strong>verde</strong> (certo), <strong>amarela</strong> (perto) ou <strong>vermelha</strong> (errado).</p>
-      </div>
-      <div class="guesses-section" id="guessesSection" role="table" aria-label="Palpites (o mais recente primeiro)">
-        <div class="guesses-header" role="row">
-          <div class="col-img" role="columnheader"><span class="sr-only">Imagem</span></div><div class="col" role="columnheader">Personagem</div><div class="col" role="columnheader">Género</div><div class="col" role="columnheader">Raça</div>
-          <div class="col" role="columnheader">Afiliação</div><div class="col" role="columnheader">Altura</div><div class="col" role="columnheader">Primeiro arco</div><div class="col" role="columnheader">Estado</div>
-        </div>
-        <div id="guessesRows" role="rowgroup"></div>
-      </div>
-    </section>
-
-    <section class="jogo-outros" aria-labelledby="tituloOutros">
-      <div class="section-head"><h2 class="section-title" id="tituloOutros">Outros jogos</h2></div>
-      <div class="anime-grid jogo-outros-grid">${outros.join('')}${breve.join('')}</div>
-    </section>
-  </main>
-
-  <footer>&copy; <span data-ano>${new Date().getFullYear()}</span> ANIGMA</footer>`);
-    if (capaJogo) document.getElementById('gameHero')?.style.setProperty('--capa', `url("${capaJogo}")`);
+    // A página já vem no HTML (plugin do vite.config.js); só se desenha aqui se faltar
+    if (!document.querySelector('.game-main')) {
+      const cabecalho = document.querySelector('header.site-header');
+      if (cabecalho) cabecalho.insertAdjacentHTML('afterend', htmlPaginaJogo(CFG));
+      else document.body.insertAdjacentHTML('afterbegin', htmlPaginaJogo(CFG));
+    }
   }
 
   // ── UI ────────────────────────────────────────────────────
