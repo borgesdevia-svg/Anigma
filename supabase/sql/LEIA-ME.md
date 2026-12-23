@@ -2,26 +2,19 @@
 
 Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpmvxcjnqwzrsbnqdsg`). Nada é aplicado automaticamente.
 
-## O que falta aplicar (por esta ordem)
+## O que falta aplicar
 
-Lista vista em produção a 2026-12-22. O `01` ao `09`, o `12` e o `13` já estão aplicados: **não os voltes a correr**.
+Nada: do `01` ao `15`, está tudo aplicado em produção (visto a 2026-12-23). **Não os voltes a correr.** As cinco conquistas de ranking continuam fechadas (ver «Abrir as conquistas de ranking»).
 
-Como se aplica um ficheiro: no Supabase, abre **SQL Editor** → **New query**, cola o ficheiro **inteiro**, carrega em **Run** e espera por «Success». Se der erro, não mudou nada: pára aí e não passes ao seguinte.
-
-1. **`10_loja_novidades.sql`**: duas caixas e dois boosters novos na loja. Pode ser já; o site publicado mostra-os sozinho (até 1 hora depois, ou logo num separador novo).
-2. **`11_loja_direta.sql`**: títulos, banners e «loja do dia». Também pode ser já.
-3. **`15_naruto_ranking.sql`**: jogo do Naruto e contas das conquistas de ranking, que **continuam fechadas** (o resultado do jogo ainda é declarado pelo browser). **Tem de estar aplicado ANTES de publicar o site com o Naruto**: sem ele, o servidor recusa as recompensas do jogo. Não precisa do `10`, do `11` nem do `14`, por isso vem antes do `14` apesar do número. O site publicado hoje continua a funcionar com ele aplicado.
-4. **`14_epoca3_sao.sql`**: começa a Época 3. **Entrega a cada jogador o que tinha por receber e põe o passe de todos no nível 1.** Aplica-o só quando fores publicar o site a seguir. Se der `deadlock detected`, o ficheiro cruzou-se com um jogador que estava a usar o site: nada mudou, corre-o outra vez.
-5. **Publicar o site novo**, logo a seguir ao `14` (ver «Publicar» no `README.md` da raiz). Entre os dois, o site antigo já dá as recompensas da Época 3, mas ainda não as sabe desenhar.
-6. **Confirmar**: corre as consultas de «Como confirmar o resultado», na secção «12 a 14: molduras, chaves do passe e Época 3», e os testes da secção «15: Naruto e conquistas de ranking».
-
-O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o site funciona, a loja apenas não mostra esses artigos. O `15` e o `14` são obrigatórios antes de publicar, e o `14` é sempre o último antes da publicação. Quando aplicares um, tira-o desta lista.
+Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New query**, cola o ficheiro **inteiro**, carrega em **Run** e espera por «Success». Se der erro, não mudou nada: pára aí e não passes ao seguinte.
 
 ## O que já está aplicado
 
 > **Do `01` ao `09`, tudo aplicado em produção.** `01`, `02` e `03` (a 2026-12-19) e `04`, `05`, `07`, `08`, `09` e `06` (a 2026-12-20, o `06` por último) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos`, `anigma_09_epoca1` e `anigma_06_leitura_privada`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). O `06` só foi aplicado depois de o site novo estar publicado (commit `6c2d6fa`, `https://anigma-xi.vercel.app`); desde então, sem sessão, `profile_stats`, `profile_cosmetics` e `season_pass` devolvem `[]`, e o ranking e o perfil público continuam a responder pelas RPC do `05`. A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). Quando já não fizerem falta, apaga só estas três tabelas: `drop table backup.profiles_20261220, backup.profile_stats_20261220, backup.profile_cosmetics_20261220;`. **Nunca apagues o schema `backup` inteiro:** o `14` guarda lá as cópias que servem para o desfazer e para não se repetir.
 
-> **`12` e `13` aplicados em produção a 2026-12-22**, como migrações `anigma_12_molduras` e `anigma_13_passe_chaves`. O `10`, o `11`, o `14` e o `15` continuam por aplicar.
+> **`12` e `13` aplicados em produção a 2026-12-22**, como migrações `anigma_12_molduras` e `anigma_13_passe_chaves`.
+
+> **`10`, `11`, `15` e `14` aplicados em produção a 2026-12-23**, por esta ordem, como migrações `anigma_10_loja_novidades`, `anigma_11_loja_direta`, `anigma_15_naruto_ranking` e `anigma_14_epoca3_sao`. As cinco conquistas de ranking continuam fechadas (`disponivel = false`).
 
 ## Antes de aplicar
 
@@ -49,19 +42,19 @@ O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o
 
 9. `09_epoca1.sql`: regista a Época 1 no catálogo (inativa) e repõe os títulos e frames da Época 1 que o `08` tirou, e arruma dois avisos do advisor (ver «09: Época 1 e avisos do advisor»). **Aplica-o depois do `08`.** Se o aplicares sem ter corrido o `08`, não faz mal (só regista a Época 1 e arruma os avisos). Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `09` a seguir (o `01` repõe as policies com `auth.uid()`).
 
-10. `10_loja_novidades.sql` (**por aplicar em produção**): produtos novos na loja (Caixa de Estilo Rara e Mítica, boosters 3× 1 h e 2× 24 h). Só insere linhas em `catalogo_loja` e `catalogo_caixas`; a loja mostra-os sozinha. Pode ser aplicado já: o `07` está aplicado e o site publicado já mostra as caixas novas. Para tirar um produto: `update public.catalogo_loja set ativo = false where item = '<item>';`
+10. `10_loja_novidades.sql` (aplicado em produção a 2026-12-23): produtos novos na loja (Caixa de Estilo Rara e Mítica, boosters 3× 1 h e 2× 24 h). Só insere linhas em `catalogo_loja` e `catalogo_caixas`; a loja mostra-os sozinha. Para tirar um produto: `update public.catalogo_loja set ativo = false where item = '<item>';`
 
-11. `11_loja_direta.sql` (**por aplicar em produção**): compra direta de títulos e banners e «loja do dia» (ver «11: compra direta e loja do dia»). Pode ser aplicado já: o `07` está aplicado e o site publicado já tem estas secções. Não depende do `10`. Se voltares a correr o `01`, o `04` ou o `07`, corre o `11` no fim (eles repõem o `anigma_comprar` antigo).
+11. `11_loja_direta.sql` (aplicado em produção a 2026-12-23): compra direta de títulos e banners e «loja do dia» (ver «11: compra direta e loja do dia»). Não depende do `10`. Se voltares a correr o `01`, o `04` ou o `07`, corre o `11` no fim (eles repõem o `anigma_comprar` antigo).
 
 12. `12_molduras.sql` (aplicado em produção a 2026-12-22): molduras de avatar: coluna `equipped_frame` e o campo novo no ranking e no perfil público (ver «12 a 14: molduras, chaves do passe e Época 3»). Só precisa do `04` e do `05`; não depende do `10` nem do `11`. **Aplica-o ANTES de publicar o site novo.** Se voltares a correr o `05`, corre o `12` logo a seguir.
 
 13. `13_passe_chaves.sql` (aplicado em produção a 2026-12-22): as chaves do passe com zero à esquerda (`f01`) deixam de contar como outra recompensa (ver «12 a 14: molduras, chaves do passe e Época 3»). Só recria `anigma_sp_receber`. Aplica-o **ANTES do `14`**. Se voltares a correr o `01` ou o `04`, corre o `13` a seguir (eles repõem a função antiga).
 
-14. `14_epoca3_sao.sql` (**por aplicar em produção**): Época 3 «Sword Art Online», com a passagem dos jogadores (ver «12 a 14: molduras, chaves do passe e Época 3»). Aplica-o depois do `12` e do `13` e **logo antes** de publicar o site novo. **Paga recompensas e põe o passe de todos a zero, uma única vez.**
+14. `14_epoca3_sao.sql` (aplicado em produção a 2026-12-23): Época 3 «Sword Art Online», com a passagem dos jogadores (ver «12 a 14: molduras, chaves do passe e Época 3»). Aplica-o depois do `12` e do `13` e **logo antes** de publicar o site novo. **Paga recompensas e põe o passe de todos a zero, uma única vez.**
 
-15. `15_naruto_ranking.sql` (**por aplicar em produção**): jogo do Naruto e o cálculo das cinco conquistas de ranking, que ficam fechadas (ver «15: Naruto e conquistas de ranking»). Aplica-o depois do `08` e do `09` e **ANTES de publicar o site com o Naruto**. Não depende do `10`, do `11` nem do `14`. Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `15` no fim.
+15. `15_naruto_ranking.sql` (aplicado em produção a 2026-12-23): jogo do Naruto e o cálculo das cinco conquistas de ranking, que ficam fechadas (ver «15: Naruto e conquistas de ranking»). Aplica-o depois do `08` e do `09` e **ANTES de publicar o site com o Naruto**. Não depende do `10`, do `11` nem do `14`. Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `15` no fim.
 
-Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`. O que falta está em «O que falta aplicar», no topo.)
+Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`, e também do `10` ao `15`.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
 
@@ -553,7 +546,7 @@ Corre o `05_ranking.sql`: repõe as duas funções sem o campo. A coluna pode fi
 
 ## 15: Naruto e conquistas de ranking (`15_naruto_ranking.sql`)
 
-> **Por aplicar em produção.** Foi testado a 2026-12-23 num Postgres local temporário (PGlite, Postgres 19; a produção é 17.6), com dados inventados e as tabelas base simuladas: aplica duas vezes seguidas sem mudar nada, antes e depois do `14`, e com ou sem o `10` e o `11`. Pedidos ao mesmo tempo não foram testados, só analisados no código. É uma transação: se der erro ao aplicar, nada muda.
+> **Aplicado em produção a 2026-12-23**, como migração `anigma_15_naruto_ranking`. Antes disso, foi testado a 2026-12-23 num Postgres local temporário (PGlite, Postgres 19; a produção é 17.6), com dados inventados e as tabelas base simuladas: aplica duas vezes seguidas sem mudar nada, antes e depois do `14`, e com ou sem o `10` e o `11`. Pedidos ao mesmo tempo não foram testados, só analisados no código. É uma transação: se der erro ao aplicar, nada muda.
 
 ### O que muda
 
