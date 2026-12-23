@@ -9,6 +9,7 @@ import { guardarConta, atualizarConta, limparConta } from './conta-cache.js';
 import { anigmaIcone, anigmaToast } from '../ui/layout.js';
 import { criarBotaoConta } from '../ui/pre-pintura.js';
 import { NAME_STYLES } from '../features/estilos-nome.js';
+import { molduraValida } from '../features/passe-cosmeticos.js';
 
 // Caminhos absolutos: o site é servido na raiz do domínio
 const anigmaPrefixo = () => '/';
@@ -48,14 +49,15 @@ export function showLevelUpModal(newLevel, diamondsWon) {
 let _dropdownCloseLigado = false;
 
 // O que o cabeçalho mostra da conta. É também o que fica na cache local (conta-cache.js):
-// nome, avatar e estilo do nome, sem e-mail nem tokens.
-function dadosDoBotao(profile) {
+// nome, avatar, moldura e estilo do nome, sem e-mail nem tokens.
+function dadosDoBotao(profile, cosmetics) {
   const nome = profile.username || 'Perfil';
   const s = NAME_STYLES[profile.equipped_name_style];
   return {
     nome,
     avatar: anigmaAvatarUrl(profile.avatar_url),
     estilo: s ? { id: profile.equipped_name_style, css: s.style || '', classe: s.className || '', efeito: !!s.dataText } : null,
+    moldura: molduraValida(cosmetics?.equipped_frame),
   };
 }
 
@@ -242,7 +244,7 @@ async function _atualizarHeader(session) {
 
   try {
     // Sessão partilhada (supabase.js): os mesmos dados servem o Season Pass e os jogos
-    const { profile, stats } = await anigmaSessao();
+    const { profile, stats, cosmetics } = await anigmaSessao();
 
     if (!profile) {
       const tempProfile = {
@@ -274,7 +276,7 @@ async function _atualizarHeader(session) {
     if (btnSeasonPass) btnSeasonPass.style.display = 'inline-flex';
     if (hStats) hStats.style.display = 'flex';
 
-    const dados = dadosDoBotao(profile);
+    const dados = dadosDoBotao(profile, cosmetics);
     criarBotaoPerfil(dados, prefix);
     if (stats) guardarConta({ uid: profile.id, ...dados, pontos: Math.max(0, Number(stats.pontos_totais) || 0), diamantes: Number(stats.diamantes) || 0 });
 

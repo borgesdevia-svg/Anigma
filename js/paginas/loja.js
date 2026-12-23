@@ -492,7 +492,7 @@ function iniciarRoleta(finalUrl, overlayMessage) {
 
 function mostrarAnimacaoEstilo(finalStyleId, overlayMessage) {
   const overlay = document.createElement('div'); overlay.className = 'gacha-overlay'; document.body.appendChild(overlay);
-  const allStyles = Object.values(NAME_STYLES);
+  const allStyles = Object.values(NAME_STYLES).filter(s => s.rarity); // os do passe não têm raridade nem saem em caixas
   overlay.innerHTML = `<div class="gacha-container"><div class="gacha-card" style="padding:40px 20px;"><div class="name-style-preview" style="font-size:2.5rem;margin-bottom:20px;">Sorteando...</div><div class="gacha-info"><div class="gacha-name">...</div><div class="gacha-rarity">...</div></div></div><button class="btn-close-reward" style="display:none;margin-top:20px;">Fechar</button></div>`;
   const previewEl = overlay.querySelector('.name-style-preview'), nameEl = overlay.querySelector('.gacha-name'), rarityEl = overlay.querySelector('.gacha-rarity'), btnClose = overlay.querySelector('.btn-close-reward');
   btnClose.onclick = () => overlay.remove();

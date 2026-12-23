@@ -5,6 +5,7 @@
 import { arrancarPagina } from './comum.js';
 import { supabaseClient, anigmaEpoca, anigmaSessao } from '../core/supabase.js';
 import { anigmaCriarMedia } from '../core/util.js';
+import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
 import { ANIGMA_SP_NIVEIS, anigmaSpNivel } from '../features/season-pass-nucleo.js';
 
@@ -217,7 +218,7 @@ async function carregarRanking() {
       const pts = document.createElement('span');
       pts.className = 'rank-pts';
       pts.textContent = (Number(p.pontos_totais) || 0).toLocaleString('pt-PT') + ' pts';
-      li.append(pos, av, nome, pts);
+      li.append(pos, anigmaAplicarMoldura(av, p.equipped_frame, { parada: true }), nome, pts);
       frag.appendChild(li);
     });
     lista.innerHTML = '';

@@ -2,7 +2,25 @@
 
 Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpmvxcjnqwzrsbnqdsg`). Nada é aplicado automaticamente.
 
-> **Estado (2026-12-20): tudo aplicado em produção.** `01`, `02` e `03` (a 2026-12-19) e `04`, `05`, `07`, `08`, `09` e `06` (a 2026-12-20, o `06` por último) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos`, `anigma_09_epoca1` e `anigma_06_leitura_privada`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). O `06` só foi aplicado depois de o site novo estar publicado (commit `6c2d6fa`, `https://anigma-xi.vercel.app`); desde então, sem sessão, `profile_stats`, `profile_cosmetics` e `season_pass` devolvem `[]`, e o ranking e o perfil público continuam a responder pelas RPC do `05`. A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). A cópia em `backup` pode ser apagada quando já não fizer falta (`drop schema backup cascade;`).
+## O que falta aplicar (por esta ordem)
+
+Lista vista em produção a 2026-12-22. O `01` ao `09`, o `12` e o `13` já estão aplicados: **não os voltes a correr**.
+
+Como se aplica um ficheiro: no Supabase, abre **SQL Editor** → **New query**, cola o ficheiro **inteiro**, carrega em **Run** e espera por «Success». Se der erro, não mudou nada: pára aí e não passes ao seguinte.
+
+1. **`10_loja_novidades.sql`**: duas caixas e dois boosters novos na loja. Pode ser já; o site publicado mostra-os sozinho (até 1 hora depois, ou logo num separador novo).
+2. **`11_loja_direta.sql`**: títulos, banners e «loja do dia». Também pode ser já.
+3. **`14_epoca3_sao.sql`**: começa a Época 3. **Entrega a cada jogador o que tinha por receber e põe o passe de todos no nível 1.** Aplica-o só quando fores publicar o site a seguir. Se der `deadlock detected`, o ficheiro cruzou-se com um jogador que estava a usar o site: nada mudou, corre-o outra vez.
+4. **Publicar o site novo**, logo a seguir ao `14` (ver «Publicar» no `README.md` da raiz). Entre os dois, o site antigo já dá as recompensas da Época 3, mas ainda não as sabe desenhar.
+5. **Confirmar**: corre as consultas de «Como confirmar o resultado», na secção «12 a 14: molduras, chaves do passe e Época 3».
+
+O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o site funciona, a loja apenas não mostra esses artigos. Do `14` em diante, a ordem é obrigatória. Quando aplicares um, tira-o desta lista.
+
+## O que já está aplicado
+
+> **Do `01` ao `09`, tudo aplicado em produção.** `01`, `02` e `03` (a 2026-12-19) e `04`, `05`, `07`, `08`, `09` e `06` (a 2026-12-20, o `06` por último) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos`, `anigma_09_epoca1` e `anigma_06_leitura_privada`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). O `06` só foi aplicado depois de o site novo estar publicado (commit `6c2d6fa`, `https://anigma-xi.vercel.app`); desde então, sem sessão, `profile_stats`, `profile_cosmetics` e `season_pass` devolvem `[]`, e o ranking e o perfil público continuam a responder pelas RPC do `05`. A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). Quando já não fizerem falta, apaga só estas três tabelas: `drop table backup.profiles_20261220, backup.profile_stats_20261220, backup.profile_cosmetics_20261220;`. **Nunca apagues o schema `backup` inteiro:** o `14` guarda lá as cópias que servem para o desfazer e para não se repetir.
+
+> **`12` e `13` aplicados em produção a 2026-12-22**, como migrações `anigma_12_molduras` e `anigma_13_passe_chaves`. O `10`, o `11` e o `14` continuam por aplicar.
 
 ## Antes de aplicar
 
@@ -30,15 +48,17 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 9. `09_epoca1.sql`: regista a Época 1 no catálogo (inativa) e repõe os títulos e frames da Época 1 que o `08` tirou, e arruma dois avisos do advisor (ver «09: Época 1 e avisos do advisor»). **Aplica-o depois do `08`.** Se o aplicares sem ter corrido o `08`, não faz mal (só regista a Época 1 e arruma os avisos). Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `09` a seguir (o `01` repõe as policies com `auth.uid()`).
 
-10. `10_loja_novidades.sql` (**por aplicar em produção**): produtos novos na loja (Caixa de Estilo Rara e Mítica, boosters 3× 1 h e 2× 24 h). Só insere linhas em `catalogo_loja` e `catalogo_caixas`; a loja mostra-os sozinha. Aplica-o depois do `07`, com o site novo publicado (o antigo não mostra as caixas novas). Para tirar um produto: `update public.catalogo_loja set ativo = false where item = '<item>';`
+10. `10_loja_novidades.sql` (**por aplicar em produção**): produtos novos na loja (Caixa de Estilo Rara e Mítica, boosters 3× 1 h e 2× 24 h). Só insere linhas em `catalogo_loja` e `catalogo_caixas`; a loja mostra-os sozinha. Pode ser aplicado já: o `07` está aplicado e o site publicado já mostra as caixas novas. Para tirar um produto: `update public.catalogo_loja set ativo = false where item = '<item>';`
 
-11. `11_loja_direta.sql` (**por aplicar em produção**): compra direta de títulos e banners e «loja do dia» (ver «11: compra direta e loja do dia»). Aplica-o depois do `07`, com o site novo publicado. Não depende do `10`. Se voltares a correr o `01`, o `04` ou o `07`, corre o `11` no fim (eles repõem o `anigma_comprar` antigo).
+11. `11_loja_direta.sql` (**por aplicar em produção**): compra direta de títulos e banners e «loja do dia» (ver «11: compra direta e loja do dia»). Pode ser aplicado já: o `07` está aplicado e o site publicado já tem estas secções. Não depende do `10`. Se voltares a correr o `01`, o `04` ou o `07`, corre o `11` no fim (eles repõem o `anigma_comprar` antigo).
 
 12. `12_molduras.sql` (aplicado em produção a 2026-12-22): molduras de avatar: coluna `equipped_frame` e o campo novo no ranking e no perfil público (ver «12 a 14: molduras, chaves do passe e Época 3»). Só precisa do `04` e do `05`; não depende do `10` nem do `11`. **Aplica-o ANTES de publicar o site novo.** Se voltares a correr o `05`, corre o `12` logo a seguir.
 
 13. `13_passe_chaves.sql` (aplicado em produção a 2026-12-22): as chaves do passe com zero à esquerda (`f01`) deixam de contar como outra recompensa (ver «12 a 14: molduras, chaves do passe e Época 3»). Só recria `anigma_sp_receber`. Aplica-o **ANTES do `14`**. Se voltares a correr o `01` ou o `04`, corre o `13` a seguir (eles repõem a função antiga).
 
-Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo já está aplicado, incluindo o `06`.)
+14. `14_epoca3_sao.sql` (**por aplicar em produção**): Época 3 «Sword Art Online», com a passagem dos jogadores (ver «12 a 14: molduras, chaves do passe e Época 3»). Aplica-o depois do `12` e do `13` e **logo antes** de publicar o site novo. **Paga recompensas e põe o passe de todos a zero, uma única vez.**
+
+Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`. O que falta está em «O que falta aplicar», no topo.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
 
@@ -294,7 +314,7 @@ Funções que passam a ler do catálogo: `anigma_comprar`, `anigma_sp_receber` (
    update public.catalogo_epocas set ativa = true where id = 'S3_<nome>';
    commit;
    ```
-3. O que **não** está no catálogo e ainda é da época: a arte e os textos do `season-pass.html` (Frieren), os avatares/frames/estilos novos em `js/features/avatares.js`/`js/features/estilos-nome.js`/`js/paginas/perfil.js`, e o reinício do progresso de cada jogador (`season_pass_xp`, `season_claimed_rewards`), que hoje não é automático.
+3. O que **não** está no catálogo e ainda é da época: a arte e os textos do `season-pass.html` e do `index.html`, o desenho dos avatares, banners, estilos e molduras novos (`js/features/passe-cosmeticos.js`, mais `css/componentes/estilos-nome.css` e `css/componentes/molduras.css`) e a passagem dos jogadores. As chaves recebidas (`f1`, `p1`, …) não dizem de que época são: sem as limpar, quem já recebeu um nível não recebe o da época nova. O `14_epoca3_sao.sql` faz isto tudo numa transação e serve de modelo.
 
 ### Desfazer
 
@@ -376,6 +396,157 @@ A Época 1 no catálogo pode ficar: `delete from public.catalogo_epocas where id
 ### Desfazer
 
 `update public.catalogo_loja set ativo = false where tipo in ('titulo', 'banner', 'estilo');` tira tudo da loja (as compras ficam com os jogadores). Não é preciso repor a função.
+
+## 12 a 14: molduras, chaves do passe e Época 3 (`12_molduras.sql`, `13_passe_chaves.sql`, `14_epoca3_sao.sql`)
+
+### O que muda
+
+- **`12`:** `profile_cosmetics.equipped_frame` (o id da moldura equipada). Só muda por `anigma_equipar('frame', …)`; a escrita direta do site é ignorada pelo trigger do `04` (se ele faltar, o `12` pára com erro). `anigma_ranking` e `anigma_perfil_publico` devolvem o mesmo de antes, mais `equipped_frame`.
+- **`13`:** `anigma_sp_receber` só aceita `f1` a `f75` e `p1` a `p75`, sem zeros à esquerda. Antes, `f1` e `f01` pagavam os dois os diamantes do nível 1 (e assim até ao 9). Quem já tenha `f01` registado conta como tendo recebido `f1`. Não tira diamantes a ninguém.
+- **`14`:** regista a `S3_sao` e as 150 linhas de recompensas (os diamantes por nível são os da Época 2; 45 cosméticos). A data de fim está no campo `fim` da secção [1]; depois de aplicado, muda-se com `update public.catalogo_epocas set fim = '<aaaa-mm-dd>' where id = 'S3_sao';`.
+- **A passagem dos jogadores**, na mesma transação e por esta ordem:
+  1. cópia de `season_pass`, `profile_stats` e `profile_cosmetics` para `backup.*_antes_s3` (sem acesso para `anon`/`authenticated`);
+  2. com a Época 2 ainda ativa, cada jogador recebe os diamantes e cosméticos dos níveis que já alcançou e não recebeu (a pista Premium só para quem tem Premium; um `f01` antigo conta como `f1`). Quem já cumpria `sp_nivel_10` ou `sp_completo` e não as tinha reclamado recebe-as também, porque leem o XP que vai a zero. O que foi entregue a cada um fica em `backup.entregas_s3`;
+  3. todos no nível 1, com 0 XP e sem recompensas recebidas; o Premium mantém-se;
+  4. a `S2_frieren` fica inativa e a `S3_sao` ativa.
+- **Só acontece uma vez.** Correr o `14` outra vez não copia, não paga e não apaga nada. Se a Época 2 for reativada à mão, o `14` pára com erro enquanto a cópia existir.
+- **Quem tiver o site aberto durante a mudança** pode ver as recompensas da Época 2 até mudar de página ou recarregar com o site novo já publicado; o servidor já entrega as da Época 3. O site novo não espera a hora habitual do catálogo, porque a chave da cache mudou (`anigma_catalogo_v2`, em `js/core/supabase.js`).
+- **Se o `14` der `deadlock detected`,** um pedido de um jogador cruzou-se com ele. Nada mudou: corre-o outra vez.
+
+### Como confirmar o resultado
+
+No SQL Editor, logo a seguir (só lê):
+
+```sql
+-- Só a S3_sao ativa
+select id, ativa from public.catalogo_epocas order by numero;
+-- 150 linhas
+select count(*) from public.catalogo_sp_recompensas where epoca = 'S3_sao';
+-- As duas primeiras colunas têm de dar 0 (a primeira só até alguém voltar a jogar)
+select count(*) filter (where s.season_pass_xp <> 0 or s.season_pass_level <> 1 or s.season_claimed_rewards <> '[]'::jsonb) as por_reiniciar,
+       count(*) filter (where s.season_pass_premium is distinct from a.season_pass_premium) as premium_mudado,
+       count(*) as jogadores
+  from public.season_pass s join backup.season_pass_antes_s3 a using (user_id);
+-- O que cada um recebeu; «certo» tem de ser true (até alguém ganhar ou gastar diamantes)
+select e.user_id, cardinality(e.chaves) as niveis, e.conquistas, e.diamantes,
+       p.diamantes = coalesce(a.diamantes, 0) + e.diamantes as certo
+  from backup.entregas_s3 e
+  join public.profile_stats p using (user_id)
+  left join backup.profile_stats_antes_s3 a using (user_id);
+```
+
+No site (conta de teste): o passe abre na Época 3, nível 1; uma moldura ganha equipa-se em Perfil → Molduras e aparece no menu, no ranking e no perfil público. `await supabaseClient.from('profile_cosmetics').update({ equipped_frame: 'frame_sao_final' }).eq('user_id', '<uid>')` não muda nada.
+
+### Ver se alguém usou a falha das chaves
+
+Só lê; não muda nada nem tira diamantes. Sem linhas = ninguém a usou. `diamantes_a_mais` é o que foi pago em dobro, pelos valores da Época 2; vazio quer dizer que só recebeu com a chave com zero, sem repetir.
+
+Antes do `14`:
+
+```sql
+select u.username, array_agg(k.chave order by k.chave) as chaves_com_zero,
+       sum(r.diamantes) filter (where s.season_claimed_rewards ? (left(k.chave, 1) || right(k.chave, 1))) as diamantes_a_mais
+  from public.season_pass s
+  join public.profiles u on u.id = s.user_id
+  cross join lateral jsonb_array_elements_text(s.season_claimed_rewards) as k(chave)
+  left join public.catalogo_sp_recompensas r
+    on r.epoca = 'S2_frieren' and r.nivel = right(k.chave, 1)::integer and r.premium = (left(k.chave, 1) = 'p')
+ where k.chave ~ '^[fp]0[1-9]$'
+ group by u.username
+ order by diamantes_a_mais desc nulls last;
+```
+
+Depois do `14` (as recompensas recebidas já foram limpas; lê-se a cópia):
+
+```sql
+select u.username, array_agg(k.chave order by k.chave) as chaves_com_zero,
+       sum(r.diamantes) filter (where s.season_claimed_rewards ? (left(k.chave, 1) || right(k.chave, 1))) as diamantes_a_mais
+  from backup.season_pass_antes_s3 s
+  join public.profiles u on u.id = s.user_id
+  cross join lateral jsonb_array_elements_text(s.season_claimed_rewards) as k(chave)
+  left join public.catalogo_sp_recompensas r
+    on r.epoca = 'S2_frieren' and r.nivel = right(k.chave, 1)::integer and r.premium = (left(k.chave, 1) = 'p')
+ where k.chave ~ '^[fp]0[1-9]$'
+ group by u.username
+ order by diamantes_a_mais desc nulls last;
+```
+
+### Desfazer o `14`
+
+Volta à Época 2 com o progresso de antes. Aos diamantes só se tira o que o `14` entregou (nunca abaixo de 0). Os itens da Época 3 de quem deixa de os ter são desequipados. Quem não está nas cópias (conta criada depois do `14`, por exemplo) fica com o passe a zero e sem os itens da Época 3; o Premium não muda. Publica também o site antigo. Depois disto, o `14` pode voltar a correr.
+
+> **Atenção: usa-o só logo a seguir ao `14`.** Os cosméticos voltam todos à cópia, por isso cada jogador perde o que ganhou **ou comprou** depois do `14`:
+> - o XP do passe e as recompensas da Época 3;
+> - os avatares, estilos de nome, títulos e banners **comprados na loja** (caixas incluídas). **Os diamantes gastos não são devolvidos**;
+> - as conquistas ganhas depois do `14` deixam de aparecer e o título delas não volta. Como continuam registadas em `achievement_claims`, também não se podem reclamar outra vez.
+>
+> Um item de fora da Época 3 que se perca assim (um avatar comprado, por exemplo) pode continuar equipado, mesmo já não estando na lista do jogador.
+>
+> Se já passou tempo e há jogadores a usar o site, não o corras sem tratar primeiro destes casos.
+
+```sql
+begin;
+update public.season_pass s
+   set season_pass_xp = a.season_pass_xp, season_pass_level = a.season_pass_level,
+       season_claimed_rewards = a.season_claimed_rewards
+  from backup.season_pass_antes_s3 a where a.user_id = s.user_id;
+-- Quem não está na cópia (conta nova ou sem linha antes do 14) começa a Época 2 do zero; o Premium não muda
+update public.season_pass s set season_pass_xp = 0, season_pass_level = 1, season_claimed_rewards = '[]'::jsonb
+ where not exists (select 1 from backup.season_pass_antes_s3 a where a.user_id = s.user_id);
+update public.profile_stats p set diamantes = greatest(0, p.diamantes - e.diamantes)
+  from backup.entregas_s3 e where e.user_id = p.user_id;
+update public.profile_cosmetics c
+   set unlocked_avatars = a.unlocked_avatars, unlocked_titles = a.unlocked_titles,
+       unlocked_name_styles = a.unlocked_name_styles, unlocked_frames = a.unlocked_frames,
+       unlocked_banners = a.unlocked_banners, unlocked_achievements = a.unlocked_achievements
+  from backup.profile_cosmetics_antes_s3 a where a.user_id = c.user_id;
+create temp table s3 on commit drop as
+  select x ->> 'val' as val from public.catalogo_sp_recompensas r
+   cross join lateral jsonb_array_elements(r.cosmeticos) as x where r.epoca = 'S3_sao';
+-- Quem não está na cópia dos cosméticos fica sem os itens da Época 3 e sem as conquistas que o 14 entregou
+update public.profile_cosmetics c
+   set unlocked_avatars = coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(c.unlocked_avatars) with ordinality as t(v, n)
+                                   where v #>> '{}' not in (select val from s3)), '[]'::jsonb),
+       unlocked_titles = coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(c.unlocked_titles) with ordinality as t(v, n)
+                                   where v #>> '{}' not in (select val from s3)), '[]'::jsonb),
+       unlocked_name_styles = coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(c.unlocked_name_styles) with ordinality as t(v, n)
+                                   where v #>> '{}' not in (select val from s3)), '[]'::jsonb),
+       unlocked_frames = coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(c.unlocked_frames) with ordinality as t(v, n)
+                                   where v #>> '{}' not in (select val from s3)), '[]'::jsonb),
+       unlocked_banners = coalesce((select jsonb_agg(v order by n) from jsonb_array_elements(c.unlocked_banners) with ordinality as t(v, n)
+                                   where coalesce(v ->> 'url', v #>> '{}') not in (select val from s3)), '[]'::jsonb),
+       unlocked_achievements = coalesce(c.unlocked_achievements, '[]'::jsonb)
+         - coalesce((select e.conquistas from backup.entregas_s3 e where e.user_id = c.user_id), '{}')
+ where not exists (select 1 from backup.profile_cosmetics_antes_s3 a where a.user_id = c.user_id);
+-- Desequipa o que é da Época 3 e já não está na lista do jogador
+update public.profiles p set avatar_url = null from public.profile_cosmetics c
+ where c.user_id = p.id and p.avatar_url in (select val from s3) and not coalesce(c.unlocked_avatars, '[]'::jsonb) ? p.avatar_url;
+update public.profiles p set equipped_title = null from public.profile_cosmetics c
+ where c.user_id = p.id and p.equipped_title in (select val from s3) and not coalesce(c.unlocked_titles, '[]'::jsonb) ? p.equipped_title;
+update public.profiles p set equipped_name_style = null from public.profile_cosmetics c
+ where c.user_id = p.id and p.equipped_name_style in (select val from s3) and not coalesce(c.unlocked_name_styles, '[]'::jsonb) ? p.equipped_name_style;
+update public.profile_cosmetics c set equipped_frame = null
+ where c.equipped_frame in (select val from s3) and not coalesce(c.unlocked_frames, '[]'::jsonb) ? c.equipped_frame;
+update public.profile_cosmetics c set banner_url = null
+ where c.banner_url in (select val from s3)
+   and not coalesce(c.unlocked_banners, '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('url', c.banner_url));
+delete from public.achievement_claims q using backup.entregas_s3 e
+ where q.user_id = e.user_id and q.conquista = any(e.conquistas);
+update public.catalogo_epocas set ativa = false where id = 'S3_sao';
+update public.catalogo_epocas set ativa = true  where id = 'S2_frieren';
+drop table backup.season_pass_antes_s3, backup.profile_stats_antes_s3, backup.profile_cosmetics_antes_s3, backup.entregas_s3;
+commit;
+```
+
+Se correu tudo bem, não apagues as cópias: além de servirem para desfazer, são a segunda proteção contra repetir a passagem.
+
+### Desfazer o `13`
+
+Não há razão para isso: reabria a falha. Se for mesmo preciso, corre só a função `anigma_sp_receber` do `04_batota.sql` (secção [7]), não o ficheiro inteiro.
+
+### Desfazer o `12`
+
+Corre o `05_ranking.sql`: repõe as duas funções sem o campo. A coluna pode ficar; o site funciona com ou sem ela.
 
 ## Testar à mão
 

@@ -1,90 +1,59 @@
-// premium-banner.js — Banner Premium Season Pass (usado pelo perfil)
+// premium-banner.js — banners animados do passe, usados pelo perfil:
+//   'epoca'   → banner Premium da época atual (quem tem Premium e não escolheu outro banner);
+//   'frieren' → sp_frieren_banner, ganho nas épocas 1 e 2: fica como era, para quem o tem.
 
 import { anigmaEpoca } from '../core/supabase.js';
 
-// Runas élficas para o banner
-const BANNER_RUNES = ['ᚠ','ᚢ','ᚦ','ᚨ','ᚱ','ᚲ','ᚷ','ᛁ','ᛇ','ᛈ','ᛊ','ᛏ','ᛒ','ᛖ','ᛗ','ᛚ','ᛞ','ᛟ'];
+const RUNAS = ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᛁ', 'ᛇ', 'ᛈ', 'ᛊ', 'ᛏ', 'ᛒ', 'ᛖ', 'ᛗ', 'ᛚ', 'ᛞ', 'ᛟ'];
+const VARIANTES = {
+  epoca: { classe: 'sp-banner-epoca', icone: '👑', sub: 'SEASON PASS PREMIUM', cores: ['#c9fff4', '#ffe0a8'] },
+  frieren: { classe: 'sp-banner-frieren', icone: '✨', sub: 'SEASON PASS', cores: ['rgba(200,169,110,0.7)', 'rgba(140,180,230,0.6)'] },
+};
 
-// Injeta o banner no perfil
-export function injetarBannerPerfil(isPremium) {
-  const headerCard = document.querySelector('.profile-header-card');
-  if (!headerCard) return;
-
-  // Remover banner anterior se existir
-  const old = document.getElementById('spPremiumBanner');
-  if (old) old.remove();
-
+// Devolve o elemento do banner, pronto a pôr na página
+export function criarBannerPasse(variante, isPremium) {
+  const v = VARIANTES[variante];
   const banner = document.createElement('div');
-  banner.id = 'spPremiumBanner';
-
-  if (isPremium) {
-    banner.className = 'sp-premium-banner';
-    banner.innerHTML = `
-      <div class="sp-premium-banner-bg"></div>
-      <div class="sp-banner-particles" id="bannerParticles"></div>
-      <div class="sp-banner-content">
-        <div class="sp-banner-left">
-          <div class="sp-banner-icon">✨</div>
-          <div class="sp-banner-text">
-            <div class="sp-banner-title"></div>
-            <div class="sp-banner-sub">SEASON PASS PREMIUM</div>
-          </div>
+  banner.className = `sp-premium-banner ${v.classe}`;
+  banner.innerHTML = `
+    <div class="sp-premium-banner-bg"></div>
+    <div class="sp-banner-particles"></div>
+    <div class="sp-banner-content">
+      <div class="sp-banner-left">
+        <div class="sp-banner-icon" aria-hidden="true">${v.icone}</div>
+        <div class="sp-banner-text">
+          <div class="sp-banner-title"></div>
+          <div class="sp-banner-sub">${v.sub}</div>
         </div>
-        <div class="sp-banner-badge">★ PREMIUM ATIVO</div>
       </div>
-    `;
-    // Época do catálogo (07_catalogo.sql)
-    const tituloEl = banner.querySelector(".sp-banner-title");
-    anigmaEpoca().then((ep) => { if (ep) tituloEl.textContent = `ÉPOCA ${ep.numero} · ${String(ep.nome).toUpperCase()}`; });
-    headerCard.insertAdjacentElement("beforebegin", banner);
-    // Adicionar partículas e runas
-    _initBannerFx(banner);
-  } else {
-    banner.className = 'sp-free-banner';
-    banner.innerHTML = `
-      <div class="sp-free-banner-content">
-        <a href="/season-pass.html" class="sp-free-banner-cta">✦ VER SEASON PASS</a>
-      </div>
-    `;
-    headerCard.insertAdjacentElement('beforebegin', banner);
-  }
+      ${isPremium ? '<div class="sp-banner-badge">★ PREMIUM ATIVO</div>' : ''}
+    </div>`;
+
+  const titulo = banner.querySelector('.sp-banner-title');
+  if (variante === 'frieren') titulo.textContent = 'FRIEREN';
+  else anigmaEpoca().then((ep) => { if (ep) titulo.textContent = `ÉPOCA ${ep.numero} · ${String(ep.nome).toUpperCase()}`; });
+
+  animar(banner, v, variante === 'frieren');
+  return banner;
 }
 
-function _initBannerFx(banner) {
-  const particles = banner.querySelector('#bannerParticles');
-  if (!particles) return;
-
-  // Partículas
+function animar(banner, v, comRunas) {
+  const particulas = banner.querySelector('.sp-banner-particles');
+  const ao = (min, variacao) => min + Math.random() * variacao;
   for (let i = 0; i < 20; i++) {
     const p = document.createElement('div');
     p.className = 'sp-banner-particle';
-    const sz = 1.5 + Math.random() * 2.5;
-    p.style.cssText = `
-      width:${sz}px; height:${sz}px;
-      left:${Math.random()*100}%;
-      top:${Math.random()*100}%;
-      background:${Math.random()>0.5 ? 'rgba(200,169,110,0.7)' : 'rgba(140,180,230,0.6)'};
-      --dur:${2+Math.random()*3}s;
-      --delay:${Math.random()*3}s;
-      --lo:${0.2+Math.random()*0.2};
-      --hi:${0.6+Math.random()*0.4};
-    `;
-    particles.appendChild(p);
+    const t = comRunas ? ao(1.5, 2.5) : ao(4, 7);
+    p.style.cssText = `width:${t}px;height:${t}px;left:${ao(0, 100)}%;top:${ao(0, 100)}%;background:${v.cores[i % 2]};
+      --dur:${ao(2, 3)}s;--delay:${ao(0, 3)}s;--lo:${ao(0.2, 0.2)};--hi:${ao(0.6, 0.4)};`;
+    particulas.appendChild(p);
   }
-
-  // Runas
+  if (!comRunas) return;
   for (let i = 0; i < 8; i++) {
     const r = document.createElement('div');
     r.className = 'sp-banner-rune';
-    r.textContent = BANNER_RUNES[Math.floor(Math.random()*BANNER_RUNES.length)];
-    r.style.cssText = `
-      left:${5+Math.random()*90}%;
-      top:${10+Math.random()*70}%;
-      --sz:${0.8+Math.random()*0.8}rem;
-      --dur:${5+Math.random()*6}s;
-      --delay:${Math.random()*4}s;
-    `;
+    r.textContent = RUNAS[Math.floor(Math.random() * RUNAS.length)];
+    r.style.cssText = `left:${ao(5, 90)}%;top:${ao(10, 70)}%;--sz:${ao(0.8, 0.8)}rem;--dur:${ao(5, 6)}s;--delay:${ao(0, 4)}s;`;
     banner.appendChild(r);
   }
 }
-

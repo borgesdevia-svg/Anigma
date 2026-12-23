@@ -10,7 +10,9 @@ import { anigmaPrompt, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/lay
 import { anigmaAplicarEstiloNome, NAME_STYLES } from '../features/estilos-nome.js';
 import { AVATARES, RARITY_CONFIG } from '../features/avatares.js';
 import { renderAchievements, verificarConquistas } from '../features/conquistas.js';
-import { injetarBannerPerfil } from '../ui/premium-banner.js';
+import { anigmaAplicarMoldura } from '../features/molduras.js';
+import { AVATARES_PASSE, MOLDURAS, molduraValida } from '../features/passe-cosmeticos.js';
+import { criarBannerPasse } from '../ui/premium-banner.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
@@ -38,6 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Mapa: valor do data-tab → id do elemento no HTML
     const panelMap = {
       'avatars': 'panel-avatars',
+      'molduras': 'panel-molduras',
       'banners': 'panel-banners',
       'titulos': 'panel-titulos',
       'nameStyles': 'nameStyles',       // id="nameStyles" no HTML
@@ -79,10 +82,13 @@ function aplicarEstiloNome(usernameEl, styleId, username) {
   anigmaAplicarEstiloNome(usernameEl, styleId, username);
 }
 
+let molduraEquipada = null; // moldura do perfil que está aberto (o próprio ou o público)
+
 function mostrarAvatarPrincipal(url, extraClass) {
   const wrap = document.querySelector('.profile-avatar-wrap');
   if (!wrap) return;
   wrap.replaceChildren(anigmaCriarMedia(url, 'profile-avatar-img' + (extraClass ? ' ' + extraClass : ''), 'Avatar'));
+  anigmaAplicarMoldura(wrap, molduraEquipada);
 }
 
 function preencherNivel(totalPoints) {
@@ -122,6 +128,7 @@ async function carregarPerfilPublico(username) {
     const totalPoints = stats.pontos_totais || 0;
 
     renderizarBanner(bannerUrl, isPrem);
+    molduraEquipada = molduraValida(profileData.equipped_frame); // só vem depois do 12_molduras.sql
     mostrarAvatarPrincipal(profileData.avatar_url, 'pub-avatar');
 
     const usernameEl = document.getElementById('pUsername');
@@ -260,7 +267,8 @@ async function carregarPerfilProprio(session) {
 
   // Avatar atual
   const currentAvatar = anigmaAvatarUrl(profile.avatar_url);
-  mostrarAvatarPrincipal(currentAvatar);
+  molduraEquipada = molduraValida(profile.equipped_frame);
+  mostrarAvatarPrincipal(profile.avatar_url);
 
   // Grid de avatares
   const avatarContainer = document.getElementById('avatarGrid');
@@ -269,44 +277,40 @@ async function carregarPerfilProprio(session) {
   const defaultAvatar = ANIGMA_AVATAR_PADRAO;
   if (!unlocked.includes(defaultAvatar)) unlocked = [defaultAvatar, ...unlocked];
 
-  {
-    ['impossible', 'hard', 'medium', 'easy'].forEach(rarity => {
-      const section = document.createElement('div');
-      section.className = 'rarity-section';
-      const config = RARITY_CONFIG[rarity];
-      const h3 = document.createElement('h3');
-      h3.className = 'rarity-title';
-      h3.style.color = config.color;
-      h3.textContent = config.label;
-      section.appendChild(h3);
-      const grid = document.createElement('div');
-      grid.className = 'avatars-grid';
-      AVATARES[rarity].forEach(url => {
-        const isUnlocked = unlocked.includes(url);
-        const div = document.createElement('div');
-        div.className = `avatar-item ${isUnlocked ? 'unlocked' : 'locked'}`;
-        if (url === currentAvatar) div.classList.add('equipped');
-        const media = anigmaCriarMedia(url, '', 'Avatar');
-        if (media.tagName === 'VIDEO') media.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-        div.appendChild(media);
-        if (!isUnlocked) {
-          const lock = document.createElement('div');
-          lock.className = 'lock-icon';
-          lock.innerHTML = anigmaIcone('lock');
-          div.appendChild(lock);
-        }
-        div.title = isUnlocked ? (url === currentAvatar ? 'Equipado' : 'Equipar avatar') : 'Bloqueado';
-        if (isUnlocked) {
-          div.onclick = e => equiparAvatar(url, e.currentTarget);
-          div.tabIndex = 0; div.setAttribute('role', 'button');
-          div.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); equiparAvatar(url, div); } });
-        }
-        grid.appendChild(div);
-      });
-      section.appendChild(grid);
-      avatarContainer.appendChild(section);
-    });
-  }
+  const criarSeccao = (titulo, cor, itens) => {
+    const section = document.createElement('div');
+    section.className = 'rarity-section';
+    const h3 = document.createElement('h3');
+    h3.className = 'rarity-title';
+    if (cor) h3.style.color = cor;
+    h3.textContent = titulo;
+    const grid = document.createElement('div');
+    grid.className = 'avatars-grid';
+    grid.append(...itens);
+    section.append(h3, grid);
+    avatarContainer.appendChild(section);
+  };
+  // valor = o que fica na conta: URL (caixas da loja) ou id (passe)
+  const criarAvatar = (valor, nome) => {
+    const isUnlocked = unlocked.includes(valor);
+    const equipado = anigmaAvatarUrl(valor) === currentAvatar;
+    const div = document.createElement('div');
+    div.className = `avatar-item ${isUnlocked ? 'unlocked' : 'locked'}`;
+    if (equipado) div.classList.add('equipped');
+    const media = anigmaCriarMedia(valor, '', nome || 'Avatar');
+    if (media.tagName === 'VIDEO') media.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+    div.appendChild(media);
+    if (!isUnlocked) div.insertAdjacentHTML('beforeend', `<div class="lock-icon">${anigmaIcone('lock')}</div>`);
+    div.title = (nome ? nome + ' · ' : '') + (isUnlocked ? (equipado ? 'Equipado' : 'Equipar avatar') : 'Bloqueado');
+    if (isUnlocked) { div.onclick = () => equiparAvatar(valor, div); tornarClicavel(div); }
+    return div;
+  };
+  criarSeccao('Passe de Batalha', null, Object.entries(AVATARES_PASSE)
+    .filter(([id, a]) => !a.passado || unlocked.includes(id)).map(([id, a]) => criarAvatar(id, a.nome)));
+  ['impossible', 'hard', 'medium', 'easy'].forEach(rarity => {
+    criarSeccao(RARITY_CONFIG[rarity].label, RARITY_CONFIG[rarity].color, AVATARES[rarity].map(url => criarAvatar(url)));
+  });
+  renderMolduras(profile);
 
   renderNameStyles(profile);
   tituloEquipado = profile.equipped_title || null;
@@ -350,16 +354,9 @@ function renderizarBanner(url, isPremium) {
 
   const valor = typeof url === 'string' ? url.trim() : '';
 
-  // Banner animado do Season Pass
-  if (valor === BANNER_SP_ID) {
-    {
-      injetarBannerPerfil(isPremium);
-      const spBanner = document.getElementById('spPremiumBanner');
-      if (spBanner) {
-        container.replaceChildren(spBanner);
-        spBanner.style.cssText = 'display:block;margin:0;border:none;border-radius:0;width:100%;height:100%;';
-      }
-    }
+  // Banners animados do passe: o das épocas de Frieren e o Premium da época atual (sem outro escolhido)
+  if (valor === BANNER_SP_ID || (!valor && isPremium)) {
+    container.replaceChildren(criarBannerPasse(valor ? 'frieren' : 'epoca', isPremium));
     return;
   }
 
@@ -373,10 +370,6 @@ function renderizarBanner(url, isPremium) {
   img.style.cssText += 'width:100%;height:100%;object-fit:cover;display:block;';
   img.onerror = () => { container.innerHTML = '<div class="banner-placeholder">ERRO AO CARREGAR</div>'; };
   container.replaceChildren(img);
-
-  // Ocultar banner do season pass se existir no DOM (fora do content)
-  const spBanner = document.getElementById('spPremiumBanner');
-  if (spBanner && spBanner.parentElement !== container) spBanner.style.display = 'none';
 }
 
 async function uploadBanner(file, isPlanoPago) {
@@ -579,7 +572,6 @@ async function equiparAvatar(url, clickedElement) {
     if (oldHeaderAvatar) {
       const el = anigmaCriarMedia(url, '', 'avatar');
       el.id = 'headerUserAvatar';
-      el.style.cssText = 'width:28px;height:28px;border-radius:50%;object-fit:cover;';
       oldHeaderAvatar.replaceWith(el);
     }
     atualizarConta({ avatar: anigmaAvatarUrl(url) });
@@ -587,6 +579,49 @@ async function equiparAvatar(url, clickedElement) {
     console.error('Erro ao equipar avatar:', e);
     clickedElement.classList.remove('equipped');
     await anigmaAlert('Não foi possível equipar o avatar: ' + (e?.message || e));
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// MOLDURAS — todas as da época atual (com cadeado as que faltam) e as antigas que já tens
+// ════════════════════════════════════════════════════════════
+function renderMolduras(profile) {
+  const container = document.getElementById('moldurasGrid');
+  if (!container) return;
+  const minhas = Array.isArray(profile.unlocked_frames) ? profile.unlocked_frames : [];
+
+  const criar = (id, nome) => {
+    const tenho = !id || minhas.includes(id);
+    const item = document.createElement('div');
+    item.className = `moldura-item ${tenho ? 'unlocked' : 'locked'}${id === molduraEquipada ? ' equipped' : ''}`;
+    const palco = document.createElement('div');
+    palco.className = 'moldura-palco';
+    palco.appendChild(anigmaAplicarMoldura(anigmaCriarMedia(profile.avatar_url, 'moldura-avatar', ''), id));
+    const texto = document.createElement('span');
+    texto.className = 'moldura-nome';
+    texto.textContent = nome;
+    item.append(palco, texto);
+    if (tenho) { item.onclick = () => equiparMoldura(id, item); tornarClicavel(item); }
+    else item.insertAdjacentHTML('beforeend', `<div class="lock-icon">${anigmaIcone('lock')}<span class="sr-only">Bloqueada</span></div>`);
+    return item;
+  };
+  container.replaceChildren(criar(null, 'Sem moldura'), ...Object.entries(MOLDURAS)
+    .filter(([id, m]) => !m.passado || minhas.includes(id)).map(([id, m]) => criar(id, m.nome)));
+  document.getElementById('countMolduras').textContent = minhas.filter(molduraValida).length;
+}
+
+async function equiparMoldura(id, item) {
+  if (item.classList.contains('equipped')) return;
+  try {
+    await equiparNoServidor('frame', id);
+    molduraEquipada = id;
+    document.querySelectorAll('.moldura-item').forEach(el => el.classList.toggle('equipped', el === item));
+    anigmaAplicarMoldura(document.querySelector('.profile-avatar-wrap'), id);
+    anigmaAplicarMoldura(document.getElementById('headerUserAvatar'), id);
+    atualizarConta({ moldura: id || '' }); // '' = sem moldura (null não mexe na cache)
+  } catch (e) {
+    console.error('Erro ao equipar moldura:', e);
+    await anigmaAlert('Não foi possível equipar a moldura: ' + (e?.message || e));
   }
 }
 
@@ -663,12 +698,13 @@ function renderNameStyles(profile) {
 
   Object.values(NAME_STYLES).forEach(style => {
     const isUnlocked = unlocked.includes(style.id);
+    if (style.passado && !isUnlocked) return; // de uma época que já acabou
     const isEquipped = equipped === style.id;
     const card = document.createElement('div');
     card.className = `name-style-item ${isUnlocked ? 'unlocked' : 'locked'}${isUnlocked && isEquipped ? ' equipped' : ''}`;
     card.innerHTML = `
-      <div class="name-style-preview ${anigmaEscape(style.className || '')}" style="${anigmaEscape(style.style || '')}" ${style.dataText ? 'data-text-effect' : ''}>Username</div>
-      <div class="name-style-info"><h4>${anigmaEscape(style.name)}</h4><p>${anigmaEscape(style.rarity)}</p></div>
+      <div class="name-style-preview"><span class="${anigmaEscape(style.className || '')}" style="${anigmaEscape(style.style || '')}" ${style.dataText ? 'data-text-effect' : ''}>Username</span></div>
+      <div class="name-style-info"><h4>${anigmaEscape(style.name)}</h4><p>${anigmaEscape(style.rarity || 'Passe de Batalha')}</p></div>
       ${isUnlocked ? '' : `<div class="lock-icon">${anigmaIcone('lock')}</div>`}`;
     if (isUnlocked) { card.onclick = e => equiparNameStyle(style.id, e.currentTarget); tornarClicavel(card); }
     container.appendChild(card);

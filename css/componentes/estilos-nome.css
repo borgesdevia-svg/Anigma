@@ -94,6 +94,27 @@
 .ns-crimson    { color:#c0392b; font-weight:800; letter-spacing:1px; text-shadow:1px 1px 0 #7b0f0f; }
 .ns-white-soul { color:#fff; font-weight:800; letter-spacing:2px; text-shadow:0 0 8px rgba(255,255,255,0.7),0 1px 0 #aaa; }
 
+/* PASSE (js/features/passe-cosmeticos.js). Tons médios: leem-se no fundo preto e no branco sem placa. */
+:is(.ns-sao-ligacao, .ns-sao-vida, .ns-sao-luz, .ns-sao-folha, .ns-sao-alvo, .ns-sao-laminas, .ns-sao-estocada, .ns-sao-gelo, .ns-sao-final,
+  .ns-sp-runico, .ns-sp-glacial, .ns-sp-aurora, .ns-sp-transcendente) {
+  background: linear-gradient(100deg, var(--ns-cores)); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; font-weight: 800;
+}
+.ns-sao-ligacao { --ns-cores: #0e8fb3, #0ea5c6; letter-spacing: .04em; }
+.ns-sao-vida { --ns-cores: #17a34a 0 62%, #c98a04 82%, #e5484d; }
+.ns-sao-luz { --ns-cores: #d97706, #ea6a7f, #d97706; }
+.ns-sao-folha { --ns-cores: #65a30d, #0d9488; }
+.ns-sao-alvo { --ns-cores: #ea580c, #d9382e; text-transform: uppercase; letter-spacing: .08em; }
+.ns-sao-laminas { --ns-cores: #0f9d8c 0 46%, #d98206 54%; }
+.ns-sao-estocada { --ns-cores: #e11d48, #f0607a 50%, #d98206; font-style: italic; }
+.ns-sao-gelo { --ns-cores: #2f7fe0, #38a0d8 45%, #7c74ee; letter-spacing: .03em; }
+.ns-sao-final { --ns-cores: #c98a04, #c43fc0, #8b5cf6, #c43fc0, #c98a04; background-size: 200% 100%; animation: ns-sao-final 6s linear infinite; }
+@keyframes ns-sao-final { to { background-position: -200% 0; } }
+.ns-sp-runico { --ns-cores: #6478c8, #8b93d6; letter-spacing: .08em; }
+.ns-sp-glacial { --ns-cores: #0e94c4, #5a9fe0; }
+.ns-sp-aurora { --ns-cores: #14a085, #5b7fe8, #a765d8; }
+.ns-sp-transcendente { --ns-cores: #b8860b, #8f7cf0, #b8860b; letter-spacing: .04em; }
+
 /* FUNDO BRANCO: «Alma Branca» e «Chamas de Rengoku» ganham uma placa escura, à medida do nome.
    A margem negativa anula a folga, para não mexer no layout. A escolha de estilo do perfil fica
    de fora: a pré-visualização já é escura (css/paginas/perfil.css). */

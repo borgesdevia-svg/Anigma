@@ -4,6 +4,7 @@
 import { supabaseClient, anigmaEpoca, anigmaSessao } from '../core/supabase.js';
 import { anigmaCriarMedia } from '../core/util.js';
 import { anigmaCriarBanner } from '../features/banners.js';
+import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { anigmaNivelInfo, anigmaNivel } from '../core/nivel.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
 import { anigmaIcone } from '../ui/layout.js';
@@ -72,6 +73,7 @@ async function carregarRanking() {
       level: Number(p.level) || anigmaNivel(p.pontos_totais),
       season_pass_premium: p.season_pass_premium === true,
       banner_url: p.banner_url || null,
+      equipped_frame: p.equipped_frame || null, // só vem depois do 12_molduras.sql
     }));
 
     renderRanking(lista);
@@ -146,7 +148,7 @@ function renderRanking(data) {
     const userLink = document.createElement('a');
     userLink.href = `../perfil.html?username=${encodeURIComponent(profile.username)}`;
     userLink.className = 'rank-col rank-user';
-    userLink.appendChild(avatarEl);
+    userLink.appendChild(anigmaAplicarMoldura(avatarEl, profile.equipped_frame, { parada: true }));
     userLink.appendChild(usernameSpan);
     if (souEu) {
       const tu = document.createElement('span');
@@ -229,6 +231,7 @@ function renderPodio(lista) {
     const avWrap = document.createElement('span');
     avWrap.className = 'podium-avatar-wrap';
     avWrap.appendChild(av);
+    anigmaAplicarMoldura(avWrap, p.equipped_frame, { parada: true });
     if (i === 0) avWrap.insertAdjacentHTML('beforeend', `<span class="podium-crown">${anigmaIcone('crown')}</span>`);
     const faixa = document.createElement('span');
     faixa.className = 'podium-banner';

@@ -55,7 +55,8 @@ supabaseClient.auth.onAuthStateChange((evento, sessao) => {
 // Catálogo (07_catalogo.sql): época, loja, recompensas do passe, XP por fonte e conquistas.
 // Uma só leitura (RPC anigma_catalogo), guardada na sessão do browser durante 1 hora.
 // Devolve sempre a mesma Promise; sem catálogo (ex.: 07 por aplicar) resolve com null.
-const ANIGMA_CATALOGO_CHAVE = 'anigma_catalogo_v1';
+// Ao publicar uma época nova, sobe o número da chave: quem tem o site aberto lê logo o catálogo novo.
+const ANIGMA_CATALOGO_CHAVE = 'anigma_catalogo_v2';
 const ANIGMA_CATALOGO_TTL_MS = 60 * 60 * 1000;
 let _anigmaCatalogo = null;
 export function anigmaCatalogo() {

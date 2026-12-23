@@ -1,9 +1,11 @@
-// banners.js — banners vendidos na loja (11_loja_direta.sql, tipo 'banner').
+// banners.js — banners vendidos na loja (11_loja_direta.sql, tipo 'banner') e desenho de qualquer banner
+// equipado, incluindo os ganhos no passe (passe-cosmeticos.js).
 // Na conta fica só o id (ex.: "loja_naruto"); a imagem vem do próprio site.
 // foco = object-position: num banner só se vê uma faixa da imagem, e é ele que lá põe as caras.
 // Para juntar um: imagem em public/imagens/, linha aqui e linha em catalogo_loja.
 
 import { anigmaUrlSegura } from '../core/util.js';
+import { BANNERS_PASSE, doPasse } from './passe-cosmeticos.js';
 
 export const BANNERS_LOJA = {
   loja_dragonball: { img: '/imagens/animes/dragon-ball.webp', foco: '50% 74%' },
@@ -15,17 +17,17 @@ export const BANNERS_LOJA = {
   loja_jojo: { img: '/imagens/animes/jojo.webp', foco: '50% 20%' },
 };
 
-const bannerLoja = (valor) => (Object.hasOwn(BANNERS_LOJA, valor) ? BANNERS_LOJA[valor] : null);
+const bannerDoSite = (id) => doPasse(BANNERS_LOJA, id) || doPasse(BANNERS_PASSE, id);
 
-// Cria a <img> de um banner equipado (id da loja ou URL); null se não for seguro mostrá-lo
+// Cria a <img> de um banner equipado (id da loja ou do passe, ou URL); null se não for seguro mostrá-lo
 export function anigmaCriarBanner(valor) {
   const id = typeof valor === 'string' ? valor.trim() : '';
-  const loja = bannerLoja(id);
-  const src = loja ? loja.img : anigmaUrlSegura(id);
+  const doSite = bannerDoSite(id);
+  const src = doSite ? doSite.img : anigmaUrlSegura(id);
   if (!src) return null;
   const img = document.createElement('img');
   img.src = src;
   img.alt = '';
-  if (loja) img.style.objectPosition = loja.foco;
+  if (doSite) img.style.objectPosition = doSite.foco;
   return img;
 }

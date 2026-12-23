@@ -35,7 +35,7 @@ export function criarBotaoConta(dados, iconeSeta) {
   btn.setAttribute('aria-haspopup', 'true');
   btn.setAttribute('aria-expanded', 'false');
 
-  const seguro = /^https:\/\//i.test(dados.avatar) ? dados.avatar : '';
+  const seguro = /^(https:\/\/|\/imagens\/)/i.test(dados.avatar) ? dados.avatar : '';
   const media = document.createElement(/\.(webm|mp4)(\?|$)/i.test(seguro) ? 'video' : 'img');
   if (media.tagName === 'VIDEO') { media.autoplay = true; media.loop = true; media.muted = true; media.playsInline = true; }
   else { media.alt = 'avatar'; media.decoding = 'sync'; }

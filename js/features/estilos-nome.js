@@ -1,6 +1,7 @@
 // estilos-nome.js — Estilos de Nome ANIGMA (catálogo, raridades e aplicação a um elemento)
 
 import { anigmaInjetarCss } from '../core/util.js';
+import { ESTILOS_PASSE } from './passe-cosmeticos.js';
 // CSS dos estilos (classes .ns-*): fica depois do CSS da página, como sempre, para lhe ganhar.
 // O vite.config.js também o liga no HTML, mas aí vem antes: serve só para o nome no cabeçalho já
 // aparecer com o estilo certo na primeira pintura.
@@ -161,7 +162,11 @@ export const NAME_STYLES = {
     className: 'ns-ryomen',
     desc: 'O Rei das Maldições. Sukuna de quatro braços. Nada te pode.',
   },
+
+  // ════ PASSE (não saem nas caixas nem se vendem) ════
+  ...ESTILOS_PASSE,
 };
+
 // ── Aplicar um estilo de nome a um elemento (função única: header, ranking e perfil) ──
 // Tira primeiro o estilo anterior (se houver) e aplica o novo; styleId vazio = padrão.
 export function anigmaAplicarEstiloNome(el, styleId, texto) {

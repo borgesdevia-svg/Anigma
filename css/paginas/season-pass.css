@@ -42,10 +42,9 @@ html.com-sessao .sp-guest-wall { display: none; }
   border-radius: var(--r-xl); border: 1px solid rgba(255, 255, 255, 0.1); background: #0d0b13;
 }
 .sp-hero-arte {
-  position: absolute; right: 0; top: 0; z-index: -1; width: min(46%, 900px); height: 100%;
-  object-fit: cover; object-position: 50% 20%; transform: scaleX(-1); filter: grayscale(1) contrast(1.1); opacity: .26;
-  /* espelhada: aqui a direita é a esquerda do ecrã */
-  -webkit-mask-image: linear-gradient(270deg, transparent, #000 60%); mask-image: linear-gradient(270deg, transparent, #000 60%);
+  position: absolute; right: 0; top: 0; z-index: -1; width: min(62%, 1100px); height: 100%;
+  object-fit: cover; object-position: 50% 30%; opacity: .55;
+  -webkit-mask-image: linear-gradient(90deg, transparent 15%, #000); mask-image: linear-gradient(90deg, transparent 15%, #000);
 }
 .sp-hero-passe { width: 176px; height: auto; }
 .sp-hero-topo { display: flex; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; }
@@ -104,13 +103,25 @@ html.com-sessao .sp-guest-wall { display: none; }
 
 /* Cada cartão tem duas metades: grátis em cima, Premium em baixo */
 .sp-rew { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 204px; padding: 14px 10px 12px; text-align: center; }
-.sp-rew-prem { border-top: 1px solid var(--sp-ouro-linha); background: var(--sp-ouro-fundo); }
+.sp-rew-prem { min-height: 264px; border-top: 1px solid var(--sp-ouro-linha); background: var(--sp-ouro-fundo); }
 .sp-rew-plano { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
 .sp-rew-prem .sp-rew-plano { color: var(--sp-ouro); }
-.sp-rew-arte { width: 76px; height: 76px; margin: 6px 0 8px; object-fit: contain; }
+/* O item verdadeiro (desenharItem, season-pass.js). A caixa tem sempre a mesma altura, para os nomes alinharem */
+.sp-rew-arte { flex-shrink: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; width: 100%; min-height: 84px; margin: 6px 0 8px; }
+.sp-arte-img { width: 72px; height: 72px; object-fit: contain; }
+.sp-arte-avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; }
+.sp-arte-moldura .sp-arte-avatar { width: 60px; height: 60px; }
+.sp-arte-banner { width: 100%; aspect-ratio: 16 / 7; border-radius: var(--r-sm); object-fit: cover; }
+.sp-arte-titulo {
+  max-width: 100%; padding: 6px 12px; border-radius: 16px; font-size: var(--fs-xs); font-weight: 700; line-height: 1.35;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong);
+}
+.sp-arte-estilo { max-width: 100%; padding: 8px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
+.sp-arte-varias { gap: 14px 22px; margin-top: 14px; }
+.sp-arte-varias .sp-arte-avatar { width: 42px; height: 42px; }
 .sp-rew-nome { font-size: var(--fs-sm); font-weight: 700; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .sp-rew-extra { font-size: var(--fs-xs); color: var(--text-2); }
-.sp-rew-pe { margin-top: auto; padding-top: 10px; min-height: 42px; display: grid; place-items: center; width: 100%; }
+.sp-rew-pe { flex-shrink: 0; margin-top: auto; padding-top: 10px; min-height: 42px; display: grid; place-items: center; width: 100%; }
 .sp-rew-vazio { margin: auto; font-size: var(--fs-sm); color: var(--text-3); }
 .sp-level-cell:not(.unlocked) .sp-rew-arte { opacity: .72; }
 .sp-rew.claimed :is(.sp-rew-arte, .sp-rew-nome, .sp-rew-extra) { opacity: .5; }
@@ -235,7 +246,7 @@ body.light-mode .sp-main :is(.sp-hero, .sp-premium) .badge-gold { color: #ffd54a
   .sp-hero { grid-template-columns: 1fr; padding: var(--s5) var(--s4); gap: var(--s4); }
   .sp-hero-passe { position: absolute; right: 8px; top: 8px; width: 92px; opacity: .9; }
   .sp-hero-title { max-width: 70%; flex-basis: 100%; }
-  .sp-hero-arte { width: 100%; opacity: .18; }
+  .sp-hero-arte { width: 100%; opacity: .3; }
   .sp-hero-progress { flex-wrap: wrap; gap: var(--s3); }
   .sp-hero-progress .sp-bar-outer { flex: 1 1 40%; }
   .sp-ver-missoes { width: 100%; }

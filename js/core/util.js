@@ -1,6 +1,7 @@
 // util.js — utilitários partilhados: escape de HTML, URLs seguros e media de avatar.
 
 import { ANIGMA_STORAGE_URL, ANIGMA_AVATAR_PADRAO } from './config.js';
+import { AVATARES_PASSE, doPasse } from '../features/passe-cosmeticos.js';
 
 // Escapa texto para interpolar em HTML (preferir textContent sempre que possível)
 export function anigmaEscape(valor) {
@@ -24,9 +25,9 @@ export function anigmaUrlSegura(valor) {
   } catch (e) { return null; }
 }
 
-// Avatar seguro (cai no avatar padrão se o URL for inválido)
+// Avatar seguro: id de um avatar do passe ou URL (cai no avatar padrão se não for nenhum dos dois)
 export function anigmaAvatarUrl(valor) {
-  return anigmaUrlSegura(valor) || ANIGMA_AVATAR_PADRAO;
+  return doPasse(AVATARES_PASSE, valor)?.img || anigmaUrlSegura(valor) || ANIGMA_AVATAR_PADRAO;
 }
 
 // Cria <img> ou <video> para um avatar, sem innerHTML

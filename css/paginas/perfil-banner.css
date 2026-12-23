@@ -1,11 +1,9 @@
-/* ── Season Pass Premium Banner ──────────────────────── */
+/* ── Banners animados do passe (js/ui/premium-banner.js) ── */
 .sp-premium-banner {
   position: relative;
   width: 100%;
-  height: 110px;
-  border-radius: 18px 18px 0 0;
+  height: 100%;
   overflow: hidden;
-  margin-bottom: -18px;
 }
 
 .sp-premium-banner-bg {
@@ -18,7 +16,17 @@
     linear-gradient(135deg, #050d20 0%, #0d1a35 40%, #08102a 100%);
 }
 
-/* Partículas mágicas no banner */
+/* Época atual: ilustração do passe, quadrados de luz e letra do site */
+.sp-banner-epoca .sp-premium-banner-bg {
+  background: linear-gradient(90deg, rgba(12, 10, 32, 0.8), rgba(12, 10, 32, 0.15) 60%), url(/imagens/passe/epoca3/banner-ilhas.svg) 50% 35% / cover;
+}
+.sp-banner-epoca .sp-banner-particle { border-radius: 2px; }
+.sp-banner-epoca :is(.sp-banner-title, .sp-banner-sub, .sp-banner-badge) { font-family: var(--font-display); letter-spacing: .06em; }
+.sp-banner-epoca .sp-banner-sub { color: #ffe0a8; }
+.sp-banner-epoca .sp-banner-badge { color: #241800; background: #f2c55c; border-color: #f2c55c; }
+.sp-premium-banner.sp-banner-epoca::before { background: linear-gradient(90deg, transparent, #c9fff4, #ffe0a8, #c9fff4, transparent); }
+
+/* Partículas no banner */
 .sp-banner-particles {
   position: absolute;
   inset: 0;
@@ -138,73 +146,9 @@
   50%       { box-shadow: 0 0 22px rgba(200,169,110,0.35); }
 }
 
-/* Sem premium — banner discreto */
-.sp-free-banner {
-  position: relative;
-  width: 100%;
-  height: 60px;
-  border-radius: 18px 18px 0 0;
-  overflow: hidden;
-  margin-bottom: -18px;
-  background: linear-gradient(135deg, #0a0f1e, #111827);
-  border-bottom: 1px solid rgba(255,255,255,0.05);
-}
-
-.sp-free-banner-content {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 20px;
-}
-
-.sp-free-banner-cta {
-  font-family: 'Cinzel', serif;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  color: rgba(200,169,110,0.5);
-  text-decoration: none;
-  border: 1px solid rgba(200,169,110,0.15);
-  padding: 5px 14px;
-  border-radius: 20px;
-  transition: color 0.2s, border-color 0.2s;
-}
-
-.sp-free-banner-cta:hover {
-  color: #c8a96e;
-  border-color: rgba(200,169,110,0.35);
-}
-
-/* ── Tag Premium no Ranking ──────────────────────────── */
-.sp-ranking-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: linear-gradient(135deg, rgba(200,169,110,0.18), rgba(200,169,110,0.06));
-  border: 1px solid rgba(200,169,110,0.35);
-  color: #c8a96e;
-  font-size: 0.6rem;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 10px;
-  letter-spacing: 1.5px;
-  font-family: 'Cinzel', serif;
-  vertical-align: middle;
-  margin-left: 6px;
-  animation: rankTagGlow 2.5s ease-in-out infinite;
-  white-space: nowrap;
-}
-
-@keyframes rankTagGlow {
-  0%, 100% { box-shadow: 0 0 4px rgba(200,169,110,0.1); }
-  50%       { box-shadow: 0 0 10px rgba(200,169,110,0.3); }
-}
-
-/* Adaptar profile-header-card para ter border-radius no topo quando tem banner */
-.sp-premium-banner + .profile-header-card,
-.sp-free-banner + .profile-header-card {
-  border-radius: 0 0 18px 18px;
-  margin-top: 0;
+/* Telemóvel: o cartão do nome já ocupa a largura; fica só o título */
+@media (max-width: 700px) {
+  .sp-banner-content { padding: 0 16px 24px; }
+  .sp-banner-icon, .sp-banner-badge { display: none; }
+  .sp-banner-title { font-size: .95rem; }
 }

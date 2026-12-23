@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs><radialGradient id="f" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#4c1d6b"/><stop offset="1" stop-color="#0c0614"/></radialGradient><radialGradient id="b"><stop offset="0" stop-color="#f0abfc" stop-opacity="0.55"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></radialGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c2"/><stop offset="0.5" stop-color="#f5c542"/><stop offset="1" stop-color="#8a5600"/></linearGradient><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset="1" stop-color="#1f2433"/></linearGradient><radialGradient id="o"><stop offset="0" stop-color="#f0abfc" stop-opacity="1"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#f)"/>
+<g fill="none" stroke="#f0abfc" stroke-opacity=".22" stroke-width="3"><circle cx="256" cy="256" r="206"/><circle cx="256" cy="256" r="226" stroke-dasharray="4 26"/></g>
+<circle cx="256" cy="250" r="210" fill="url(#b)"/>
+<path d="M172 236C92 214 72 140 104 76 116 134 152 160 206 170zM340 236C420 214 440 140 408 76 396 134 360 160 306 170z" fill="url(#g)" stroke="#24110a" stroke-width="9" stroke-linejoin="round"/>
+<path d="M256 118C338 118 372 178 366 256L336 372 256 438 176 372 146 256C140 178 174 118 256 118z" fill="url(#h)" stroke="#0b0d16" stroke-width="10" stroke-linejoin="round"/>
+<path d="M256 118 282 214 256 438 230 214z" fill="url(#g)" stroke="#24110a" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="200" cy="262" r="46" fill="url(#o)"/><circle cx="312" cy="262" r="46" fill="url(#o)"/><path d="M164 244 232 268 222 288 174 276zM348 244 280 268 290 288 338 276z" fill="#fce7ff"/>
+<path d="M190 330l30 14M186 352l36 14M322 330l-30 14M326 352l-36 14" stroke="#0b0d16" stroke-width="9" stroke-linecap="round"/><path d="M256 146 276 180 256 214 236 180z" fill="#d946ef" stroke="#24110a" stroke-width="6"/><path d="M256 58Q256 82 280 82Q256 82 256 106Q256 82 232 82Q256 82 256 58z" fill="#fff4c2" fill-opacity="1"/></svg>

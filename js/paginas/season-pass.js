@@ -3,7 +3,11 @@
 // o que os jogos precisam está em js/features/season-pass-nucleo.js.
 
 import { supabaseClient, anigmaSessao, anigmaCatalogo, anigmaRpc } from '../core/supabase.js';
-import { anigmaEscape } from '../core/util.js';
+import { anigmaEscape, anigmaCriarMedia } from '../core/util.js';
+import { anigmaCriarBanner } from '../features/banners.js';
+import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
+import { anigmaAplicarMoldura } from '../features/molduras.js';
+import { nomeCosmetico, nomeTipo } from '../features/passe-cosmeticos.js';
 import { anigmaToast, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { ANIGMA_SP_NIVEIS, ANIGMA_SP_XP_POR_NIVEL, anigmaSpNivel } from '../features/season-pass-nucleo.js';
 import { JOGOS, CAPAS } from '../jogos/jogos.js';
@@ -28,19 +32,16 @@ const SP = {
 const spTerminou = () => !SP.end || new Date() > new Date(SP.end + 'T23:59:59Z');
 
 // ── Recompensas ───────────────────────────────────────
-// Formato da UI: { lv, free: { d, special, special2, special3 }, prem: { ... } }
+// Formato da UI: { lv, free: { d, itens: [{ type, val, name }] }, prem: { ... } }
 let REWARDS = [];
 
 function montarRecompensas(lista) {
   const R = [];
-  for (let lv = 1; lv <= SP.levels; lv++) R.push({ lv, free: {}, prem: {} });
+  for (let lv = 1; lv <= SP.levels; lv++) R.push({ lv, free: { d: 0, itens: [] }, prem: { d: 0, itens: [] } });
   for (const r of lista || []) {
     const linha = R[r.nivel - 1];
     if (!linha) continue;
-    const lado = {};
-    if (r.diamantes > 0) lado.d = r.diamantes;
-    (r.cosmeticos || []).forEach((c, i) => { lado[i === 0 ? 'special' : 'special' + (i + 1)] = c; });
-    linha[r.premium ? 'prem' : 'free'] = lado;
+    linha[r.premium ? 'prem' : 'free'] = { d: r.diamantes || 0, itens: r.cosmeticos || [] };
   }
   return R;
 }
@@ -125,11 +126,12 @@ function renderProgress() {
 // As vantagens são contadas das recompensas do catálogo, para nunca prometerem o que não está lá
 function renderPremium() {
   const el = document.getElementById('spBuySection');
-  const diamantes = REWARDS.reduce((s, r) => s + (r.prem.d || 0), 0);
-  const titulos = REWARDS.reduce((s, r) => s + especiais(r.prem).filter(c => c.type === 'title').length, 0);
+  const diamantes = REWARDS.reduce((s, r) => s + r.prem.d, 0);
+  const itens = REWARDS.flatMap(r => r.prem.itens);
+  const molduras = itens.filter(c => c.type === 'frame').length;
   const vantagens = [
     `${diamantes.toLocaleString('pt-PT')} diamantes ao longo dos ${SP.levels} níveis`,
-    `${titulos} títulos exclusivos`,
+    `${itens.length} cosméticos exclusivos, ${molduras} deles molduras de avatar`,
     `+${Math.round(SP.premium_xp_bonus * 100)}% de XP em todos os jogos`,
   ];
   const euros = SP.price_eur != null ? Number(SP.price_eur).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : null;
@@ -149,8 +151,7 @@ function renderPremium() {
 }
 
 // ── Recompensas ───────────────────────────────────────
-const especiais = rew => [rew.special, rew.special2, rew.special3].filter(Boolean);
-const temAlgo = rew => !!(rew.special || rew.d);
+const temAlgo = rew => rew.itens.length > 0 || rew.d > 0;
 const recebidas = () => (Array.isArray(G.profile?.season_claimed_rewards) ? G.profile.season_claimed_rewards : []);
 
 function renderLevels() {
@@ -184,6 +185,7 @@ function renderLevels() {
         ${cartaoRecompensa(r.prem, r.lv, true, unlocked, claimed.includes(`p${r.lv}`))}
       </div>
       <div class="sp-ponto" aria-hidden="true"><span>${unlocked ? anigmaIcone('check') : ''}</span></div>`;
+    cell.querySelectorAll('.sp-rew-arte').forEach(el => desenharArte(el, el.closest('.sp-rew-prem') ? r.prem : r.free));
     inner.appendChild(cell);
   });
   scroll.replaceChildren(inner);
@@ -197,12 +199,13 @@ function cartaoRecompensa(rew, lv, isPrem, unlocked, claimed) {
   const classe = `sp-rew${isPrem ? ' sp-rew-prem' : ''}${claimed ? ' claimed' : ''}`;
   if (!temAlgo(rew)) return `<div class="${classe}">${plano}<span class="sp-rew-vazio">Sem recompensa</span></div>`;
 
-  const [principal, ...outros] = especiais(rew);
-  const img = principal ? `/imagens/passe/${SP_ARTE.includes(principal.type) ? principal.type : 'passe'}.svg` : '/imagens/loja/diamante.svg';
-  const nome = principal
-    ? (principal.type === 'title' ? principal.val : principal.name || capType(principal.type))
-    : `${rew.d} diamantes`;
-  const extra = [...outros.map(o => capType(o.type)), principal && rew.d ? `${rew.d} diamantes` : ''].filter(Boolean).join(' + ');
+  const { itens } = rew;
+  const nome = itens.length ? itens.map(nomeCosmetico).join(', ') : `${rew.d} diamantes`;
+  // Um item: nome e tipo (o título já se lê no desenho). Vários: só os tipos, que o cartão é estreito
+  const legenda = !itens.length ? `<span class="sp-rew-nome">${rew.d} diamantes</span>`
+    : itens.length > 1 ? `<span class="sp-rew-nome">${anigmaEscape(itens.map(c => nomeTipo(c.type)).join(' + '))}</span>`
+    : itens[0].type === 'title' ? '<span class="sp-rew-nome">Título</span>'
+    : `<span class="sp-rew-nome">${anigmaEscape(nome)}</span><span class="sp-rew-extra">${anigmaEscape(nomeTipo(itens[0].type))}</span>`;
 
   let pe;
   if (claimed) pe = `<span class="sp-estado sp-estado-feito">${anigmaIcone('check')}<span class="sr-only">Recebido</span></span>`;
@@ -211,14 +214,51 @@ function cartaoRecompensa(rew, lv, isPrem, unlocked, claimed) {
   else pe = `<button type="button" class="sp-rew-btn" data-sp-receber="${isPrem ? 'p' : 'f'}${lv}" data-lv="${lv}" aria-label="Receber ${anigmaEscape(nome)}">Receber</button>`;
 
   return `<div class="${classe}">${plano}
-    <img class="sp-rew-arte" src="${img}" alt="" width="76" height="76" draggable="false">
-    <span class="sp-rew-nome">${anigmaEscape(nome)}</span>
-    ${extra ? `<span class="sp-rew-extra">+ ${anigmaEscape(extra)}</span>` : ''}
+    <div class="sp-rew-arte"></div>
+    ${legenda}
+    ${itens.length && rew.d ? `<span class="sp-rew-extra">+ ${rew.d} diamantes</span>` : ''}
     <div class="sp-rew-pe">${pe}</div></div>`;
 }
 
-const SP_ARTE = ['avatar', 'title', 'style', 'frame', 'banner']; // public/imagens/passe/<tipo>.svg
-function capType(t) { return { avatar: 'Avatar', title: 'Título', style: 'Estilo de nome', frame: 'Moldura', banner: 'Banner' }[t] || t; }
+// O item verdadeiro, tal como vai ficar no perfil. Texto e URLs entram por DOM, nunca por innerHTML.
+function desenharArte(el, rew) {
+  if (!rew.itens.length) { el.appendChild(imagem('/imagens/loja/diamante.svg')); return; }
+  el.classList.toggle('sp-arte-varias', rew.itens.length > 1);
+  // Os títulos ocupam a linha toda: vão para o fim
+  el.append(...[...rew.itens].sort((a, b) => (a.type === 'title') - (b.type === 'title')).map(desenharItem));
+}
+
+function imagem(src) {
+  const img = document.createElement('img');
+  img.src = src; img.alt = ''; img.className = 'sp-arte-img'; img.draggable = false;
+  return img;
+}
+
+function desenharItem(c) {
+  if (c.type === 'avatar' || c.type === 'frame') {
+    // A moldura mostra-se à volta do avatar do próprio jogador
+    const av = anigmaCriarMedia(c.type === 'avatar' ? c.val : G.profile.avatar_url, 'sp-arte-avatar', '');
+    av.draggable = false;
+    if (c.type === 'avatar') return av;
+    const base = anigmaAplicarMoldura(av, c.val);
+    base.classList.add('sp-arte-moldura');
+    return base;
+  }
+  if (c.type === 'banner') {
+    const banner = anigmaCriarBanner(c.val);
+    if (!banner) return imagem('/imagens/passe/banner.svg'); // banner animado das épocas antigas
+    banner.className = 'sp-arte-banner'; banner.draggable = false;
+    return banner;
+  }
+  const texto = document.createElement('span');
+  if (c.type === 'title') { texto.className = 'sp-arte-titulo'; texto.textContent = c.val; return texto; }
+  texto.textContent = G.profile.username || 'Anigma';
+  anigmaAplicarEstiloNome(texto, c.val, texto.textContent);
+  const placa = document.createElement('span');
+  placa.className = 'sp-arte-estilo';
+  placa.appendChild(texto);
+  return placa;
+}
 
 function marcarSetas() {
   const el = document.getElementById('spLevelsScroll');
@@ -324,9 +364,7 @@ async function receber(key) {
 
     claimed.push(key);
     // O servidor já gravou diamantes e cosméticos: aqui só se atualiza a cópia local
-    if (rew.special) processarSpecial(rew.special);
-    if (rew.special2) processarSpecial(rew.special2);
-    if (rew.special3) processarSpecial(rew.special3);
+    rew.itens.forEach(processarCosmetico);
     G.profile.diamantes = cred.diamantes ?? G.profile.diamantes;
 
     G.profile.season_claimed_rewards = claimed;
@@ -339,7 +377,7 @@ async function receber(key) {
 }
 
 // Atualiza a cópia local de G.profile com um cosmético recebido (o servidor já o gravou)
-function processarSpecial(special) {
+function processarCosmetico(special) {
   const profile = G.profile;
   const juntar = (campo, valor) => {
     const arr = Array.isArray(profile[campo]) ? [...profile[campo]] : [];
@@ -372,10 +410,11 @@ function _spToast(icon, title, sub, ms) {
 function mostrarToast(rew) {
   const icons = { avatar: '🖼️', title: '🏷️', style: '✨', frame: '🪟', banner: '🎴' };
   let icon = '💎', title = 'Recompensa Recebida!', sub = '';
-  if (rew.special) {
-    icon = icons[rew.special.type] || '🎁';
-    title = rew.special.type === 'title' ? rew.special.val : `${capType(rew.special.type)} Desbloqueado`;
-    sub = rew.d ? `+${rew.d} 💎 incluídos` : 'Vê no teu perfil';
+  const [item, ...outros] = rew.itens;
+  if (item) {
+    icon = icons[item.type] || '🎁';
+    title = nomeCosmetico(item);
+    sub = [nomeTipo(item.type), ...outros.map(nomeCosmetico), rew.d ? `${rew.d} 💎` : ''].filter(Boolean).join(' + ') + '. Equipa no teu perfil.';
   } else if (rew.d) { icon = '💎'; title = `+${rew.d} Diamantes!`; sub = 'Adicionados à tua conta'; }
   _spToast(icon, title, sub, 3200);
 }
@@ -409,12 +448,7 @@ async function receberTudo() {
     cred.aceites.forEach(chave => {
       const rew = _spRecompensa(chave);
       if (!rew) return;
-      if (rew.special) {
-        processarSpecial(rew.special);
-        if (rew.special2) processarSpecial(rew.special2);
-        if (rew.special3) processarSpecial(rew.special3);
-        itens.push(rew.special.val || capType(rew.special.type));
-      }
+      rew.itens.forEach(c => { processarCosmetico(c); itens.push(nomeCosmetico(c)); });
     });
     const novasClaimed = [...claimed, ...cred.aceites];
     const totalDiamantes = cred.ganhos;
