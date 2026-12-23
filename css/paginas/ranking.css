@@ -119,7 +119,7 @@
 }
 .podium-1 .podium-avatar { width: 112px; height: 112px; }
 .podium-crown {
-  position: absolute; left: 50%; top: -32px; transform: translateX(-50%);
+  position: absolute; z-index: 2; left: 50%; top: -32px; transform: translateX(-50%); /* por cima da moldura */
   color: var(--tone); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
 }
 .podium-crown .ico { width: 32px; height: 32px; fill: currentColor; }

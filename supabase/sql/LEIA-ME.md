@@ -34,6 +34,8 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 11. `11_loja_direta.sql` (**por aplicar em produção**): compra direta de títulos e banners e «loja do dia» (ver «11: compra direta e loja do dia»). Aplica-o depois do `07`, com o site novo publicado. Não depende do `10`. Se voltares a correr o `01`, o `04` ou o `07`, corre o `11` no fim (eles repõem o `anigma_comprar` antigo).
 
+12. `12_molduras.sql` (aplicado em produção a 2026-12-22): molduras de avatar: coluna `equipped_frame` e o campo novo no ranking e no perfil público (ver «12 a 14: molduras, chaves do passe e Época 3»). Só precisa do `04` e do `05`; não depende do `10` nem do `11`. **Aplica-o ANTES de publicar o site novo.** Se voltares a correr o `05`, corre o `12` logo a seguir.
+
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo já está aplicado, incluindo o `06`.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).

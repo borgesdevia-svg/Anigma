@@ -20,13 +20,13 @@ export function prepararFundo() {
   raiz.style.setProperty('--scrollbar-w', Math.max(0, window.innerWidth - raiz.clientWidth) + 'px');
 }
 
-// Botão da conta (avatar + nome). dados = { nome, avatar, estilo: { id, css, classe, efeito } | null }
+// Botão da conta (avatar + nome). dados = { nome, avatar, estilo: { id, css, classe, efeito } | null, moldura: id | null }
 // O menu e os cliques são do auth.js.
 export function criarBotaoConta(dados, iconeSeta) {
   const wrap = document.createElement('div');
   wrap.id = 'userDropdownWrap';
   wrap.className = 'udrop';
-  wrap.dataset.assinatura = JSON.stringify({ nome: dados.nome, avatar: dados.avatar, estilo: dados.estilo });
+  wrap.dataset.assinatura = JSON.stringify({ nome: dados.nome, avatar: dados.avatar, estilo: dados.estilo, moldura: dados.moldura || null });
 
   const btn = document.createElement('button');
   btn.id = 'userDropdownBtn';
@@ -42,6 +42,18 @@ export function criarBotaoConta(dados, iconeSeta) {
   media.id = 'headerUserAvatar';
   if (seguro) media.src = seguro;
 
+  // Moldura: a mesma estrutura de js/features/molduras.js (um id sem CSS não mostra nada)
+  let avatar = media;
+  if (dados.moldura) {
+    avatar = document.createElement('span');
+    avatar.className = 'moldura-base';
+    const moldura = document.createElement('span');
+    moldura.className = 'moldura';
+    moldura.dataset.moldura = dados.moldura;
+    moldura.setAttribute('aria-hidden', 'true');
+    avatar.append(media, moldura);
+  }
+
   const nome = document.createElement('span');
   const e = dados.estilo;
   if (e) {
@@ -53,7 +65,7 @@ export function criarBotaoConta(dados, iconeSeta) {
   nome.id = 'headerUsername';
   nome.textContent = dados.nome;
 
-  btn.append(media, nome);
+  btn.append(avatar, nome);
   btn.insertAdjacentHTML('beforeend', iconeSeta);
   wrap.appendChild(btn);
   return wrap;

@@ -34,7 +34,8 @@ export function anigmaSessao(forcar) {
     const [profile, stats, cosmetics, seasonPass] = await Promise.all([
       linha(c.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style').eq('id', uid)),
       linha(c.from('profile_stats').select('diamantes,pontos_totais,current_streak,last_streak_date,plano_pago,xp_boost_active,xp_boost_multiplier,xp_boost_expires_at').eq('user_id', uid)),
-      linha(c.from('profile_cosmetics').select('unlocked_titles,unlocked_name_styles,unlocked_frames,unlocked_avatars,unlocked_banners,unlocked_achievements').eq('user_id', uid)),
+      // «*»: pedir equipped_frame pelo nome dava erro na linha toda antes do 12_molduras.sql
+      linha(c.from('profile_cosmetics').select('*').eq('user_id', uid)),
       linha(c.from('season_pass').select('season_pass_xp,season_pass_level,season_pass_premium,season_claimed_rewards').eq('user_id', uid)),
     ]);
     // Booster: a cache local acompanha sempre o servidor (único sítio que a escreve ao carregar)

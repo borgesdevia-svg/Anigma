@@ -50,6 +50,7 @@ export function desenharHtml(html, pagina) {
     '<link rel="preload" href="/css/fontes/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>',
     '<link rel="preload" href="/css/fontes/sora-latin.woff2" as="font" type="font/woff2" crossorigin>',
     '<link rel="stylesheet" href="/css/componentes/estilos-nome.css">',
+    '<link rel="stylesheet" href="/css/componentes/molduras.css">',
     `<script type="speculationrules">${JSON.stringify(PREFETCH)}</script>`,
   ].join('\n  ');
   html = substituir(html, /<\/head>/, () => `  ${cabeca}\n</head>`, pagina);

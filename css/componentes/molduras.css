@@ -1,0 +1,44 @@
+/* molduras.css — molduras de avatar (js/features/molduras.js). O vite.config.js liga-o em todas as páginas.
+   O desenho é um SVG de 200×200 em que o avatar é o círculo do meio com 143 de diâmetro: por isso a
+   moldura tem 140% do tamanho do avatar. A camada ::after é a que se mexe (só transform e opacity).
+   Não ocupa espaço nem apanha cliques: o layout fica igual com e sem moldura. */
+
+.moldura-base { position: relative; display: inline-block; flex-shrink: 0; line-height: 0; border-radius: 50%; }
+.moldura, .moldura::after { position: absolute; background: center / 100% 100% no-repeat; pointer-events: none; }
+.moldura { inset: -20%; z-index: 1; }
+.moldura::after { content: ''; inset: 0; animation: moldura-pulsa 2.8s ease-in-out infinite; }
+
+@keyframes moldura-pulsa { 50% { opacity: .35; } }
+@keyframes moldura-flutua { 50% { transform: translateY(-2.5%); } }
+@keyframes moldura-gira { to { transform: rotate(360deg); } }
+
+/* Uma moldura por id (os nomes estão em js/features/passe-cosmeticos.js) */
+.moldura[data-moldura="frame_sao_mira"] { background-image: url(/imagens/molduras/frame_sao_mira.svg); }
+.moldura[data-moldura="frame_sao_mira"]::after { background-image: url(/imagens/molduras/frame_sao_mira-anim.svg); animation: moldura-gira 16s linear infinite; }
+.moldura[data-moldura="frame_sao_vida"] { background-image: url(/imagens/molduras/frame_sao_vida.svg); }
+.moldura[data-moldura="frame_sao_vida"]::after { background-image: url(/imagens/molduras/frame_sao_vida-anim.svg); }
+.moldura[data-moldura="frame_sao_luz"] { background-image: url(/imagens/molduras/frame_sao_luz.svg); }
+.moldura[data-moldura="frame_sao_luz"]::after { background-image: url(/imagens/molduras/frame_sao_luz-anim.svg); animation: moldura-gira 20s linear infinite; }
+.moldura[data-moldura="frame_sao_folhas"] { background-image: url(/imagens/molduras/frame_sao_folhas.svg); }
+.moldura[data-moldura="frame_sao_folhas"]::after { background-image: url(/imagens/molduras/frame_sao_folhas-anim.svg); }
+.moldura[data-moldura="frame_sao_alvo"] { background-image: url(/imagens/molduras/frame_sao_alvo.svg); }
+.moldura[data-moldura="frame_sao_alvo"]::after { background-image: url(/imagens/molduras/frame_sao_alvo-anim.svg); animation: moldura-gira 9s linear infinite; }
+.moldura[data-moldura="frame_sao_laminas"] { background-image: url(/imagens/molduras/frame_sao_laminas.svg); }
+.moldura[data-moldura="frame_sao_laminas"]::after { background-image: url(/imagens/molduras/frame_sao_laminas-anim.svg); }
+.moldura[data-moldura="frame_sao_ilhas"] { background-image: url(/imagens/molduras/frame_sao_ilhas.svg); }
+.moldura[data-moldura="frame_sao_ilhas"]::after { background-image: url(/imagens/molduras/frame_sao_ilhas-anim.svg); animation: moldura-flutua 4s ease-in-out infinite; }
+.moldura[data-moldura="frame_sao_gelo"] { background-image: url(/imagens/molduras/frame_sao_gelo.svg); }
+.moldura[data-moldura="frame_sao_gelo"]::after { background-image: url(/imagens/molduras/frame_sao_gelo-anim.svg); }
+.moldura[data-moldura="frame_sao_final"] { background-image: url(/imagens/molduras/frame_sao_final.svg); }
+.moldura[data-moldura="frame_sao_final"]::after { background-image: url(/imagens/molduras/frame_sao_final-anim.svg); }
+
+/* Épocas 1 e 2 */
+.moldura[data-moldura="frame_runico"] { background-image: url(/imagens/molduras/frame_runico.svg); }
+.moldura[data-moldura="frame_glacial"] { background-image: url(/imagens/molduras/frame_glacial.svg); }
+.moldura[data-moldura="frame_eterno"] { background-image: url(/imagens/molduras/frame_eterno.svg); }
+.moldura[data-moldura="frame_divino_frieren"] { background-image: url(/imagens/molduras/frame_divino_frieren.svg); }
+.moldura[data-moldura="frame_divino_frieren"]::after { background-image: url(/imagens/molduras/frame_divino_frieren-anim.svg); }
+
+/* Paradas: no ranking (100 linhas) e para quem pede menos movimento */
+.moldura.moldura-parada::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .moldura::after { animation: none !important; } }
