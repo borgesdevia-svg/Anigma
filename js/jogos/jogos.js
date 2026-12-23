@@ -40,10 +40,22 @@ export const JOGOS = {
     pagina: 'demonslayer.html',
     capa: 'Demon_Slayer.webp',
   },
+  naruto: {
+    id: 'naruto',
+    nome: 'Naruto',
+    subtitulo: 'Adivinha o ninja de hoje',
+    tabela: 'game_state_nar',
+    sufixo: 'nar',
+    chaveLocal: 'anigma_naruto_save',
+    pontosIniciais: 250,
+    cores: {},
+    pagina: 'naruto.html',
+    capa: 'Naruto.webp',
+  },
 };
 
 export const EM_BREVE = [
-  ['One Piece', 'One_Piece.webp'], ['Naruto', 'Naruto.webp'], ['JoJo', 'JoJos_Bizarre_Adventure.webp'],
+  ['One Piece', 'One_Piece.webp'], ['JoJo', 'JoJos_Bizarre_Adventure.webp'],
   ['Hunter x Hunter', 'Hunter_x_Hunter.webp'], ['Attack on Titan', 'Attack_on_Titan.webp'],
   ['Chainsaw Man', 'Chainsaw_Man.webp'], ['Solo Leveling', 'Solo_Leveling.webp'],
   ['Sousou no Frieren', 'Sousou_no_Frieren.webp'], ['Fullmetal Alchemist', 'Fullmetal_Alchemist.webp'],

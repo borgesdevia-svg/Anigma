@@ -1,6 +1,6 @@
 # Anigma
 
-Site de jogos de adivinhar personagens de anime. Cada dia há uma personagem secreta por jogo; o jogador vai tentando e recebe pistas (género, raça, afiliação, altura, arco de estreia, estado). Disponíveis: **Dragon Ball**, **Jujutsu Kaisen** e **Demon Slayer**.
+Site de jogos de adivinhar personagens de anime. Cada dia há uma personagem secreta por jogo; o jogador vai tentando e recebe pistas (género, raça, afiliação, altura, arco de estreia, estado). Disponíveis: **Dragon Ball**, **Jujutsu Kaisen**, **Demon Slayer** e **Naruto**.
 
 Além dos jogos, o site tem contas, ranking, loja (avatares, estilos de nome), Season Pass, conquistas e um painel de administração.
 
@@ -125,4 +125,4 @@ O domínio (`https://anigma-xi.vercel.app`) está escrito no canonical e og:url 
 
 ## Base de dados (SQL)
 
-Os scripts estão em [`supabase/sql/`](supabase/sql/), numerados pela ordem de aplicação, e são idempotentes. O ficheiro [`supabase/sql/LEIA-ME.md`](supabase/sql/LEIA-ME.md) explica o que cada um faz, qual já foi aplicado e como aplicar os novos. O SQL aplica-se à mão no Supabase; nada o aplica automaticamente.
+Os scripts estão em [`supabase/sql/`](supabase/sql/), numerados, e são idempotentes. O número nem sempre é a ordem de aplicação: segue a do ficheiro [`supabase/sql/LEIA-ME.md`](supabase/sql/LEIA-ME.md), que explica também o que cada um faz, qual já foi aplicado e como aplicar os novos. O SQL aplica-se à mão no Supabase; nada o aplica automaticamente.

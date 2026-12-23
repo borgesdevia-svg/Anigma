@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export const RAIZ = path.resolve(import.meta.dirname, '..', '..');
 
-export const JOGOS = ['dragonball', 'jujutsukaisen', 'demonslayer'];
+export const JOGOS = ['dragonball', 'jujutsukaisen', 'demonslayer', 'naruto'];
 
 // Dados de um jogo (js/jogos/dados/<jogo>.js). Devolve uma cópia: os testes podem alterá-la.
 export async function carregarDados(jogo) {

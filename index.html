@@ -51,7 +51,7 @@
           <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="3 de 8: Demon Slayer" data-nome="Demon Slayer" data-estado="Disponível" style="--foco:10% 20%;--foco-m:13% 20%" aria-hidden="true">
             <img data-src="/imagens/animes/demon-slayer.webp" alt="Arte de Demon Slayer" width="1920" height="1080" decoding="async">
           </figure>
-          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="4 de 8: Naruto" data-nome="Naruto" data-estado="Em breve" style="--foco:50% 55%;--foco-m:48% 50%;--alt-m:100vw" aria-hidden="true">
+          <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="4 de 8: Naruto" data-nome="Naruto" data-estado="Disponível" style="--foco:50% 55%;--foco-m:48% 50%;--alt-m:100vw" aria-hidden="true">
             <img data-src="/imagens/animes/naruto.webp" alt="Arte de Naruto" width="1920" height="1080" decoding="async">
           </figure>
           <figure class="hero-slide" role="group" aria-roledescription="slide" aria-label="5 de 8: One Piece" data-nome="One Piece" data-estado="Em breve" style="--foco:50% 25%;--foco-m:62% 25%;--alt-m:88vw;--topo-m:112px" aria-hidden="true">
@@ -111,7 +111,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title" id="animesTitulo">Escolhe um anime</h2>
-          <p class="section-sub">3 jogos disponíveis · mais animes a caminho</p>
+          <p class="section-sub">4 jogos disponíveis · mais animes a caminho</p>
         </div>
         <div class="rail-nav">
           <button type="button" class="btn btn-secondary btn-sm btn-icon" id="railAnterior" aria-controls="animeRail" aria-label="Ver animes anteriores"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button>
@@ -131,10 +131,10 @@
           <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Demon_Slayer.webp" alt="Demon Slayer" width="400" height="400" loading="lazy" decoding="async"><span class="badge-estado on">Disponível</span></div>
           <div class="anime-name">Demon Slayer</div>
         </a>
-        <div class="anime-card em-breve" aria-disabled="true" data-nome="Naruto">
-          <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Naruto.webp" alt="Naruto" width="400" height="400" loading="lazy" decoding="async"><span class="badge-estado soon">Em breve</span></div>
+        <a class="anime-card" href="/jogos/naruto.html" data-jogo="/jogos/naruto.html" data-nome="Naruto">
+          <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/Naruto.webp" alt="Naruto" width="400" height="400" loading="lazy" decoding="async"><span class="badge-estado on">Disponível</span></div>
           <div class="anime-name">Naruto</div>
-        </div>
+        </a>
         <div class="anime-card em-breve" aria-disabled="true" data-nome="JoJo">
           <div class="anime-thumb"><img src="https://xxpmvxcjnqwzrsbnqdsg.supabase.co/storage/v1/object/public/Animes/JoJos_Bizarre_Adventure.webp" alt="JoJo" width="400" height="400" loading="lazy" decoding="async"><span class="badge-estado soon">Em breve</span></div>
           <div class="anime-name">JoJo</div>
@@ -277,9 +277,9 @@
       <p class="rules-intro">Escolhe um anime e tenta adivinhar o personagem secreto do dia. A cada tentativa recebes pistas visuais sobre os atributos do personagem. Usa-as para chegar à resposta com o máximo de pontos. O personagem muda todos os dias à meia-noite UTC. Para praticar sem gastar pontos, usa o modo treino.</p>
       <div class="stat-strip">
         <div class="stat">
-          <span class="stat-big">300 / 250 / 250</span>
+          <span class="stat-big" style="text-wrap:balance">300 / 250 / 250 / 250</span>
           <span class="stat-label">pontos por ronda</span>
-          <p>Cada ronda começa com 300 pontos em Dragon Ball e 250 em Jujutsu Kaisen e Demon Slayer.</p>
+          <p>Cada ronda começa com 300 pontos em Dragon Ball e 250 em Jujutsu Kaisen, Demon Slayer e Naruto.</p>
         </div>
         <div class="stat">
           <span class="stat-big">−2</span>

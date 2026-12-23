@@ -13,9 +13,34 @@ import { renderAchievements, verificarConquistas } from '../features/conquistas.
 import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { AVATARES_PASSE, MOLDURAS, molduraValida } from '../features/passe-cosmeticos.js';
 import { criarBannerPasse } from '../ui/premium-banner.js';
+import { CAPAS, JOGOS } from '../jogos/jogos.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
+
+// ── Jogos de hoje: um cartão por jogo de JOGOS (um jogo novo aparece sozinho) ──
+const LISTA_JOGOS = Object.values(JOGOS);
+
+function desenharJogosHoje() {
+  const grelha = document.getElementById('jogosHoje');
+  if (!grelha) return;
+  const valor = (rotulo, id) => `<div class="stat-item"><span class="stat-item-label">${rotulo}</span><span id="${id}" class="stat-item-value">—</span></div>`;
+  grelha.innerHTML = LISTA_JOGOS.map((j) => `
+    <div class="game-stat-card">
+      <div class="game-stat-header"><img src="${CAPAS + j.capa}" alt="" loading="lazy"><h3>${anigmaEscape(j.nome)}</h3></div>
+      <div class="game-stat-body">${valor('Pontos hoje', `pPontos_${j.sufixo}`)}${valor('Tentativas', `pTentativas_${j.sufixo}`)}</div>
+    </div>`).join('');
+}
+desenharJogosHoje();
+
+// Pontos e tentativas de cada jogo. Sem linha, ou se a tabela do jogo ainda não existir no
+// servidor, esse jogo fica com «--» e os outros não são afetados.
+async function lerJogosHoje(uid) {
+  return Promise.all(LISTA_JOGOS.map(async ({ tabela, sufixo }) => {
+    const { data } = await supabaseClient.from(tabela).select(`pontos_${sufixo},tentativas_${sufixo}`).eq('user_id', uid).maybeSingle();
+    return { sufixo, pontos: data?.[`pontos_${sufixo}`] ?? '--', tentativas: data?.[`tentativas_${sufixo}`] ?? '--' };
+  }));
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(window.location.search);
@@ -154,7 +179,7 @@ async function carregarPerfilPublico(username) {
     const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     setEl('pPoints', totalPoints.toLocaleString());
     setEl('pStreak', stats.current_streak || 0);
-    ['pDbPoints', 'pDbAttempts', 'pJjkPoints', 'pJjkAttempts'].forEach(id => setEl(id, '—'));
+    LISTA_JOGOS.forEach(({ sufixo }) => { setEl(`pPontos_${sufixo}`, '—'); setEl(`pTentativas_${sufixo}`, '—'); });
     setEl('pSpLevel', spLv);
 
     aplicarEstiloNome(usernameEl, profileData.equipped_name_style, profileData.username);
@@ -183,12 +208,11 @@ async function carregarPerfilPublico(username) {
 // ════════════════════════════════════════════════════════════
 async function carregarPerfilProprio(session) {
   const uid = session.user.id;
-  const [profileRes, statsRes, cosmeticsRes, jogoDbRes, jogoJjkRes, spRes] = await Promise.all([
+  const [profileRes, statsRes, cosmeticsRes, jogosHoje, spRes] = await Promise.all([
     supabaseClient.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style,created_at,bio').eq('id', uid).maybeSingle(),
     supabaseClient.from('profile_stats').select('*').eq('user_id', uid).maybeSingle(),
     supabaseClient.from('profile_cosmetics').select('*').eq('user_id', uid).maybeSingle(),
-    supabaseClient.from('game_state_db').select('pontos_db,tentativas_db').eq('user_id', uid).maybeSingle(),
-    supabaseClient.from('game_state_jjk').select('pontos_jjk,tentativas_jjk').eq('user_id', uid).maybeSingle(),
+    lerJogosHoje(uid),
     supabaseClient.from('season_pass').select('season_pass_premium, season_pass_level').eq('user_id', uid).maybeSingle(),
   ]);
 
@@ -201,10 +225,6 @@ async function carregarPerfilProprio(session) {
     ...profileRes.data,
     ...statsRes.data,
     ...cosmeticsRes.data,
-    pontos_db: jogoDbRes.data?.pontos_db ?? '--',
-    tentativas_db: jogoDbRes.data?.tentativas_db ?? '--',
-    pontos_jjk: jogoJjkRes.data?.pontos_jjk ?? '--',
-    tentativas_jjk: jogoJjkRes.data?.tentativas_jjk ?? '--',
     season_pass_premium: spRes.data?.season_pass_premium ?? false,
     season_pass_level: spRes.data?.season_pass_level ?? 1,
     plano_pago: statsRes.data?.plano_pago ?? false,
@@ -250,10 +270,7 @@ async function carregarPerfilProprio(session) {
   setEl('pPoints', totalPoints.toLocaleString());
   setEl('pDiamonds', (profile.diamantes || 0).toLocaleString());
   setEl('pStreak', profile.current_streak || 0);
-  setEl('pDbPoints', profile.pontos_db);
-  setEl('pDbAttempts', profile.tentativas_db);
-  setEl('pJjkPoints', profile.pontos_jjk);
-  setEl('pJjkAttempts', profile.tentativas_jjk);
+  jogosHoje.forEach((j) => { setEl(`pPontos_${j.sufixo}`, j.pontos); setEl(`pTentativas_${j.sufixo}`, j.tentativas); });
   setEl('pSpLevel', profile.season_pass_level);
   // Barra de progresso do passe (só apresentação; 75 níveis por época)
   {

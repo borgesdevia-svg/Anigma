@@ -700,7 +700,7 @@ test('imagens/servidor: outro site não pode gravar nem apagar', async (t) => {
 
 test('imagens/servidor: recusa jogos, personagens, ficheiros e caminhos inválidos', async (t) => {
   const s = await ligar(t);
-  for (const o of [{ jogo: 'naruto' }, { jogo: '..' }, { jogo: '__proto__' }, { personagem: 'Ninguém' }, { personagem: '../Goku' }, { jogo: 'demonslayer' }]) {
+  for (const o of [{ jogo: 'onepiece' }, { jogo: '..' }, { jogo: '__proto__' }, { personagem: 'Ninguém' }, { personagem: '../Goku' }, { jogo: 'demonslayer' }]) {
     assert.equal((await s.guardar(WEBP, o)).status, 404, JSON.stringify(o));
   }
   for (const mau of [Buffer.from('x'.repeat(100)), Buffer.alloc(0), Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), WEBP.subarray(0, 20)]) assert.equal((await s.guardar(mau)).status, 415);

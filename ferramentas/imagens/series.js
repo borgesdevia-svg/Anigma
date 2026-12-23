@@ -7,6 +7,7 @@ const SERIES = {
   dragonball: { titulos: ['Dragon Ball'], wiki: 'dragonball', api: 'dragonball' },
   jujutsukaisen: { titulos: ['Jujutsu Kaisen'], wiki: 'jujutsu-kaisen' },
   demonslayer: { titulos: ['Kimetsu no Yaiba', 'Demon Slayer'], wiki: 'kimetsu-no-yaiba', api: 'demonslayer' },
+  naruto: { titulos: ['Naruto'], wiki: 'naruto' },
 };
 
 export function serieDoJogo(id, nomeJogo) {
@@ -98,6 +99,17 @@ export const ALTERNATIVOS = {
     Hinatsuru: ['Hinatsuru', 'Hinatsuru Uzui'],
     Makio: ['Makio', 'Makio Uzui'],
     Suma: ['Suma', 'Suma Uzui'],
+  },
+  naruto: {
+    'Might Guy': ['Might Guy', 'Maito Gai', 'Gai Maito'],
+    'Killer B': ['Killer Bee', 'Killer B'],
+    'A (Quarto Raikage)': ['Fourth Raikage', 'Yondaime Raikage', 'Ei', 'A'],
+    'Nagato (Pain)': ['Nagato', 'Pain', 'Nagato Uzumaki'],
+    Yahiko: ['Yahiko', 'Pain'],
+    'Obito Uchiha': ['Obito Uchiha', 'Tobi'],
+    Onoki: ['Oonoki', 'Ohnoki', 'Onoki'],
+    Karin: ['Karin', 'Karin Uzumaki'],
+    Tsunade: ['Tsunade', 'Tsunade Senju'],
   },
 };
 

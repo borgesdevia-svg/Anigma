@@ -316,7 +316,7 @@ export function iniciarMotor(CFG, DADOS) {
     const setaAlt = r.dAltura === 0 ? '' : r.dAltura > 0
       ? '<span class="arrow-down" aria-hidden="true">▼</span><span class="sr-only">, o secreto é mais baixo</span>'
       : '<span class="arrow-up" aria-hidden="true">▲</span><span class="sr-only">, o secreto é mais alto</span>';
-    row.appendChild(celula(`${escapar(p.altura)} cm ${setaAlt}`, r.altura, true));
+    row.appendChild(celula(`${escapar(String(p.altura).replace('.', ','))} cm ${setaAlt}`, r.altura, true));
 
     const setaArco = r.dArco === 0 ? '' : r.dArco > 0 ? '<span class="arrow-down">▼ mais cedo</span>' : '<span class="arrow-up">▲ mais tarde</span>';
     row.appendChild(celula(`${escapar(ARCOS[p.primeiroArco] || 'Arco ' + p.primeiroArco)} ${setaArco}`, r.arco, true));

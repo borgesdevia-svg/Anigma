@@ -23,6 +23,7 @@ const PAGINAS = [
   'jogos/dragonball.html',
   'jogos/jujutsukaisen.html',
   'jogos/demonslayer.html',
+  'jogos/naruto.html',
   'loja/loja.html',
   'ranking/ranking.html',
   'admin/admin.html',

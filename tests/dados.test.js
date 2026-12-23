@@ -15,6 +15,7 @@ const GENEROS = {
   dragonball: ['Masculino', 'Feminino'],
   jujutsukaisen: ['Masculino', 'Feminino', 'Indefinido'],
   demonslayer: ['Masculino', 'Feminino'],
+  naruto: ['Masculino', 'Feminino'],
 };
 
 // TODO: o estado hoje vem flexionado em género (Vivo/Viva, Morto/Morta). Passar a um valor único
@@ -24,6 +25,7 @@ const ESTADOS = {
   dragonball: ['Vivo', 'Viva', 'Morto', 'Morta'],
   jujutsukaisen: ['Vivo', 'Viva', 'Morto', 'Morta', 'Selado'],
   demonslayer: ['Vivo', 'Viva', 'Morto', 'Morta'],
+  naruto: ['Vivo', 'Viva', 'Morto', 'Morta'],
 };
 const ESTADOS_FEMININOS = ['Viva', 'Morta'];
 const ESTADOS_MASCULINOS = ['Vivo', 'Morto'];
@@ -36,6 +38,7 @@ const RACAS = {
   ],
   jujutsukaisen: ['Humano', 'Maldição', 'Corpo Amaldiçoado', 'Pintura da Morte'],
   demonslayer: ['Humano', 'Demónio'],
+  naruto: ['Humano', 'Uchiha', 'Hyuga', 'Uzumaki', 'Senju', 'Otsutsuki'],
 };
 
 for (const jogo of JOGOS) {
