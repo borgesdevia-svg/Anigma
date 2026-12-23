@@ -36,6 +36,8 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 12. `12_molduras.sql` (aplicado em produção a 2026-12-22): molduras de avatar: coluna `equipped_frame` e o campo novo no ranking e no perfil público (ver «12 a 14: molduras, chaves do passe e Época 3»). Só precisa do `04` e do `05`; não depende do `10` nem do `11`. **Aplica-o ANTES de publicar o site novo.** Se voltares a correr o `05`, corre o `12` logo a seguir.
 
+13. `13_passe_chaves.sql` (aplicado em produção a 2026-12-22): as chaves do passe com zero à esquerda (`f01`) deixam de contar como outra recompensa (ver «12 a 14: molduras, chaves do passe e Época 3»). Só recria `anigma_sp_receber`. Aplica-o **ANTES do `14`**. Se voltares a correr o `01` ou o `04`, corre o `13` a seguir (eles repõem a função antiga).
+
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção, tudo já está aplicado, incluindo o `06`.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
@@ -155,7 +157,7 @@ Depois, recria as policies antigas a partir da cópia que guardaste (`backup/pol
 
 > **Aplica o `04` ANTES de publicar o JS novo.** O JS novo chama `anigma_equipar`, `anigma_conquistas_progresso` e o `anigma_reclamar_jogo` com 5 argumentos, que só existem depois do `04`. O site antigo continua a funcionar com o `04` aplicado (recebe as recompensas do jogo; só deixa de gravar streak, XP do passe e cosméticos equipados), por isso a ordem segura é: `04` primeiro, JS a seguir.
 >
-> Se voltares a correr o `01` (ex.: mudança de época), corre o `04` logo a seguir.
+> Se voltares a correr o `01` (ex.: mudança de época), corre o `04` logo a seguir e depois o `13`.
 
 ### O que muda
 
@@ -218,7 +220,7 @@ drop trigger if exists anigma_proteger_profiles on public.profiles;
 drop function if exists public.anigma_reclamar_jogo(text, integer, integer, integer, boolean);
 ```
 
-Depois corre o `01_seguranca.sql` inteiro: repõe a versão antiga de `anigma_reclamar_jogo` (3 argumentos), dos triggers, de `anigma_reclamar_conquista`, `anigma_sp_add_xp`, `anigma_sp_receber`, `anigma_admin_dar_diamantes` e os grants de `profiles` (incluindo `isAdmin` para `anon`). Podem ficar: `admin_log`, as colunas novas de `game_claims`, `anigma_equipar`, `anigma_conquistas_progresso` e os helpers.
+Depois corre o `01_seguranca.sql` inteiro e depois o `13` (sem ele, volta a falha das chaves `f01`). O `01` repõe a versão antiga de `anigma_reclamar_jogo` (3 argumentos), dos triggers, de `anigma_reclamar_conquista`, `anigma_sp_add_xp`, `anigma_sp_receber`, `anigma_admin_dar_diamantes` e os grants de `profiles` (incluindo `isAdmin` para `anon`). Podem ficar: `admin_log`, as colunas novas de `game_claims`, `anigma_equipar`, `anigma_conquistas_progresso` e os helpers.
 
 ### Auth: recuperar palavra-passe e reenviar confirmação
 
@@ -296,7 +298,7 @@ Funções que passam a ler do catálogo: `anigma_comprar`, `anigma_sp_receber` (
 
 ### Desfazer
 
-Corre o `01` e depois o `04`: repõem as funções com os valores escritos no código (os do teste). As tabelas `catalogo_*` podem ficar (ou `drop table` das seis). O JS novo precisa do `07`: se desfizeres, publica também o JS antigo.
+Corre o `01`, o `04` e depois o `13` (sem ele, volta a falha das chaves `f01`): repõem as funções com os valores escritos no código (os do teste). As tabelas `catalogo_*` podem ficar (ou `drop table` das seis). O JS novo precisa do `07`: se desfizeres, publica também o JS antigo.
 
 ## Manutenção
 
@@ -330,7 +332,7 @@ Aplica-o depois do `07` e antes de publicar o site. Substitui `anigma_reclamar_j
 
 ### Desfazer
 
-Corre o `04` e depois o `07`: repõem as versões anteriores das duas funções. A cópia para `achievement_claims` e a limpeza de títulos e frames não se desfazem (as linhas tiradas não ficam guardadas): se precisares de as recuperar, faz uma cópia de `profile_cosmetics` antes de correr o `08`.
+Corre o `04`, o `07` e depois o `13` (sem ele, volta a falha das chaves `f01`): repõem as versões anteriores das duas funções. A cópia para `achievement_claims` e a limpeza de títulos e frames não se desfazem (as linhas tiradas não ficam guardadas): se precisares de as recuperar, faz uma cópia de `profile_cosmetics` antes de correr o `08`.
 
 ## 09: Época 1 e avisos do advisor (`09_epoca1.sql`)
 
