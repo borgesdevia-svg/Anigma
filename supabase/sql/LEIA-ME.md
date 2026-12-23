@@ -10,17 +10,18 @@ Como se aplica um ficheiro: no Supabase, abre **SQL Editor** → **New query**, 
 
 1. **`10_loja_novidades.sql`**: duas caixas e dois boosters novos na loja. Pode ser já; o site publicado mostra-os sozinho (até 1 hora depois, ou logo num separador novo).
 2. **`11_loja_direta.sql`**: títulos, banners e «loja do dia». Também pode ser já.
-3. **`14_epoca3_sao.sql`**: começa a Época 3. **Entrega a cada jogador o que tinha por receber e põe o passe de todos no nível 1.** Aplica-o só quando fores publicar o site a seguir. Se der `deadlock detected`, o ficheiro cruzou-se com um jogador que estava a usar o site: nada mudou, corre-o outra vez.
-4. **Publicar o site novo**, logo a seguir ao `14` (ver «Publicar» no `README.md` da raiz). Entre os dois, o site antigo já dá as recompensas da Época 3, mas ainda não as sabe desenhar.
-5. **Confirmar**: corre as consultas de «Como confirmar o resultado», na secção «12 a 14: molduras, chaves do passe e Época 3».
+3. **`15_naruto_ranking.sql`**: jogo do Naruto e conquistas de ranking. **Tem de estar aplicado ANTES de publicar o site com o Naruto**: sem ele, o servidor recusa as recompensas do jogo. Não precisa do `10`, do `11` nem do `14`, por isso vem antes do `14` apesar do número. O site publicado hoje continua a funcionar com ele aplicado.
+4. **`14_epoca3_sao.sql`**: começa a Época 3. **Entrega a cada jogador o que tinha por receber e põe o passe de todos no nível 1.** Aplica-o só quando fores publicar o site a seguir. Se der `deadlock detected`, o ficheiro cruzou-se com um jogador que estava a usar o site: nada mudou, corre-o outra vez.
+5. **Publicar o site novo**, logo a seguir ao `14` (ver «Publicar» no `README.md` da raiz). Entre os dois, o site antigo já dá as recompensas da Época 3, mas ainda não as sabe desenhar.
+6. **Confirmar**: corre as consultas de «Como confirmar o resultado», na secção «12 a 14: molduras, chaves do passe e Época 3», e os testes da secção «15: Naruto e conquistas de ranking».
 
-O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o site funciona, a loja apenas não mostra esses artigos. Do `14` em diante, a ordem é obrigatória. Quando aplicares um, tira-o desta lista.
+O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o site funciona, a loja apenas não mostra esses artigos. O `15` e o `14` são obrigatórios antes de publicar, e o `14` é sempre o último antes da publicação. Quando aplicares um, tira-o desta lista.
 
 ## O que já está aplicado
 
 > **Do `01` ao `09`, tudo aplicado em produção.** `01`, `02` e `03` (a 2026-12-19) e `04`, `05`, `07`, `08`, `09` e `06` (a 2026-12-20, o `06` por último) estão em produção, como migrações `anigma_01_seguranca`, `anigma_02_jogo_demonslayer`, `anigma_03_fks_ranking`, `anigma_04_batota`, `anigma_05_ranking`, `anigma_07_catalogo`, `anigma_08_reparos`, `anigma_09_epoca1` e `anigma_06_leitura_privada`. O `03` não criou nada, porque as FKs já existiam (`*_user_id_fkey`). O `06` só foi aplicado depois de o site novo estar publicado (commit `6c2d6fa`, `https://anigma-xi.vercel.app`); desde então, sem sessão, `profile_stats`, `profile_cosmetics` e `season_pass` devolvem `[]`, e o ranking e o perfil público continuam a responder pelas RPC do `05`. A cópia das policies de antes do `01` está em `backup/policies_antes_01_2026-12-19.json`. A cópia dos dados de antes do `04`–`08` está no schema `backup` do Supabase (sem acesso para `anon`/`authenticated`): `backup.profiles_20261220`, `backup.profile_stats_20261220` e `backup.profile_cosmetics_20261220` (6 linhas cada). O `08` tirou 3 títulos da Época 1 (`🏁 Sobrevivente da Época 1`, `💫 Lenda da Época 1`) a duas contas; o `09` registou a Época 1 no catálogo e repôs-os a partir de `backup.profile_cosmetics_20261220` (ver «09: Época 1 e avisos do advisor»). Quando já não fizerem falta, apaga só estas três tabelas: `drop table backup.profiles_20261220, backup.profile_stats_20261220, backup.profile_cosmetics_20261220;`. **Nunca apagues o schema `backup` inteiro:** o `14` guarda lá as cópias que servem para o desfazer e para não se repetir.
 
-> **`12` e `13` aplicados em produção a 2026-12-22**, como migrações `anigma_12_molduras` e `anigma_13_passe_chaves`. O `10`, o `11` e o `14` continuam por aplicar.
+> **`12` e `13` aplicados em produção a 2026-12-22**, como migrações `anigma_12_molduras` e `anigma_13_passe_chaves`. O `10`, o `11`, o `14` e o `15` continuam por aplicar.
 
 ## Antes de aplicar
 
@@ -58,6 +59,8 @@ O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o
 
 14. `14_epoca3_sao.sql` (**por aplicar em produção**): Época 3 «Sword Art Online», com a passagem dos jogadores (ver «12 a 14: molduras, chaves do passe e Época 3»). Aplica-o depois do `12` e do `13` e **logo antes** de publicar o site novo. **Paga recompensas e põe o passe de todos a zero, uma única vez.**
 
+15. `15_naruto_ranking.sql` (**por aplicar em produção**): jogo do Naruto e as cinco conquistas de ranking (ver «15: Naruto e conquistas de ranking»). Aplica-o depois do `08` e do `09` e **ANTES de publicar o site com o Naruto**. Não depende do `10`, do `11` nem do `14`. Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `15` no fim.
+
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`. O que falta está em «O que falta aplicar», no topo.)
 
 Todos podem ser corridos outra vez sem estragar nada (`create or replace`, `if not exists`, `drop ... if exists`; o `03` salta as FKs que já existem).
@@ -75,7 +78,7 @@ O `01` não depende de `profiles.bio` nem de colunas `updated_at`: só dá permi
 
   Só com o `01`, ainda ficavam graváveis pelo próprio utilizador: o streak e as estatísticas de jogo (`current_streak`, `last_streak_date`, `acertos_primeira_tentativa`, `maior_sequencia_erros`, `streak_ambos_modos`, `last_ambos_modos_date`), `banner_url` (banner equipado), `unlocked_achievements`, `unlocked_titles` e `unlocked_frames`. **Com o `04`, já não são:** tudo isto só muda pelas funções, e em `profiles` o site só escreve `username` e `bio`. O `08` limpa os títulos e frames que entraram por esta via (ver «08: reparos»).
 - **Funções novas:**
-  - `anigma_reclamar_jogo(p_jogo, p_pontos, p_diamantes)`: `p_jogo` é `dragonball` (ou `db`), `jujutsukaisen` (ou `jjk`), `demonslayer` (ou `ds`) ou `convidado`. Pontos limitados a 300/250/250 (convidado: 300), diamantes a 80, 1 claim por jogo por dia (UTC) em `game_claims`. Dá também o bónus de nível.
+  - `anigma_reclamar_jogo(p_jogo, p_pontos, p_diamantes)`: `p_jogo` é `dragonball` (ou `db`), `jujutsukaisen` (ou `jjk`), `demonslayer` (ou `ds`), `naruto` (ou `nar`, com o `15`) ou `convidado`. Pontos limitados a 300/250/250/250 (convidado: 300), diamantes a 80, 1 claim por jogo por dia (UTC) em `game_claims`. Dá também o bónus de nível.
   - `anigma_streak_diario()`: bónus diário, 1 vez por dia, no máximo 450 💎.
   - `anigma_comprar(p_item)`: temas, caixas, boosters e Premium do Season Pass. Booster: o tempo soma-se e fica o maior multiplicador (comprar 1,5× com 2× ativo mantém 2×). O Premium deixa de estar à venda depois do fim da época.
   - `anigma_sp_receber(p_chaves)`: diamantes **e cosméticos** (títulos, estilos, frames, avatares, banners) das recompensas do Season Pass. Recusa depois do fim da época.
@@ -103,7 +106,7 @@ O site deixou de ter o «método antigo»: se uma função faltar no servidor (e
 
 - Com o `07`, as conquistas (textos, recompensa, título e condição) estão só em `catalogo_conquistas`: o site e `anigma_reclamar_conquista` leem dali.
 - O servidor verifica as condições que dependem de colunas protegidas: nível, pontos, diamantes, nº de avatares, nº de estilos e nível do Season Pass. As que dependem de dados que o cliente ainda escreve (streak, tentativas por jogo, `sniper`, `noob`, `maratonista`) são aceites sem prova. **Com o `04`, todas passam a ter prova no servidor (ver «04: batota»).**
-- As conquistas de ranking (`top_*`, `semanal_*`) ainda não existem no site e são recusadas.
+- As conquistas de ranking (`top_*`, `semanal_*`) são recusadas até ao `15`, que as abre (ver «15: Naruto e conquistas de ranking»).
 - As conquistas pagas antes do `01` não estavam em `achievement_claims`: só o cliente as saltava. **Com o `08`, o servidor também as recusa** (`AN001` se o id já estiver em `unlocked_achievements`) e ficam copiadas para `achievement_claims` com 0 💎.
 
 ## Época do Season Pass
@@ -199,7 +202,7 @@ Depois, recria as policies antigas a partir da cópia que guardaste (`backup/pol
   | `db_pontos_50k` | soma dos pontos recebidos no DB (`game_claims`) |
   | `sniper`, `noob` | `tentativas`/`ganhou` gravados pelo `anigma_reclamar_jogo` |
   | `maratonista` | 7 dias seguidos com vitória em 2+ jogos (`game_claims`) |
-  | `top_*`, `semanal_*` | **recusadas** (`AN006`): o ranking ainda não regista posições |
+  | `top_*`, `semanal_*` | **recusadas** (`AN006`) até ao `15`, que calcula a posição no servidor |
 
   Limites que ficam: o `game_claims` só existe desde o `01` (19/12/2026), por isso streaks e contagens de antes disso não contam (um streak real de 40 dias só dá `streak_30` daqui a 30 dias). E o resultado do jogo (`p_tentativas`, `p_ganhou`) ainda é declarado pelo site: validar palpite a palpite é o pacote B.
 - **`anigma_conquistas_progresso()`**: devolve ao próprio as provas acima (`dias_seguidos`, `jogos_db`, `jogos_jjk`, `jogos_ds`, `pontos_db_total`, `acertos_1a`, `max_erros`, `dias_maratona`). O site usa-o para só pedir as conquistas que já cumpre.
@@ -547,6 +550,63 @@ Não há razão para isso: reabria a falha. Se for mesmo preciso, corre só a fu
 ### Desfazer o `12`
 
 Corre o `05_ranking.sql`: repõe as duas funções sem o campo. A coluna pode ficar; o site funciona com ou sem ela.
+
+## 15: Naruto e conquistas de ranking (`15_naruto_ranking.sql`)
+
+> **Por aplicar em produção.** Foi testado a 2026-12-23 num Postgres local temporário (PGlite, Postgres 19; a produção é 17.6), com dados inventados e as tabelas base simuladas: aplica duas vezes seguidas sem mudar nada, antes e depois do `14`, e com ou sem o `10` e o `11`. Pedidos ao mesmo tempo não foram testados, só analisados no código. É uma transação: se der erro ao aplicar, nada muda.
+
+### O que muda
+
+- **Naruto:** tabela `game_state_nar` (igual à `game_state_ds`, cada um só lê e escreve a sua linha). `anigma_reclamar_jogo` aceita `naruto` ou `nar`, com teto de 250 pontos, e grava `nar` em `game_claims`. O Naruto conta para os dias seguidos, o `sniper`, o `noob`, o `maratonista` e o XP de streak do passe (que continua a ser dado só no primeiro jogo do dia).
+- **Conquistas de ranking abertas**, com os diamantes e títulos que já estavam no catálogo. Cada uma paga uma só vez e não se perde se a posição descer:
+
+  | Conquista | O que conta | Mínimo |
+  |---|---|---|
+  | `top_100` | posição no ranking geral de pontos, no momento do pedido | mais de 100 jogadores com pontos |
+  | `top_10`, `top_1` | o mesmo | 20 jogadores com pontos |
+  | `semanal_top3`, `semanal_1` | melhor posição numa semana já fechada | 10 jogadores com pontos nessa semana |
+
+  - A posição geral é a que o separador «Pontos» mostra: a mesma ordem, com empates desfeitos pelo username. **Se mudares a ordem em `anigma_ranking` (`12`), muda também `anigma_conquistas_posicoes` (`15`).**
+  - A semana vai de segunda a domingo (UTC). Só contam pontos ganhos nos quatro jogos (`game_claims` com `db`, `jjk`, `ds` ou `nar`): nem convidado, nem streak, nem XP do passe. Empatados ficam no mesmo lugar. Contam todas as semanas fechadas desde que existe `game_claims` (19/12/2026).
+- `anigma_conquistas_progresso()` devolve também `ranking_position`, `ranking_faltam` (por conquista), `best_weekly_position` e `semanal_faltam`. De outros jogadores só saem contagens.
+- **O site publicado hoje aguenta o `15`.** Pode pedir um `top_*` antes de haver jogadores suficientes; o servidor recusa com `AN006` e o jogador não vê nada. O contrário também: o site novo sem o `15` mostra as cinco como «Em breve», mas o Naruto não paga.
+- O «Em breve» pode demorar até 1 hora a desaparecer (cache do catálogo), ou logo num separador novo.
+
+### Como testar (conta de teste)
+
+1. No SQL Editor (só lê), as cinco dão `true`:
+   ```sql
+   select id, disponivel, diamantes, titulo, oculta from public.catalogo_conquistas
+    where condicao in ('ranking', 'semanal') order by ordem;
+   ```
+2. `await supabaseClient.rpc('anigma_conquistas_progresso')` traz os quatro campos novos. `ranking_position` é o lugar que o separador «Pontos» do ranking mostra (`null` com 0 pontos).
+3. Com menos de 20 jogadores com pontos, `await supabaseClient.rpc('anigma_reclamar_conquista', { p_id: 'top_1' })` dá `AN006`, mesmo ao 1.º.
+4. Quando uma se cumprir, abrir o perfil paga-a; pedi-la outra vez dá `AN001` e os diamantes não mudam.
+5. No perfil, os cartões `top_*` mostram a posição ou quantos jogadores faltam. As semanais são ocultas: até as ganhares, o cartão mostra só «???», sem a posição.
+6. Joga o Naruto e recebe: `game_claims` fica com uma linha `nar`. Receber outra vez no mesmo dia dá `AN001`.
+7. `await supabaseClient.rpc('anigma_conquistas_posicoes', { p_uid: '<uid>' })` dá erro de permissão.
+
+### Se correres outra vez um ficheiro antigo
+
+Corre a seguir, por esta ordem, e só os que já estiverem aplicados em produção:
+
+| Correste | Corre a seguir |
+|---|---|
+| `04` | `07` → `08` → `09` → `11` → `13` → `15` |
+| `07` | `08` → `09` → `11` → `15` |
+| `08` | `09` → `15` |
+
+O `04` e o `08` repõem `anigma_reclamar_jogo` sem o Naruto (o jogo deixa de pagar) e, tal como o `07`, `anigma_reclamar_conquista` sem as posições (as cinco dão `AN006`). O `07` não volta a fechar as conquistas no catálogo. O `15` corrido outra vez reabre as que tiveres fechado à mão.
+
+### Desfazer
+
+Para fechar só as conquistas (o site volta a mostrar «Em breve» e o servidor recusa-as); quem já as ganhou fica com elas:
+
+```sql
+update public.catalogo_conquistas set disponivel = false where condicao in ('ranking', 'semanal');
+```
+
+Para tirar também o resto, publica primeiro o site sem o Naruto. Depois corre a linha de cima, a função `anigma_conquistas_dados` do `04` (secção [4]), a `anigma_conquistas_progresso` do `04` (secção [8]), e as secções [1] e [2] do `08` **sem a [2b]** (só as funções, não os ficheiros inteiros). No fim: `drop function if exists public.anigma_conquistas_posicoes(uuid);`. A `game_state_nar` pode ficar: apagá-la perde o progresso do dia.
 
 ## Testar à mão
 

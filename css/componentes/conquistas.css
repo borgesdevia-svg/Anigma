@@ -41,3 +41,6 @@
   text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-left:6px;
   color:#fbbf24;border:1px solid rgba(251,191,36,.5);
 }
+/* Posição atual, ou o que falta para a conquista contar (ranking e semanais) */
+.ach-posicao{ width:100%;margin:0;font-size:.78rem;font-weight:600;color:var(--text-2,#cbd5e1); }
+.ach-posicao[hidden]{ display:none; }

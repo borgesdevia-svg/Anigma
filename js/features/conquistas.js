@@ -2,8 +2,8 @@
 
 import { anigmaCatalogo, anigmaRpc } from '../core/supabase.js';
 import { anigmaEscape, anigmaInjetarCss } from '../core/util.js';
-import { anigmaNivel } from '../core/nivel.js';
 import { atualizarHeaderStats } from '../core/auth.js';
+import { conquistaDoCatalogo, temLinhaPosicao } from './conquistas-regras.js';
 
 // CSS da raridade (toast e cartões): fica depois do CSS da página, como sempre
 import cssConquistas from '../../css/componentes/conquistas.css?inline';
@@ -18,45 +18,6 @@ export const ACHIEVEMENT_RARITY = {
   diamante: { label: 'Diamante', color: '#38bdf8', glow: 'rgba(56,189,248,0.3)' },
   lendario: { label: 'Lendário', color: '#a78bfa', glow: 'rgba(167,139,250,0.35)' },
 };
-
-// ── Conquistas (catálogo: catalogo_conquistas, 07_catalogo.sql) ──────
-// condicao + alvo dizem o que contar; o servidor (anigma_reclamar_conquista) confirma
-// sempre com os mesmos dados. Aqui o check só evita pedidos inúteis.
-// O nível usa a fórmula única do cliente (anigmaNivel, core/nivel.js).
-const CONDICAO_VALOR = {
-  nivel:           (p) => anigmaNivel(p.pontos_totais || 0),
-  pontos:          (p) => p.pontos_totais || 0,
-  diamantes:       (p) => p.diamantes || 0,
-  avatares:        (p) => p.unlocked_avatars?.length || 0,
-  estilos:         (p) => p.unlocked_name_styles?.length || 0,
-  sp_nivel:        (p) => p.season_pass_level || 0,
-  dias_seguidos:   (p) => p.dias_seguidos || 0,
-  jogos_db:        (p) => p.jogos_db || 0,
-  jogos_jjk:       (p) => p.jogos_jjk || 0,
-  jogos_ds:        (p) => p.jogos_ds || 0,
-  pontos_db_total: (p) => p.pontos_db_total || 0,
-  acertos_1a:      (p) => p.acertos_1a || 0,
-  max_erros:       (p) => p.max_erros || 0,
-  dias_maratona:   (p) => p.dias_maratona || 0,
-  ranking:         (p) => p.ranking_position || 9999,      // posição: quanto menor, melhor
-  semanal:         (p) => p.best_weekly_position || 9999,
-};
-const CONDICAO_POSICAO = ['ranking', 'semanal'];
-
-// Converte uma linha do catálogo no formato usado pelo resto do ficheiro
-function conquistaDoCatalogo(c) {
-  const valor = CONDICAO_VALOR[c.condicao];
-  return {
-    name: c.nome,
-    description: c.descricao,
-    icon: c.icone,
-    rarity: c.raridade,
-    reward: { diamonds: c.diamantes || 0, ...(c.titulo ? { title: c.titulo } : {}) },
-    emBreve: !c.disponivel,
-    hidden: !!c.oculta,
-    check: (p) => !!valor && (CONDICAO_POSICAO.includes(c.condicao) ? valor(p) <= c.alvo : valor(p) >= c.alvo),
-  };
-}
 
 // { id: conquista } a partir do catálogo (uma vez por página); {} se o catálogo faltar
 let _conquistas = null;
@@ -102,6 +63,16 @@ function mostrarToastConquista(ach) {
   }, 5500);
 }
 
+// ── Posição nas conquistas de ranking ─────────────────────────
+// Preenche a linha «Estás em N.º lugar» dos cartões já desenhados. O perfil desenha a grelha
+// antes de o progresso chegar, por isso verificarConquistas volta a chamar isto.
+function atualizarPosicoes(profile, conquistas) {
+  document.querySelectorAll('#achievementsGrid [data-ach-posicao]').forEach((linha) => {
+    linha.textContent = conquistas[linha.dataset.achPosicao]?.posicao(profile) || '';
+    linha.hidden = !linha.textContent;
+  });
+}
+
 // ── Verificar e guardar conquistas ────────────────────────────
 // Streak, jogos, sniper, noob e maratonista contam com dados que só o servidor escreve
 // (game_claims): vêm de anigma_conquistas_progresso() e juntam-se ao perfil antes dos checks.
@@ -114,11 +85,12 @@ export async function verificarConquistas(profile) {
   else console.warn('[Achievements] Progresso indisponível:', prog.error?.message);
 
   const ACHIEVEMENTS = await obterConquistas();
+  atualizarPosicoes(profile, ACHIEVEMENTS);
   const unlocked = profile.unlocked_achievements || [];
   const candidatas = [];
   for (const [id, ach] of Object.entries(ACHIEVEMENTS)) {
     if (unlocked.includes(id)) continue;
-    if (ach.emBreve) continue; // depende de dados que ainda ninguém escreve
+    if (ach.emBreve) continue; // indisponível no catálogo: o servidor recusa
     try { if (ach.check(profile)) candidatas.push(id); } catch (e) { /* ignora */ }
   }
   if (!candidatas.length) return;
@@ -209,9 +181,10 @@ export async function renderAchievements(profile, aoEquiparTitulo) {
         <div class="ach-info">
           <div class="ach-badge" style="color:${r.color}">${r.label}</div>${emBreve ? '<span class="ach-em-breve">Em breve</span>' : ''}
           <h4 class="ach-name">${isHidden ? '???' : _achEsc(ach.name)}</h4>
-          <p class="ach-desc">${isHidden ? 'Conquista oculta. Descobre como desbloquear.' : _achEsc(ach.description)}${emBreve ? ' Ainda não disponível: o ranking ainda não regista posições.' : ''}</p>
+          <p class="ach-desc">${isHidden ? 'Conquista oculta. Descobre como desbloquear.' : _achEsc(ach.description)}${emBreve ? ' Ainda não disponível.' : ''}</p>
           <div class="ach-reward">${rewardText}</div>
         </div>
+        ${temLinhaPosicao(ach, isUnlocked) ? `<p class="ach-posicao" data-ach-posicao="${_achEsc(id)}" hidden></p>` : ''}
         ${isUnlocked || emBreve ? '' : '<div class="ach-lock-overlay"><span>🔒</span></div>'}
       `;
 
@@ -232,5 +205,6 @@ export async function renderAchievements(profile, aoEquiparTitulo) {
       container.appendChild(card);
     });
   });
+  atualizarPosicoes(profile, ACHIEVEMENTS);
 }
 
