@@ -9,7 +9,9 @@
 --       posição em semanas fechadas e quantos jogadores faltam para cada mínimo.
 --   [5] anigma_reclamar_conquista: a do 08, mais as condições «ranking» e «semanal».
 --   [6] anigma_conquistas_progresso: a do 04, mais o que vem de [4].
---   [7] Catálogo: top_100, top_10, top_1, semanal_top3 e semanal_1 ficam disponíveis.
+--   [7] Catálogo: a descrição de top_100, top_10, top_1, semanal_top3 e semanal_1 passa
+--       a dizer o mínimo. Continuam FECHADAS (disponivel = false, «Em breve» no site)
+--       até o servidor validar cada palpite: hoje o resultado é declarado pelo browser.
 --
 -- Aplicar à mão no SQL Editor do Supabase (ver LEIA-ME.md), DEPOIS do 08 e do 09 e
 -- ANTES de publicar o site com o Naruto. Não depende do 10, do 11 nem do 14.
@@ -456,12 +458,13 @@ end;
 $$;
 
 -- ────────────────────────────────────────────────────────────────────
--- [7] Catálogo: as cinco passam a disponíveis e a descrição diz o mínimo. Diamantes,
---     títulos e «oculta» não mudam. Só mexe nas que ainda estão indisponíveis, para
---     não desfazer textos que mudes depois.
+-- [7] Catálogo: só a descrição das cinco, que passa a dizer o mínimo. Não mexe em
+--     «disponivel» (o 07 cria-as fechadas): correr o 15 outra vez não abre as fechadas
+--     nem fecha as que abrires à mão. Para as abrir, ver LEIA-ME.md. Só muda o texto
+--     das que estão fechadas, para não desfazer o que mudes depois de as abrir.
 -- ────────────────────────────────────────────────────────────────────
 update public.catalogo_conquistas c
-   set disponivel = true, descricao = n.descricao
+   set descricao = n.descricao
   from (values
     ('top_100',      'Entra no Top 100 do ranking geral. Conta quando houver mais de 100 jogadores com pontos.'),
     ('top_10',       'Entra no Top 10 do ranking geral. Conta a partir de 20 jogadores com pontos.'),

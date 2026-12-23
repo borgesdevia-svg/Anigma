@@ -99,11 +99,26 @@ test('15: permissões', () => {
   }
 });
 
-test('catálogo: só as cinco, sem mexer em diamantes, títulos nem «oculta»', () => {
+test('catálogo: só a descrição das cinco', () => {
   const update = sql.match(/update public\.catalogo_conquistas c set .*?;/)[0];
   assert.deepEqual([...update.matchAll(/\('(\w+)', '/g)].map((m) => m[1]), IDS);
-  assert.match(update, /^update public\.catalogo_conquistas c set disponivel = true, descricao = n\.descricao from /);
+  assert.match(update, /^update public\.catalogo_conquistas c set descricao = n\.descricao from /);
   assert.deepEqual(catalogo07.filter((c) => ['ranking', 'semanal'].includes(c.condicao)).map((c) => c.id), IDS);
+});
+
+test('15: não abre as conquistas de ranking, que o 07 cria fechadas', () => {
+  // o 15 não escreve em «disponivel»: nem abre as fechadas, nem fecha as abertas à mão
+  assert.doesNotMatch(sql, /\bdisponivel\s*=/);
+  assert.doesNotMatch(sql, /insert into public\.catalogo_conquistas/);
+  for (const id of IDS) assert.equal(catalogo07.find((c) => c.id === id).disponivel, false, id);
+});
+
+test('site: fechadas, mostram «Em breve» sem linha de posição', () => {
+  for (const id of IDS) {
+    const fechada = conquistaDoCatalogo(catalogo07.find((c) => c.id === id));
+    assert.equal(fechada.emBreve, true, id);
+    assert.equal(temLinhaPosicao(fechada, false), false, id);
+  }
 });
 
 // ── Posições com dados inventados ────────────────────────────────────

@@ -10,7 +10,7 @@ Como se aplica um ficheiro: no Supabase, abre **SQL Editor** → **New query**, 
 
 1. **`10_loja_novidades.sql`**: duas caixas e dois boosters novos na loja. Pode ser já; o site publicado mostra-os sozinho (até 1 hora depois, ou logo num separador novo).
 2. **`11_loja_direta.sql`**: títulos, banners e «loja do dia». Também pode ser já.
-3. **`15_naruto_ranking.sql`**: jogo do Naruto e conquistas de ranking. **Tem de estar aplicado ANTES de publicar o site com o Naruto**: sem ele, o servidor recusa as recompensas do jogo. Não precisa do `10`, do `11` nem do `14`, por isso vem antes do `14` apesar do número. O site publicado hoje continua a funcionar com ele aplicado.
+3. **`15_naruto_ranking.sql`**: jogo do Naruto e contas das conquistas de ranking, que **continuam fechadas** (o resultado do jogo ainda é declarado pelo browser). **Tem de estar aplicado ANTES de publicar o site com o Naruto**: sem ele, o servidor recusa as recompensas do jogo. Não precisa do `10`, do `11` nem do `14`, por isso vem antes do `14` apesar do número. O site publicado hoje continua a funcionar com ele aplicado.
 4. **`14_epoca3_sao.sql`**: começa a Época 3. **Entrega a cada jogador o que tinha por receber e põe o passe de todos no nível 1.** Aplica-o só quando fores publicar o site a seguir. Se der `deadlock detected`, o ficheiro cruzou-se com um jogador que estava a usar o site: nada mudou, corre-o outra vez.
 5. **Publicar o site novo**, logo a seguir ao `14` (ver «Publicar» no `README.md` da raiz). Entre os dois, o site antigo já dá as recompensas da Época 3, mas ainda não as sabe desenhar.
 6. **Confirmar**: corre as consultas de «Como confirmar o resultado», na secção «12 a 14: molduras, chaves do passe e Época 3», e os testes da secção «15: Naruto e conquistas de ranking».
@@ -59,7 +59,7 @@ O `10` e o `11` são só novidades da loja e podem ficar para depois: sem eles o
 
 14. `14_epoca3_sao.sql` (**por aplicar em produção**): Época 3 «Sword Art Online», com a passagem dos jogadores (ver «12 a 14: molduras, chaves do passe e Época 3»). Aplica-o depois do `12` e do `13` e **logo antes** de publicar o site novo. **Paga recompensas e põe o passe de todos a zero, uma única vez.**
 
-15. `15_naruto_ranking.sql` (**por aplicar em produção**): jogo do Naruto e as cinco conquistas de ranking (ver «15: Naruto e conquistas de ranking»). Aplica-o depois do `08` e do `09` e **ANTES de publicar o site com o Naruto**. Não depende do `10`, do `11` nem do `14`. Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `15` no fim.
+15. `15_naruto_ranking.sql` (**por aplicar em produção**): jogo do Naruto e o cálculo das cinco conquistas de ranking, que ficam fechadas (ver «15: Naruto e conquistas de ranking»). Aplica-o depois do `08` e do `09` e **ANTES de publicar o site com o Naruto**. Não depende do `10`, do `11` nem do `14`. Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `15` no fim.
 
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`. O que falta está em «O que falta aplicar», no topo.)
 
@@ -106,7 +106,7 @@ O site deixou de ter o «método antigo»: se uma função faltar no servidor (e
 
 - Com o `07`, as conquistas (textos, recompensa, título e condição) estão só em `catalogo_conquistas`: o site e `anigma_reclamar_conquista` leem dali.
 - O servidor verifica as condições que dependem de colunas protegidas: nível, pontos, diamantes, nº de avatares, nº de estilos e nível do Season Pass. As que dependem de dados que o cliente ainda escreve (streak, tentativas por jogo, `sniper`, `noob`, `maratonista`) são aceites sem prova. **Com o `04`, todas passam a ter prova no servidor (ver «04: batota»).**
-- As conquistas de ranking (`top_*`, `semanal_*`) são recusadas até ao `15`, que as abre (ver «15: Naruto e conquistas de ranking»).
+- As conquistas de ranking (`top_*`, `semanal_*`) são recusadas: o `15` traz o cálculo, mas ficam fechadas até o servidor validar cada palpite (ver «15: Naruto e conquistas de ranking»).
 - As conquistas pagas antes do `01` não estavam em `achievement_claims`: só o cliente as saltava. **Com o `08`, o servidor também as recusa** (`AN001` se o id já estiver em `unlocked_achievements`) e ficam copiadas para `achievement_claims` com 0 💎.
 
 ## Época do Season Pass
@@ -202,7 +202,7 @@ Depois, recria as policies antigas a partir da cópia que guardaste (`backup/pol
   | `db_pontos_50k` | soma dos pontos recebidos no DB (`game_claims`) |
   | `sniper`, `noob` | `tentativas`/`ganhou` gravados pelo `anigma_reclamar_jogo` |
   | `maratonista` | 7 dias seguidos com vitória em 2+ jogos (`game_claims`) |
-  | `top_*`, `semanal_*` | **recusadas** (`AN006`) até ao `15`, que calcula a posição no servidor |
+  | `top_*`, `semanal_*` | **recusadas** (`AN006`): o `15` calcula a posição no servidor, mas deixa-as fechadas |
 
   Limites que ficam: o `game_claims` só existe desde o `01` (19/12/2026), por isso streaks e contagens de antes disso não contam (um streak real de 40 dias só dá `streak_30` daqui a 30 dias). E o resultado do jogo (`p_tentativas`, `p_ganhou`) ainda é declarado pelo site: validar palpite a palpite é o pacote B.
 - **`anigma_conquistas_progresso()`**: devolve ao próprio as provas acima (`dias_seguidos`, `jogos_db`, `jogos_jjk`, `jogos_ds`, `pontos_db_total`, `acertos_1a`, `max_erros`, `dias_maratona`). O site usa-o para só pedir as conquistas que já cumpre.
@@ -558,7 +558,7 @@ Corre o `05_ranking.sql`: repõe as duas funções sem o campo. A coluna pode fi
 ### O que muda
 
 - **Naruto:** tabela `game_state_nar` (igual à `game_state_ds`, cada um só lê e escreve a sua linha). `anigma_reclamar_jogo` aceita `naruto` ou `nar`, com teto de 250 pontos, e grava `nar` em `game_claims`. O Naruto conta para os dias seguidos, o `sniper`, o `noob`, o `maratonista` e o XP de streak do passe (que continua a ser dado só no primeiro jogo do dia).
-- **Conquistas de ranking abertas**, com os diamantes e títulos que já estavam no catálogo. Cada uma paga uma só vez e não se perde se a posição descer:
+- **Conquistas de ranking: preparadas, mas fechadas** (`disponivel = false`, «Em breve» no site). O resultado do jogo ainda é declarado pelo browser, por isso os pontos que fazem o ranking não estão provados; abrem quando o servidor validar cada palpite. O `15` só lhes muda a descrição e não mexe em `disponivel`. Depois de abertas (ver «Abrir as conquistas de ranking»), cada uma paga uma só vez, com os diamantes e títulos do catálogo, e não se perde se a posição descer:
 
   | Conquista | O que conta | Mínimo |
   |---|---|---|
@@ -569,20 +569,30 @@ Corre o `05_ranking.sql`: repõe as duas funções sem o campo. A coluna pode fi
   - A posição geral é a que o separador «Pontos» mostra: a mesma ordem, com empates desfeitos pelo username. **Se mudares a ordem em `anigma_ranking` (`12`), muda também `anigma_conquistas_posicoes` (`15`).**
   - A semana vai de segunda a domingo (UTC). Só contam pontos ganhos nos quatro jogos (`game_claims` com `db`, `jjk`, `ds` ou `nar`): nem convidado, nem streak, nem XP do passe. Empatados ficam no mesmo lugar. Contam todas as semanas fechadas desde que existe `game_claims` (19/12/2026).
 - `anigma_conquistas_progresso()` devolve também `ranking_position`, `ranking_faltam` (por conquista), `best_weekly_position` e `semanal_faltam`. De outros jogadores só saem contagens.
-- **O site publicado hoje aguenta o `15`.** Pode pedir um `top_*` antes de haver jogadores suficientes; o servidor recusa com `AN006` e o jogador não vê nada. O contrário também: o site novo sem o `15` mostra as cinco como «Em breve», mas o Naruto não paga.
-- O «Em breve» pode demorar até 1 hora a desaparecer (cache do catálogo), ou logo num separador novo.
+- **O site publicado hoje aguenta o `15`:** as cinco continuam fechadas, por isso não as pede. O contrário não: o site novo sem o `15` também as mostra como «Em breve», mas o Naruto não paga.
+
+### Abrir as conquistas de ranking
+
+Só depois de o servidor validar cada palpite. No SQL Editor:
+
+```sql
+update public.catalogo_conquistas set disponivel = true
+ where id in ('top_100', 'top_10', 'top_1', 'semanal_top3', 'semanal_1');
+```
+
+O «Em breve» pode demorar até 1 hora a desaparecer (cache do catálogo), ou logo num separador novo. Atenção: as contas usam também os pontos e as semanas de antes da validação (`game_claims` desde 19/12/2026); se não os quiseres premiar, muda primeiro `anigma_conquistas_posicoes`.
 
 ### Como testar (conta de teste)
 
-1. No SQL Editor (só lê), as cinco dão `true`:
+1. No SQL Editor (só lê), as cinco dão `false`:
    ```sql
    select id, disponivel, diamantes, titulo, oculta from public.catalogo_conquistas
     where condicao in ('ranking', 'semanal') order by ordem;
    ```
 2. `await supabaseClient.rpc('anigma_conquistas_progresso')` traz os quatro campos novos. `ranking_position` é o lugar que o separador «Pontos» do ranking mostra (`null` com 0 pontos).
-3. Com menos de 20 jogadores com pontos, `await supabaseClient.rpc('anigma_reclamar_conquista', { p_id: 'top_1' })` dá `AN006`, mesmo ao 1.º.
-4. Quando uma se cumprir, abrir o perfil paga-a; pedi-la outra vez dá `AN001` e os diamantes não mudam.
-5. No perfil, os cartões `top_*` mostram a posição ou quantos jogadores faltam. As semanais são ocultas: até as ganhares, o cartão mostra só «???», sem a posição.
+3. `await supabaseClient.rpc('anigma_reclamar_conquista', { p_id: 'top_1' })` dá `AN006`, mesmo ao 1.º: está fechada.
+4. No perfil, os cinco cartões mostram «Em breve», sem posição nem jogadores em falta, e abrir o perfil não as pede.
+5. Só depois de as abrires: os cartões `top_*` mostram a posição ou quantos jogadores faltam (as semanais são ocultas: até as ganhares, só «???»); com menos de 20 jogadores com pontos, `top_1` continua a dar `AN006`; quando uma se cumprir, abrir o perfil paga-a, e pedi-la outra vez dá `AN001`.
 6. Joga o Naruto e recebe: `game_claims` fica com uma linha `nar`. Receber outra vez no mesmo dia dá `AN001`.
 7. `await supabaseClient.rpc('anigma_conquistas_posicoes', { p_uid: '<uid>' })` dá erro de permissão.
 
@@ -596,7 +606,7 @@ Corre a seguir, por esta ordem, e só os que já estiverem aplicados em produç�
 | `07` | `08` → `09` → `11` → `15` |
 | `08` | `09` → `15` |
 
-O `04` e o `08` repõem `anigma_reclamar_jogo` sem o Naruto (o jogo deixa de pagar) e, tal como o `07`, `anigma_reclamar_conquista` sem as posições (as cinco dão `AN006`). O `07` não volta a fechar as conquistas no catálogo. O `15` corrido outra vez reabre as que tiveres fechado à mão.
+O `04` e o `08` repõem `anigma_reclamar_jogo` sem o Naruto (o jogo deixa de pagar) e, tal como o `07`, `anigma_reclamar_conquista` sem as posições (as cinco, se as tiveres aberto, passam a dar `AN006`). Nem o `07` nem o `15` mexem no `disponivel` das conquistas que já existem: não abrem as fechadas nem fecham as que abrires à mão.
 
 ### Desfazer
 
