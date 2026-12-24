@@ -5,7 +5,14 @@ export default {
   "cabecalho": "/imagens/passe/fotos/cabecalho-a7935a4007.webp",
   "avatares": {
     "sp_sao_cristal": "/imagens/passe/fotos/sp-sao-cristal-47cb570da9.webp",
-    "sp_sao_escudo": "/imagens/passe/fotos/sp-sao-escudo-f151f83f63.webp"
+    "sp_sao_escudo": "/imagens/passe/fotos/sp-sao-escudo-f151f83f63.webp",
+    "sp_sao_luz": "/imagens/passe/fotos/sp-sao-luz-ac69497f69.webp",
+    "sp_sao_folhas": "/imagens/passe/fotos/sp-sao-folhas-f0bc4871fb.webp",
+    "sp_sao_alvo": "/imagens/passe/fotos/sp-sao-alvo-1d8367278e.webp",
+    "sp_sao_laminas": "/imagens/passe/fotos/sp-sao-laminas-3f9433c2b0.webp",
+    "sp_sao_estocada": "/imagens/passe/fotos/sp-sao-estocada-ea81a09a26.webp",
+    "sp_sao_gelo": "/imagens/passe/fotos/sp-sao-gelo-18d948014a.webp",
+    "sp_sao_guardiao": "/imagens/passe/fotos/sp-sao-guardiao-bb61f11cc5.webp"
   },
   "banners": {
     "sp_sao_campo": "/imagens/passe/fotos/sp-sao-campo-a7b2041d5e.webp",
