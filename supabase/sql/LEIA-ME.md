@@ -711,7 +711,7 @@ Corre o `12_molduras.sql` (repõe as duas funções). As linhas que repõem os t
 
 ## 19: só banners do Anigma (`19_so_banners_anigma.sql`)
 
-> **Por aplicar.** Ainda não foi executado em lado nenhum (nem em PGlite nem no Supabase).
+> **Por aplicar.** A função foi testada num Postgres local temporário (PGlite), com jogadores inventados; a consulta de contagem do fim do ficheiro ainda não. Não foi corrido no Supabase.
 
 ### O que muda
 
