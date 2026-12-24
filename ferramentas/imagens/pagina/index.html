@@ -3,17 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Imagens das personagens · Anigma</title>
+  <title>Imagens · Anigma</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/estilo.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/separadores.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#trabalho">Saltar para os resultados</a>
-  <div class="ferramenta">
+  <nav class="topo" role="tablist" aria-label="O que queres mudar">
+    <button type="button" role="tab" id="abaPersonagens" data-separador="personagens" aria-controls="painelPersonagens" aria-selected="true">Personagens</button>
+    <button type="button" role="tab" id="abaPasse" data-separador="passe" aria-controls="painelPasse" aria-selected="false">Passe</button>
+    <button type="button" role="tab" id="abaAvatares" data-separador="avatares" aria-controls="painelAvatares" aria-selected="false">Avatares</button>
+  </nav>
+  <div class="ferramenta" id="painelPersonagens" role="tabpanel" aria-labelledby="abaPersonagens">
+    <a class="skip-link" href="#trabalho">Saltar para os resultados</a>
     <aside class="lista-lado">
-      <h1>Imagens</h1>
+      <h1>Personagens</h1>
       <div class="separadores" id="jogos" role="group" aria-label="Jogo"></div>
       <label class="field">
         <span class="field-label">Filtrar por nome</span>
@@ -66,5 +72,8 @@
       <button class="btn btn-primary" id="guardar" type="submit" disabled>Guardar</button>
     </form>
   </div>
+
+  <div class="ferramenta sem-barra" id="painelPasse" role="tabpanel" aria-labelledby="abaPasse" hidden></div>
+  <div class="ferramenta sem-barra" id="painelAvatares" role="tabpanel" aria-labelledby="abaAvatares" hidden></div>
 </body>
 </html>

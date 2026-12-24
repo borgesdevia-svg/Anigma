@@ -1,8 +1,20 @@
 // proxy.js — vai buscar uma imagem às fontes, para a página a poder pôr num canvas (sem CORS).
 // Só https, só estes hosts (também depois de cada redirect) e só imagens raster.
+import { ANIGMA_STORAGE_URL } from '../../js/core/config.js';
 import { AGENTE } from './pedidos.js';
 
-const HOSTS = new Set(['s4.anilist.co', 'cdn.myanimelist.net', 'media.kitsu.app', 'media.kitsu.io', 'dragonball-api.com', 'www.demonslayer-api.com']);
+const HOSTS = new Set([
+  's4.anilist.co',
+  'cdn.myanimelist.net',
+  'media.kitsu.app',
+  'media.kitsu.io',
+  'dragonball-api.com',
+  'www.demonslayer-api.com',
+  'w.wallhaven.cc',
+  'th.wallhaven.cc',
+  'safebooru.org', // os GIFs dos avatares
+  new URL(ANIGMA_STORAGE_URL).hostname, // as imagens públicas do próprio site: os quatro primeiros avatares
+]);
 const TIPOS = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']);
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_REDIRECTS = 3;

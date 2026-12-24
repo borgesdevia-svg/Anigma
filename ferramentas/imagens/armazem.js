@@ -10,8 +10,8 @@ export const LADO_MAXIMO = 4096;
 const URL_PUBLICO = '/imagens/personagens';
 
 export class ErroPedido extends Error {
-  constructor(mensagem, estado = 400) {
-    super(mensagem);
+  constructor(mensagem, estado = 400, opcoes) {
+    super(mensagem, opcoes);
     this.estado = estado;
   }
 }
@@ -93,23 +93,45 @@ export function lerMapa(texto) {
   }
 }
 
-export function criarArmazem({ pasta, mapa: ficheiroMapa }) {
-  let fila = Promise.resolve(); // as escritas correm uma de cada vez
-
-  const emFila = (tarefa) => {
+// As escritas correm uma de cada vez: criarFila() devolve a função que recebe cada tarefa
+export function criarFila() {
+  let fila = Promise.resolve();
+  return (tarefa) => {
     const vez = fila.then(tarefa);
     fila = vez.catch(() => {});
     return vez;
   };
+}
 
-  async function mapaAtual() {
-    try {
-      return lerMapa(await readFile(ficheiroMapa, 'utf8'));
-    } catch (erro) {
-      if (erro.code === 'ENOENT') return {};
-      throw erro;
-    }
+export async function mapaOuVazio(ficheiro) {
+  try {
+    return lerMapa(await readFile(ficheiro, 'utf8'));
+  } catch (erro) {
+    if (erro.code === 'ENOENT') return {};
+    throw erro;
   }
+}
+
+export async function listarPasta(pasta) {
+  try {
+    return await readdir(pasta);
+  } catch (erro) {
+    if (erro.code === 'ENOENT') return [];
+    throw erro;
+  }
+}
+
+export const existe = (ficheiro) =>
+  stat(ficheiro).then(
+    (s) => s.isFile(),
+    () => false
+  );
+
+export const impressao = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+
+export function criarArmazem({ pasta, mapa: ficheiroMapa }) {
+  const emFila = criarFila();
+  const mapaAtual = () => mapaOuVazio(ficheiroMapa);
 
   // O nome tem de ser exatamente <slug>-<hash>.webp: não há caminhos, e «cell» não apanha «cell-max»
   const eDela = (personagem, ficheiro) => {
@@ -126,14 +148,7 @@ export function criarArmazem({ pasta, mapa: ficheiroMapa }) {
 
   const publico = (jogo, ficheiro) => `${URL_PUBLICO}/${jogo.id}/${ficheiro}`;
 
-  async function listar(jogo) {
-    try {
-      return await readdir(path.join(pasta, jogo.id));
-    } catch (erro) {
-      if (erro.code === 'ENOENT') return [];
-      throw erro;
-    }
-  }
+  const listar = (jogo) => listarPasta(path.join(pasta, jogo.id));
 
   async function marcar(jogo, personagem, ficheiro, catalogo) {
     const mapa = await mapaAtual();
@@ -142,12 +157,6 @@ export function criarArmazem({ pasta, mapa: ficheiroMapa }) {
     else delete fotos[personagem.nome];
     await escreverAtomico(ficheiroMapa, escreverMapa({ ...mapa, [jogo.id]: fotos }, catalogo));
   }
-
-  const existe = (ficheiro) =>
-    stat(ficheiro).then(
-      (s) => s.isFile(),
-      () => false
-    );
 
   return {
     // nome → { guardadas: [ficheiro], escolhida: ficheiro | null }
@@ -170,8 +179,7 @@ export function criarArmazem({ pasta, mapa: ficheiroMapa }) {
         if (!medida) throw new ErroPedido('O ficheiro não é um WebP válido.', 415);
         if (!medida.largura || !medida.altura || Math.max(medida.largura, medida.altura) > LADO_MAXIMO)
           throw new ErroPedido('A imagem tem dimensões fora do limite.');
-        const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
-        const ficheiro = `${personagem.slug}-${hash}.webp`;
+        const ficheiro = `${personagem.slug}-${impressao(bytes)}.webp`;
         await escreverAtomico(caminho(jogo, personagem, ficheiro), bytes);
         if (seVazia && !(await mapaAtual())[jogo.id]?.[personagem.nome]) await marcar(jogo, personagem, ficheiro, catalogo);
         return ficheiro;

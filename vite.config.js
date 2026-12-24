@@ -4,6 +4,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { CHAVE_CONTA, CHAVE_SESSAO } from './js/core/config.js';
+import { CABECALHO_PASSE } from './js/features/passe-cosmeticos.js';
 import { JOGOS } from './js/jogos/jogos.js';
 import { htmlPaginaJogo } from './js/jogos/pagina.js';
 import { anigmaIcone, anigmaLogoSrc, htmlCabecalho } from './js/ui/cabecalho.js';
@@ -70,6 +71,9 @@ export function desenharHtml(html, pagina) {
   </header>
   <script>(() => { ${criarBotaoConta}\n(${prepararCabecalho})(${chamada}); })();</script>`;
   html = substituir(html, /<body(?: class="([^"]*)")?>/, (_, c) => `<body class="${c ? c + ' ' : ''}has-sidebar">${topo}`, pagina);
+
+  // Arte do passe: a escolhida em «npm run imagens», já no HTML para não se ver uma troca ao abrir
+  html = html.replace(/ data-arte-passe src="[^"]*"/g, () => ` src="${CABECALHO_PASSE.img}" style="object-position: ${CABECALHO_PASSE.foco}"`);
 
   // Jogos: a página do motor em vez do texto estático
   const jogo = Object.values(JOGOS).find((j) => pagina === `jogos/${j.pagina}`);

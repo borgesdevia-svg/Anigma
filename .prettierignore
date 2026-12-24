@@ -10,3 +10,7 @@ supabase/
 
 # Tabelas de dados alinhadas à mão em colunas (o Prettier desfaria o alinhamento)
 js/jogos/dados/
+
+# Gerados por «npm run imagens»
+js/features/passe-imagens.js
+js/features/avatares-caixas.js

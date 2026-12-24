@@ -3,12 +3,12 @@
 import { ANIGMA_AVATAR_PADRAO } from '../core/config.js';
 import { supabaseClient, anigmaSessao, anigmaRpc } from '../core/supabase.js';
 import { anigmaCriarMedia, anigmaAvatarUrl, anigmaEscape } from '../core/util.js';
-import { anigmaCriarBanner } from '../features/banners.js';
+import { anigmaCriarBanner, nomeBanner } from '../features/banners.js';
 import { atualizarConta } from '../core/conta-cache.js';
 import { anigmaNivelInfo } from '../core/nivel.js';
 import { anigmaPrompt, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { anigmaAplicarEstiloNome, NAME_STYLES } from '../features/estilos-nome.js';
-import { AVATARES, RARITY_CONFIG } from '../features/avatares.js';
+import { AVATARES_CAIXAS, RARITY_CONFIG } from '../features/avatares.js';
 import { renderAchievements, verificarConquistas } from '../features/conquistas.js';
 import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { AVATARES_PASSE, MOLDURAS, molduraValida } from '../features/passe-cosmeticos.js';
@@ -314,7 +314,7 @@ async function carregarPerfilProprio(session) {
     const div = document.createElement('div');
     div.className = `avatar-item ${isUnlocked ? 'unlocked' : 'locked'}`;
     if (equipado) div.classList.add('equipped');
-    const media = anigmaCriarMedia(valor, '', nome || 'Avatar');
+    const media = anigmaCriarMedia(valor, '', nome || 'Avatar', { adiar: true });
     if (media.tagName === 'VIDEO') media.style.cssText = 'width:100%;height:100%;object-fit:cover;';
     div.appendChild(media);
     if (!isUnlocked) div.insertAdjacentHTML('beforeend', `<div class="lock-icon">${anigmaIcone('lock')}</div>`);
@@ -325,7 +325,9 @@ async function carregarPerfilProprio(session) {
   criarSeccao('Passe de Batalha', null, Object.entries(AVATARES_PASSE)
     .filter(([id, a]) => !a.passado || unlocked.includes(id)).map(([id, a]) => criarAvatar(id, a.nome)));
   ['impossible', 'hard', 'medium', 'easy'].forEach(rarity => {
-    criarSeccao(RARITY_CONFIG[rarity].label, RARITY_CONFIG[rarity].color, AVATARES[rarity].map(url => criarAvatar(url)));
+    criarSeccao(RARITY_CONFIG[rarity].label, RARITY_CONFIG[rarity].color, Object.entries(AVATARES_CAIXAS)
+      .filter(([valor, a]) => a.raridade === rarity && (!a.retirado || unlocked.includes(valor)))
+      .map(([valor, a]) => criarAvatar(valor, a.animado ? `${a.nome} (animado)` : a.nome)));
   });
   renderMolduras(profile);
 
@@ -527,7 +529,7 @@ function renderBannersGrid(profile) {
 
   unlocked.forEach(banner => {
     const bannerUrl = (typeof banner === 'object' && banner !== null) ? banner.url : banner;
-    const bannerName = (typeof banner === 'object' && banner !== null) ? (banner.name || 'Banner') : 'Banner';
+    const bannerName = nomeBanner(bannerUrl, banner?.name);
     if (!bannerUrl || typeof bannerUrl !== 'string') return;
 
     const isSp = bannerUrl === BANNER_SP_ID;

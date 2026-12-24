@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RAIZ } from './auxiliares/carregar.js';
-import { AVATARES_PASSE, BANNERS_PASSE, ESTILOS_PASSE, MOLDURAS, molduraValida, nomeCosmetico } from '../js/features/passe-cosmeticos.js';
+import { AVATARES_PASSE, BANNERS_PASSE, ESTILOS_PASSE, MOLDURAS, molduraValida, nomeCosmetico, ORIGINAIS_PASSE } from '../js/features/passe-cosmeticos.js';
 import { anigmaAvatarUrl } from '../js/core/util.js';
 import { ANIGMA_AVATAR_PADRAO } from '../js/core/config.js';
 
@@ -72,11 +72,11 @@ test('época 3: cosméticos sem repetição, nas quantidades certas e bem espalh
     assert.equal(niveis.at(-1), 75);
     niveis.slice(1).forEach((n, i) => assert.ok(n - niveis[i] <= maximo, `sem cosméticos entre ${niveis[i]} e ${n}`));
   }
-  // Nada que já se tenha ganho noutro lado, e o nome do banner é igual no servidor e no site
+  // Nada que já se tenha ganho noutro lado, e o nome original do banner é igual no servidor e no site
   const antigos = new Set([...itens([...s1, ...s2]).map((c) => c.val), ...bloco(sql07, 'conquistas').map((c) => c.titulo)]);
   for (const c of todos) {
     assert.ok(!antigos.has(c.val), c.val);
-    if (c.type === 'banner') assert.equal(c.name, BANNERS_PASSE[c.val].nome);
+    if (c.type === 'banner') assert.equal(c.name, ORIGINAIS_PASSE.banners[c.val].nome);
     assert.notEqual(nomeCosmetico(c), c.type === 'title' ? '' : c.val);
   }
 });

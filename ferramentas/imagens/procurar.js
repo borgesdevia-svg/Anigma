@@ -52,8 +52,9 @@ function mensagem(erro) {
 
 // Devolve { opcoes, fontes: [{ id, nome, total, erro }] }. As opções são todas as candidatas, já
 // repartidas; quem as usa fica com as que contam (selecionar, em pagina/escolha.js). Uma fonte que
-// falhe fica com o erro e não estraga as outras. «ids» são as fontes ligadas (por omissão, todas).
-export async function procurarImagens({ serie, nomes, outros, ids, pedir, sinal, prazo = 45_000, fontes = FONTES }) {
+// falhe fica com o erro e não estraga as outras. «ids» são as fontes ligadas (por omissão, todas);
+// «mais» vai tal e qual para as fontes; «serve» diz que tamanhos interessam.
+export async function procurarImagens({ serie, nomes, outros, ids, pedir, sinal, prazo = 45_000, fontes = FONTES, mais = {}, serve = tamanhoServe }) {
   const usadas = Object.entries(fontes).filter(([id]) => !ids || ids.includes(id));
   const resultados = await Promise.all(
     usadas.map(async ([id, fonte]) => {
@@ -61,11 +62,17 @@ export async function procurarImagens({ serie, nomes, outros, ids, pedir, sinal,
       const limite = sinal ? AbortSignal.any([sinal, tempo]) : tempo;
       const pedirAqui = (api, url, opcoes) => pedir(api, url, { ...opcoes, sinal: limite });
       try {
-        const brutas = await comPrazo(fonte.procurar({ serie, nomes, outros, pedir: pedirAqui }), limite);
+        const brutas = await comPrazo(fonte.procurar({ ...mais, serie, nomes, outros, pedir: pedirAqui }), limite);
         const fora = brutas.filter((o) => !hostPermitido(o.url)).map((o) => (URL.canParse(o.url) ? new URL(o.url).hostname : 'endereço inválido'));
         const lista = brutas
-          .filter((o) => hostPermitido(o.url) && tamanhoServe(o))
-          .map((o) => ({ ...o, pagina: ligacaoSegura(o.pagina), fonte: id, fonteNome: fonte.nome }));
+          .filter((o) => hostPermitido(o.url) && serve(o))
+          .map((o) => ({
+            ...o,
+            ...(o.miniatura && { miniatura: hostPermitido(o.miniatura) ? o.miniatura : undefined }),
+            pagina: ligacaoSegura(o.pagina),
+            fonte: id,
+            fonteNome: fonte.nome,
+          }));
         return { id, nome: fonte.nome, lista, erro: fora.length ? `imagens fora dos hosts permitidos: ${[...new Set(fora)].join(', ')}` : null };
       } catch (erro) {
         return { id, nome: fonte.nome, lista: [], erro: mensagem(erro) };

@@ -2,10 +2,11 @@
 // Preços, probabilidades das caixas e boosters mostrados vêm do catálogo (anigmaCatalogo, 07_catalogo.sql).
 
 import { supabaseClient, anigmaItemLoja, anigmaCatalogo, anigmaRpc, anigmaGuardarBooster, anigmaBoosterInfo, anigmaSessao } from '../core/supabase.js';
-import { anigmaCriarMedia } from '../core/util.js';
+import { anigmaCriarMedia, anigmaPreCarregar } from '../core/util.js';
 import { anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
+import { textoComMoedas } from '../ui/moedas.js';
 import { atualizarHeaderStats } from '../core/auth.js';
-import { AVATARES, RARITY_CONFIG } from '../features/avatares.js';
+import { AVATARES, infoDoPremio } from '../features/avatares.js';
 import { NAME_STYLES, NAME_STYLE_RARITY_CONFIG, anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
 import { BANNERS_LOJA, anigmaCriarBanner } from '../features/banners.js';
 import { arrancarPagina } from './comum.js';
@@ -212,7 +213,15 @@ function desenharPremios(lista, linhas, avatar, tenho) {
     (c.premios || []).forEach((p) => {
       const li = document.createElement('li');
       li.className = avatar ? 'shop-premio shop-premio-avatar' : 'shop-premio';
-      if (avatar) li.appendChild(anigmaCriarMedia(p, 'shop-premio-img', getAvatarInfo(p).name));
+      if (avatar) {
+        const info = infoDoPremio(p);
+        li.title = info.name;
+        if (info.porConhecer) {
+          li.className = 'shop-premio';
+          li.textContent = info.name;
+        } else li.appendChild(anigmaCriarMedia(p, 'shop-premio-img', info.name));
+        if (info.animado) li.insertAdjacentHTML('beforeend', '<span class="shop-premio-gif">GIF</span>');
+      }
       else {
         const s = document.createElement('span');
         s.textContent = (NAME_STYLES[p]?.name || p).replace(/^[^\p{L}]+/u, ''); // sem o emoji do início
@@ -436,7 +445,7 @@ async function comprarItem(itemId, btnArg) {
       _restaurar(btn, textoOriginal); return;
     }
 
-    if (btn) { btn.classList.add('is-success'); btn.textContent = successMessage; }
+    if (btn) { btn.classList.add('is-success'); textoComMoedas(btn, successMessage); }
     atualizarHeaderStats(novosDiamantes, null);
     marcarSaldo(novosDiamantes);
     juntarAColecao(avatarGanhoUrl ? 'unlocked_avatars' : 'unlocked_name_styles', avatarGanhoUrl || estiloGanhoId);
@@ -454,16 +463,6 @@ async function comprarItem(itemId, btnArg) {
 }
 
 // ── Animação caixa avatar (roleta) ────────────────────────────
-function getAvatarInfo(url) {
-  let rarity = 'easy';
-  for (const [key, list] of Object.entries(AVATARES)) { if (list.includes(url)) { rarity = key; break; } }
-  const config = RARITY_CONFIG[rarity];
-  const filename = String(url).split('/').pop().split('.')[0];
-  let name = filename.replace('avatar_', '').replace(/_/g, ' ');
-  name = name.charAt(0).toUpperCase() + name.slice(1);
-  return { url, name, rarityKey: rarity, rarityLabel: config.label, rarityColor: config.color };
-}
-
 function iniciarRoleta(finalUrl, overlayMessage) {
   const overlay = document.createElement('div'); overlay.className = 'gacha-overlay'; document.body.appendChild(overlay);
   const allAvatars = []; Object.values(AVATARES).forEach(list => allAvatars.push(...list));
@@ -471,9 +470,13 @@ function iniciarRoleta(finalUrl, overlayMessage) {
   const mediaWrap = overlay.querySelector('.gacha-media-wrap'), nameEl = overlay.querySelector('.gacha-name'), rarityEl = overlay.querySelector('.gacha-rarity'), btnClose = overlay.querySelector('.btn-close-reward');
   btnClose.onclick = () => overlay.remove();
   let steps = 0, speed = 50;
+  // Sorteados à partida, para as imagens já terem chegado quando a roleta passar por elas
+  const voltas = Array.from({ length: 29 }, () => allAvatars[Math.floor(Math.random() * allAvatars.length)]);
   function updateDisplay(url) {
-    const info = getAvatarInfo(url);
-    mediaWrap.replaceChildren(anigmaCriarMedia(url, 'gacha-img', info.name));
+    const info = infoDoPremio(url);
+    // Sem imagem nem raridade: a imagem por omissão passava por prémio
+    mediaWrap.style.display = rarityEl.style.display = info.porConhecer ? 'none' : '';
+    if (!info.porConhecer) mediaWrap.replaceChildren(anigmaCriarMedia(url, 'gacha-img', info.name));
     nameEl.textContent = info.name; rarityEl.textContent = info.rarityLabel; rarityEl.style.color = info.rarityColor; rarityEl.style.borderColor = info.rarityColor;
     const card = overlay.querySelector('.gacha-card'); card.classList.remove('pulse'); void card.offsetWidth; card.classList.add('pulse');
   }
@@ -481,13 +484,13 @@ function iniciarRoleta(finalUrl, overlayMessage) {
     steps++;
     if (steps >= 30) {
       updateDisplay(finalUrl); overlay.querySelector('.gacha-card').classList.add('finished');
-      if (overlayMessage) { const d = document.createElement('div'); d.style.cssText = 'color:#ffd700;font-weight:800;margin-top:10px;font-size:0.9rem;'; d.textContent = overlayMessage; overlay.querySelector('.gacha-info').appendChild(d); }
+      if (overlayMessage) { const d = document.createElement('div'); d.style.cssText = 'color:#ffd700;font-weight:800;margin-top:10px;font-size:0.9rem;'; textoComMoedas(d, overlayMessage); overlay.querySelector('.gacha-info').appendChild(d); }
       btnClose.style.display = 'inline-block'; return;
     }
-    updateDisplay(allAvatars[Math.floor(Math.random() * allAvatars.length)]);
+    updateDisplay(voltas[steps - 1]);
     speed += steps > 22 ? 60 : 5; setTimeout(cycle, speed);
   }
-  cycle();
+  anigmaPreCarregar([...voltas, finalUrl]).then(cycle);
 }
 
 function mostrarAnimacaoEstilo(finalStyleId, overlayMessage) {
@@ -511,7 +514,7 @@ function mostrarAnimacaoEstilo(finalStyleId, overlayMessage) {
     if (steps >= 30) {
       const fs = NAME_STYLES[finalStyleId]; if (!fs) { overlay.remove(); return; }
       updateDisplay(fs); overlay.querySelector('.gacha-card').classList.add('finished');
-      if (overlayMessage) { const d = document.createElement('div'); d.style.cssText = 'color:#ffd700;font-weight:800;margin-top:10px;font-size:0.9rem;'; d.textContent = overlayMessage; overlay.querySelector('.gacha-info').appendChild(d); }
+      if (overlayMessage) { const d = document.createElement('div'); d.style.cssText = 'color:#ffd700;font-weight:800;margin-top:10px;font-size:0.9rem;'; textoComMoedas(d, overlayMessage); overlay.querySelector('.gacha-info').appendChild(d); }
       btnClose.style.display = 'inline-block'; return;
     }
     updateDisplay(allStyles[Math.floor(Math.random() * allStyles.length)]);

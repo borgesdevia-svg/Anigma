@@ -6,12 +6,12 @@ import { pathToFileURL } from 'node:url';
 import { nomesDaPersonagem, serieDoJogo } from './series.js';
 
 // O «?v=» faz o Node reler o ficheiro quando ele muda, sem reiniciar o servidor
-async function importar(ficheiro) {
+export async function importar(ficheiro) {
   const { mtimeMs } = await stat(ficheiro);
   return import(`${pathToFileURL(ficheiro).href}?v=${mtimeMs}`);
 }
 
-const base = (nome) =>
+export const base = (nome) =>
   nome
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

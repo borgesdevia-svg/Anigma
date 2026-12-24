@@ -33,7 +33,7 @@ Além dos jogos, o site tem contas, ranking, loja (avatares, estilos de nome), S
 ├── public/                  copiado tal como está: imagens/, manifest, robots.txt, sitemap.xml
 ├── supabase/sql/            scripts SQL numerados (ver abaixo)
 ├── tests/                   testes automáticos (node:test)
-├── ferramentas/imagens/     ferramenta local para as fotos das personagens (não vai para o site)
+├── ferramentas/imagens/     ferramenta local para as fotos das personagens, do passe e dos avatares (não vai para o site)
 ├── vite.config.js           lista das páginas (entradas do build) e plugin que desenha a sidebar no HTML
 └── vercel.json              build, cache, redirects dos URLs antigos e página 404
 ```
@@ -71,7 +71,7 @@ npm run preview    # serve o dist/ em http://127.0.0.1:4173 (ver o build antes d
 
 Os servidores só escutam em `127.0.0.1`. As páginas falam com o Supabase configurado em `js/core/config.js`, que é o de produção: o que fizeres com uma conta conta mesmo, por isso usa uma conta de teste. O `npm run preview` não aplica os redirects do `vercel.json` (só a Vercel os aplica).
 
-## Fotos das personagens
+## Imagens: personagens, passe e avatares
 
 ```sh
 npm run imagens                    # abre a ferramenta no browser (http://127.0.0.1:5180)
@@ -79,14 +79,47 @@ npm run imagens:verificar curto    # experimenta as fontes com 3 personagens por
 npm run imagens:verificar          # todas; Ctrl+C pára e correr outra vez continua
 ```
 
-A ferramenta corre só no teu computador e não entra no build. Procura cada personagem no AniList, MyAnimeList (API Tenrai), Kitsu e, em Dragon Ball e Demon Slayer, numa API só desse anime, sem chaves de API; escolhes as fotos, ajustas o recorte e ela converte-as para WebP. As personagens vêm de `js/jogos/dados/<jogo>.js`, por isso um jogo novo aparece sozinho.
+A ferramenta corre só no teu computador e não entra no build. Tem três separadores: **Personagens**, **Passe** e **Avatares**.
+
+### Personagens
+
+Procura cada personagem no AniList, MyAnimeList (API Tenrai), Kitsu e, em Dragon Ball e Demon Slayer, numa API só desse anime, sem chaves de API; escolhes as fotos, ajustas o recorte e ela converte-as para WebP. As personagens vêm de `js/jogos/dados/<jogo>.js`, por isso um jogo novo aparece sozinho.
 
 - As fotos ficam em `public/imagens/personagens/<jogo>/` e a escolhida de cada personagem em `js/jogos/dados/imagens.js` (gerado: não editar à mão). Sem foto, o jogo mostra as iniciais. Para as publicar, inclui os dois no commit.
 - O Fandom não deixa programas descarregarem imagens: a ferramenta dá o link da página, e podes copiar lá uma foto e colá-la (Ctrl+V), ou usar «Juntar foto do PC».
 - Se uma personagem não aparecer, muda o texto da pesquisa na página. Para ficar resolvido, acrescenta o nome a `ALTERNATIVOS`, em `ferramentas/imagens/series.js`; é também aí que se indica a wiki e o título de um anime novo.
 - `imagens:verificar` não grava fotos: conta as fotos diferentes de cada personagem, com o critério da página, e escreve um relatório em `.cache/imagens/relatorio.md`.
 - Só há uma ferramenta aberta por pasta: correr `npm run imagens` outra vez abre a que já está aberta.
-- Para experimentar sem mexer no site, define `ANIGMA_IMAGENS_PASTA` e `ANIGMA_IMAGENS_MAPA` com outros caminhos.
+- Para experimentar sem mexer no site, define `ANIGMA_IMAGENS_PASTA` e `ANIGMA_IMAGENS_MAPA` com outros caminhos. O passe e os avatares vão para dentro dessa pasta (`_passe`, `_avatares` e `_dados`).
+
+### Passe
+
+O cabeçalho do Season Pass, os 6 banners e os 9 avatares da época. Escolhe um à esquerda, procura uma imagem (Wallhaven, só conteúdo para todos, e as capas do Kitsu; nos avatares também o AniList, o MyAnimeList e o Kitsu), junta uma do PC ou cola-a, ajusta o recorte e carrega em «Guardar e pôr no site».
+
+- O cabeçalho é a mesma arte do cartão do passe na página inicial e do banner Premium do perfil. É separado do banner «Ilhas Suspensas»: mudar um não muda o outro.
+- «Voltar ao desenho original» repõe o SVG, que nunca se apaga. A foto fica guardada.
+- **Nome dos banners:** cada banner tem o campo «Nome do banner». Escreve o nome e carrega em «Guardar nome»; «Voltar ao nome original» desfaz. Até 40 letras. O nome e a imagem são independentes: mudar um não mexe no outro. Quem já ganhou o banner passa a ver o nome novo.
+- **GIF no banner final:** só o último banner do Premium («O Último Andar») aceita GIF ou WebP animado. Usa «Juntar foto ou GIF do PC», arrasta o ficheiro para a página ou cola-o com Ctrl+V, e ajusta o recorte. Nos outros banners, nos avatares e no cabeçalho, um GIF fica parado. Usa um GIF teu ou que tenhas autorização para usar: por isso não há aqui procura de GIFs na internet.
+- O GIF passa a WebP animado, até 1280 × 400 e 2 MB. Se não couber, a ferramenta baixa a qualidade, os fotogramas e o tamanho; se mesmo assim não der, avisa. Pode demorar cerca de um minuto. O original pode ter até 20 MB e 300 fotogramas, e convém ter pelo menos 960 px de largura para não ficar desfocado.
+- Com o GIF fica guardada uma imagem parada (o primeiro momento). É a que o site mostra a quem pediu menos movimento no computador ou no telemóvel, e enquanto a animação não chega.
+- Quem ganha o banner animado pode usá-lo, com ou sem plano pago.
+- As fotos ficam em `public/imagens/passe/fotos/` e as escolhas em `js/features/passe-imagens.js` (gerado). Os ids dos cosméticos não mudam: quem já os tem passa a ver a foto nova.
+- Numa época nova, muda `EPOCA` em `ferramentas/imagens/series.js` (título e personagens por onde procurar).
+
+### Avatares
+
+Os avatares da Caixa de Avatar. Em «Juntar um avatar», escolhe a raridade no topo (podes mudá-la até ao fim, junto ao botão), escolhe «Fotos» ou «GIFs», procura por anime e personagem e ajusta o recorte e o nome. Também podes arrastar um ficheiro do PC para a página, ou usar «Juntar foto do PC» e «Juntar GIF do PC». Sem raridade escolhida, o avatar não se junta.
+
+1. Junta, muda ou retira avatares na ferramenta.
+2. Publica o site com `public/imagens/avatares/`, `js/features/avatares-caixas.js` e `supabase/sql/16_avatares_caixas.sql` (a ferramenta escreve os três).
+3. Só **depois** aplica o `16_avatares_caixas.sql` no Supabase. Repete sempre que a lista mudar.
+
+- A probabilidade de cada raridade não muda (60, 30, 9 e 1 %): os avatares da mesma raridade repartem-na por igual.
+- Retirar um avatar só o tira das caixas: quem já o tem fica com ele. Uma raridade não pode ficar vazia.
+- **Procura de GIFs:** usa o [Safebooru](https://safebooru.org/index.php?page=tos), sem conta nem chave. Os termos só aceitam uso pessoal e pedidos pela API sem a sobrecarregar, e proíbem anúncios e conteúdo pago a quem usa a API: lê-os antes de publicares um GIF de lá. Só aparecem GIFs com a classificação mais segura, sem etiquetas sugestivas e com a etiqueta da personagem; como são envios de utilizadores, vê sempre o GIF antes de o juntar. Há muitos de Dragon Ball e Naruto e poucos de animes recentes: os botões do Tenor e do Google Imagens abrem a pesquisa já escrita noutro separador. A fonte e os filtros estão em `ferramentas/imagens/gifs.js`.
+- **Conversão dos GIFs:** passam a WebP animado (até 256 × 256 e 500 KB). Se não couberem, a ferramenta baixa a qualidade e o tamanho; se mesmo assim não der, avisa e não corta a animação. Limites do ficheiro original: 20 MB e 600 fotogramas.
+- Quem ganha um avatar animado pode usá-lo, com ou sem plano pago. Os outros GIFs continuam só para o plano pago.
+- A conversão usa o `sharp`, que é só da ferramenta (`devDependencies`): o site não o carrega.
 
 As imagens são dos autores de cada anime: confirma se as podes usar antes de publicar.
 

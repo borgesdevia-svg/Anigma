@@ -16,9 +16,9 @@
     linear-gradient(135deg, #050d20 0%, #0d1a35 40%, #08102a 100%);
 }
 
-/* Época atual: ilustração do passe, quadrados de luz e letra do site */
+/* Época atual: arte do cabeçalho do passe (premium-banner.js diz qual é), quadrados de luz e letra do site */
 .sp-banner-epoca .sp-premium-banner-bg {
-  background: linear-gradient(90deg, rgba(12, 10, 32, 0.8), rgba(12, 10, 32, 0.15) 60%), url(/imagens/passe/epoca3/banner-ilhas.svg) 50% 35% / cover;
+  background: linear-gradient(90deg, rgba(12, 10, 32, 0.8), rgba(12, 10, 32, 0.15) 60%), var(--arte-passe) var(--arte-passe-foco, 50% 50%) / cover;
 }
 .sp-banner-epoca .sp-banner-particle { border-radius: 2px; }
 .sp-banner-epoca :is(.sp-banner-title, .sp-banner-sub, .sp-banner-badge) { font-family: var(--font-display); letter-spacing: .06em; }

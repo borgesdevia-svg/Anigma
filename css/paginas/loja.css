@@ -124,6 +124,7 @@
 .shop-premio-avatar { position: relative; padding: 0; }
 .shop-premio-img { width: 64px; height: 64px; border-radius: 7px; object-fit: cover; display: block; }
 .shop-premio-avatar .ico { position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: #0b0b0b; }
+.shop-premio-gif { position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: #0b0b0b; color: #fff; font-size: 0.68rem; font-weight: 700; }
 
 /* ── Boosters: compactos ── */
 .shop-booster { --tone: #f4691e; flex-direction: row; align-items: stretch; }

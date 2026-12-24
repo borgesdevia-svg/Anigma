@@ -5,8 +5,9 @@ import { setTimeout as dormir } from 'node:timers/promises';
 export const AGENTE = 'Mozilla/5.0 (compatible; image-picker/1.0)';
 
 // Milissegundos entre pedidos à mesma API. AniList: o limite normal é 90/min, mas pode baixar para
-// 30/min. Tenrai: 120/min e 4/s, um pedido de cada vez.
-const INTERVALOS = { anilist: 2100, tenrai: 550, kitsu: 500, fandom: 350, anime: 500 };
+// 30/min. Tenrai: 120/min e 4/s, um pedido de cada vez. Wallhaven: 45/min.
+// Safebooru: não diz um número, só pede que não se sobrecarregue.
+const INTERVALOS = { anilist: 2100, tenrai: 550, kitsu: 500, fandom: 350, anime: 500, wallhaven: 1400, safebooru: 1000 };
 const TENTATIVAS = 3;
 const ESPERA_MAXIMA = 65_000;
 
@@ -40,7 +41,7 @@ export function criarPedidor({
     return vez;
   }
 
-  async function tentar(fila, api, url, { corpo, sinal, aceitar = 'application/json' }) {
+  async function tentar(fila, api, url, { corpo, sinal, aceitar = 'application/json', vazio = false }) {
     let ultimo;
     for (let t = 0; t < TENTATIVAS; t++) {
       sinal?.throwIfAborted();
@@ -57,7 +58,11 @@ export function criarPedidor({
           body: corpo ? JSON.stringify(corpo) : undefined,
           signal: sinal ? AbortSignal.any([sinal, limite]) : limite,
         });
-        if (resposta.ok) return await resposta.json();
+        if (resposta.ok && !vazio) return await resposta.json();
+        if (resposta.ok) {
+          const texto = await resposta.text();
+          return texto.trim() ? JSON.parse(texto) : null;
+        }
       } catch (erro) {
         sinal?.throwIfAborted();
         if (erro instanceof SyntaxError) throw new ErroFonte('a resposta não é JSON');
@@ -76,12 +81,12 @@ export function criarPedidor({
     throw ultimo;
   }
 
-  // Devolve o JSON, ou null num 404. As respostas boas ficam em memória enquanto o programa correr:
+  // Devolve o JSON, ou null num 404 (com «vazio», também se o corpo vier vazio). As respostas boas ficam em memória enquanto o programa correr:
   // mudar só a quantidade não repete pedidos.
-  return async function pedirJson(api, url, { corpo, sinal, aceitar } = {}) {
+  return async function pedirJson(api, url, { corpo, sinal, aceitar, vazio } = {}) {
     const chave = `${url} ${corpo ? JSON.stringify(corpo) : ''}`;
     if (cache.has(chave)) return cache.get(chave);
-    const dados = await naFila(api, (fila) => tentar(fila, api, url, { corpo, sinal, aceitar }));
+    const dados = await naFila(api, (fila) => tentar(fila, api, url, { corpo, sinal, aceitar, vazio }));
     if (cache.size > 2000) cache.clear();
     // Um corpo com «errors» (GraphQL) pode ser passageiro: não se guarda
     if (!dados?.errors && !dados?.error) cache.set(chave, dados);

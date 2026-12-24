@@ -4,7 +4,13 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 ## O que falta aplicar
 
-Nada: do `01` ao `15`, está tudo aplicado em produção (visto a 2026-12-23). **Não os voltes a correr.** As cinco conquistas de ranking continuam fechadas (ver «Abrir as conquistas de ranking»).
+Faltam o `16` e o `17`; não dependem um do outro.
+
+O **`17_banner_final_nivel75.sql`** passa o banner «O Último Andar» do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Pode ser aplicado já, sem publicar o site.
+
+O **`16_avatares_caixas.sql`**, que põe nas caixas os avatares escolhidos na ferramenta de imagens (ver «16: avatares das caixas»). Aplica-o só **DEPOIS** de publicar o site com esses avatares. Enquanto não juntares nenhum avatar novo, não é preciso: corrê-lo não muda nada.
+
+Do `01` ao `15`, está tudo aplicado em produção (visto a 2026-12-23). **Não os voltes a correr.** As cinco conquistas de ranking continuam fechadas (ver «Abrir as conquistas de ranking»).
 
 Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New query**, cola o ficheiro **inteiro**, carrega em **Run** e espera por «Success». Se der erro, não mudou nada: pára aí e não passes ao seguinte.
 
@@ -53,6 +59,10 @@ Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New quer
 14. `14_epoca3_sao.sql` (aplicado em produção a 2026-12-23): Época 3 «Sword Art Online», com a passagem dos jogadores (ver «12 a 14: molduras, chaves do passe e Época 3»). Aplica-o depois do `12` e do `13` e **logo antes** de publicar o site novo. **Paga recompensas e põe o passe de todos a zero, uma única vez.**
 
 15. `15_naruto_ranking.sql` (aplicado em produção a 2026-12-23): jogo do Naruto e o cálculo das cinco conquistas de ranking, que ficam fechadas (ver «15: Naruto e conquistas de ranking»). Aplica-o depois do `08` e do `09` e **ANTES de publicar o site com o Naruto**. Não depende do `10`, do `11` nem do `14`. Se voltares a correr o `01`, o `04`, o `07` ou o `08`, corre o `15` no fim.
+
+16. `16_avatares_caixas.sql` (**por aplicar**): a lista de avatares da Caixa de Avatar, gerada por `npm run imagens` (ver «16: avatares das caixas»). Só precisa do `07`. **Aplica-o DEPOIS de publicar o site com os avatares novos**, e outra vez sempre que a lista mudar na ferramenta.
+
+17. `17_banner_final_nivel75.sql` (**por aplicar**): o banner «O Último Andar» passa do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Precisa do `14`; não depende do `16`.
 
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`, e também do `10` ao `15`.)
 
@@ -320,7 +330,8 @@ Corre o `01`, o `04` e depois o `13` (sem ele, volta a falha das chaves `f01`): 
 
 - **Preços, recompensas do passe, XP por fonte, conquistas e época: muda a linha na tabela `catalogo_*`** (ver «Catálogo»). Não há outro sítio para mudar: o site e o servidor leem dali.
 - Itens novos na loja: uma linha em `catalogo_loja` (e, se for uma caixa, as raridades em `catalogo_caixas`); o cartão no `loja/loja.html` é só apresentação, com o preço em `<span data-preco="<item>">`.
-- Avatares ou estilos novos nas caixas: acrescenta-os à lista `premios` em `catalogo_caixas` **e** a `js/features/avatares.js`/`js/features/estilos-nome.js` (que dizem como se desenham).
+- Avatares novos nas caixas: `npm run imagens`, separador «Avatares», e depois o `16` (ver «16: avatares das caixas»).
+- Estilos novos nas caixas: acrescenta-os à lista `premios` em `catalogo_caixas` **e** a `js/features/estilos-nome.js` (que diz como se desenham).
 - Se o ranking ou o perfil público passarem a mostrar um campo novo de outro jogador, acrescenta-o a `anigma_ranking` / `anigma_perfil_publico` (`05`): com o `06`, o site já não lê essas tabelas de outros diretamente.
 - Se mudares o número de níveis ou o XP por nível do passe, muda `js/features/season-pass-nucleo.js` e o SQL (`anigma_sp_*`).
 
@@ -610,6 +621,48 @@ update public.catalogo_conquistas set disponivel = false where condicao in ('ran
 ```
 
 Para tirar também o resto, publica primeiro o site sem o Naruto. Depois corre a linha de cima, a função `anigma_conquistas_dados` do `04` (secção [4]), a `anigma_conquistas_progresso` do `04` (secção [8]), e as secções [1] e [2] do `08` **sem a [2b]** (só as funções, não os ficheiros inteiros). No fim: `drop function if exists public.anigma_conquistas_posicoes(uuid);`. A `game_state_nar` pode ficar: apagá-la perde o progresso do dia.
+
+## 16: avatares das caixas (`16_avatares_caixas.sql`)
+
+> **Por aplicar.** O ficheiro é escrito pela ferramenta (`npm run imagens`, separador «Avatares»): não o edites à mão.
+
+### O que muda
+
+- Só a coluna `premios` das quatro linhas da `caixa_avatar_1`, em `catalogo_caixas`. A probabilidade de cada raridade (`ate`: 60, 30, 9 e 1 %), o preço e o reembolso ficam iguais; se mudassem, o ficheiro dava erro e não gravava nada.
+- Dentro de uma raridade, os avatares saem todos com a mesma probabilidade. Com 2 avatares lendários, cada um tem 0,5 %.
+- Um avatar retirado deixa de sair. Não se mexe em `unlocked_avatars`: quem já o tem fica com ele.
+- Prémios que lá tenhas posto à mão e que a ferramenta não conhece ficam onde estão.
+- **Avatares animados:** quem os ganha pode usá-los, com ou sem plano pago. A `anigma_equipar` (`04`) não muda: só recusa valores que acabem em `.gif`, e estes são guardados como `av_<nome>_<código>`. Os outros GIFs, em avatares e banners, continuam só para o plano pago.
+- Pode ser corrido mais de uma vez. O catálogo fica guardado no browser até 1 hora: a loja pode demorar esse tempo a mostrar os novos.
+
+### Como confirmar
+
+A última query do ficheiro (só lê) mostra a probabilidade total de cada raridade, que tem de ser 60, 30, 9 e 1, e quantos avatares a repartem.
+
+### Desfazer
+
+Retira os avatares na ferramenta e corre o `16` novo. **Não apagues** as imagens nem as linhas de `js/features/avatares-caixas.js`: quem já ganhou um avatar ficava com o padrão.
+
+## 17: o banner final no nível 75 (`17_banner_final_nivel75.sql`)
+
+> **Por aplicar.** Testado num Postgres local temporário (PGlite), com jogadores inventados; não foi corrido no Supabase.
+
+### O que muda
+
+- O nível 72 Premium da Época 3 fica só com os 56 diamantes.
+- O nível 75 Premium dá o avatar, o título, a moldura, o banner «O Último Andar» e os 800 diamantes.
+- Quem já recebeu o 75 Premium e não tem o banner recebe-o ao correr o ficheiro. Quem já o tinha do 72 fica com ele e, ao receber o 75, não o ganha repetido.
+- Quem está entre o nível 72 e o 74 e ainda não recebeu o banner passa a ter de chegar ao 75.
+- Se os níveis não estiverem como se espera, ou se a Época 3 já não estiver ativa, pára com erro e não muda nada. Pode ser corrido mais de uma vez.
+- O site lê os prémios do servidor (`anigma_catalogo()`) e guarda-os até 1 hora: nesse tempo, um separador já aberto pode mostrar o banner ainda no 72.
+
+### Como confirmar
+
+A última query do ficheiro (só lê) mostra os dois níveis: o banner só pode aparecer no 75.
+
+### Desfazer
+
+As linhas estão no topo do ficheiro: voltam a pôr o banner no 72. Quem o recebeu entretanto fica com ele.
 
 ## Testar à mão
 

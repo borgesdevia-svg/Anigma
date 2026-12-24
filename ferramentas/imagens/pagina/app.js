@@ -1,6 +1,7 @@
 // app.js — página de «npm run imagens»: lista, procura, escolha e gravação das fotos.
 import { converterParaWebp } from './webp.js';
-import { comVagas, impressaoDe, ladoServe, ligacaoSegura, selecionar } from './escolha.js';
+import { api, botao, comConfirmacao, comVaga, el, lerImagem, ligacao } from './comum.js';
+import { ladoServe, ligacaoSegura, selecionar } from './escolha.js';
 import { escolhidasDe, falhar, novoGrupo, ocupado, porNaFila, receber, reporAntes, temResultados, textoConta } from './grupo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,32 +17,6 @@ let aGravar = false;
 
 const chaveDe = (alvo) => `${alvo.jogo}/${alvo.nome}`;
 const personagemDe = (alvo) => jogos.find((j) => j.id === alvo.jogo).personagens.find((p) => p.nome === alvo.nome);
-
-// el('button', { class: 'btn', onclick }, 'texto', outroElemento): o texto entra sempre como texto
-function el(nome, atributos = {}, ...filhos) {
-  const e = document.createElement(nome);
-  for (const [k, v] of Object.entries(atributos)) {
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v === true) e.setAttribute(k, '');
-    else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v);
-  }
-  e.append(...filhos.filter((f) => f !== null && f !== undefined && f !== false));
-  return e;
-}
-
-const botao = (texto, onclick, classe = 'btn-secondary') => el('button', { type: 'button', class: `btn btn-sm ${classe}`, onclick }, texto);
-
-async function api(caminho, opcoes) {
-  let r;
-  try {
-    r = await fetch(caminho, opcoes);
-  } catch (erro) {
-    if (erro.name === 'AbortError') throw erro;
-    throw new Error('A ferramenta não responde. Confirma se «npm run imagens» ainda está a correr.', { cause: erro });
-  }
-  if (!r.ok) throw new Error((await r.json().catch(() => null))?.erro ?? `Erro ${r.status}`);
-  return r;
-}
 
 function dizer(texto, erro = false) {
   $('estadoGeral').textContent = texto;
@@ -197,24 +172,7 @@ async function procurar(alvos) {
   dizer(parada ? 'Procura parada.' : 'Procura terminada.');
 }
 
-// ── Imagens (4 de cada vez) ─────────────────────────────────
-const comVaga = comVagas(4);
-
-async function lerImagem(o) {
-  const blob = o.blob ?? (await (await api(`/api/imagem?${new URLSearchParams({ url: o.url })}`)).blob());
-  const hash = await impressaoDe(await blob.arrayBuffer());
-  const imagem = new Image();
-  const blobUrl = URL.createObjectURL(blob);
-  imagem.src = blobUrl;
-  try {
-    await imagem.decode();
-  } catch {
-    URL.revokeObjectURL(blobUrl);
-    throw new Error('A imagem está estragada.');
-  }
-  return { hash, imagem, blobUrl, largura: imagem.naturalWidth, altura: imagem.naturalHeight };
-}
-
+// ── Imagens ─────────────────────────────────────────────────
 // Uma opção que já tem lugar no ecrã: recebe a imagem ou, se não contar como foto, sai
 function decidir(grupo, o, motivo, lida) {
   if (motivo) {
@@ -277,11 +235,6 @@ async function juntarFicheiros(grupo, ficheiros) {
 }
 
 // ── Desenho de um grupo ─────────────────────────────────────
-function ligacao(endereco, texto) {
-  const href = ligacaoSegura(endereco);
-  return href && el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, texto);
-}
-
 function cartao(o) {
   const imagem = o.imagem;
   if (imagem) {
@@ -329,22 +282,6 @@ function cartao(o) {
         })
       )
   );
-}
-
-// Um botão que pede confirmação no mesmo sítio, sem janelas do browser
-function comConfirmacao(texto, pergunta, sim, fazer) {
-  const caixa = el('span', { class: 'botoes' });
-  const inicio = (focar) => {
-    const b = botao(texto, () => {
-      const nao = botao('Não', () => inicio(true), 'btn-ghost');
-      caixa.replaceChildren(el('span', { role: 'alert' }, pergunta), botao(sim, fazer, 'btn-primary'), nao);
-      nao.focus();
-    });
-    caixa.replaceChildren(b);
-    if (focar) b.focus();
-  };
-  inicio(false);
-  return caixa;
 }
 
 function desenharGuardadas(grupo) {
@@ -534,7 +471,7 @@ $('voltarFila').addEventListener('click', () => {
   $('trabalho').scrollTop = 0;
 });
 document.addEventListener('paste', (e) => {
-  if (!e.clipboardData.files.length) return; // colar texto num campo continua normal
+  if ($('painelPersonagens').hidden || !e.clipboardData.files.length) return; // colar texto num campo continua normal
   e.preventDefault();
   if (visiveis.length !== 1) return dizer('Abre uma só personagem para colar a foto nela.', true);
   juntarFicheiros(grupos.get(visiveis[0]), e.clipboardData.files);

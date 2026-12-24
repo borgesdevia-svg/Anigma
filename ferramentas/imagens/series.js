@@ -10,6 +10,26 @@ const SERIES = {
   naruto: { titulos: ['Naruto'], wiki: 'naruto' },
 };
 
+// A época atual do passe, para o separador «Passe»: título e nomes por onde procurar as personagens.
+// Numa época nova muda-se aqui.
+export const EPOCA = {
+  serie: { titulos: ['Sword Art Online'] },
+  personagens: {
+    Kirito: ['Kirito', 'Kazuto Kirigaya'],
+    Asuna: ['Asuna', 'Asuna Yuuki'],
+    Alice: ['Alice', 'Alice Zuberg', 'Alice Synthesis Thirty'],
+    Sinon: ['Sinon', 'Shino Asada'],
+    Leafa: ['Leafa', 'Suguha Kirigaya'],
+    Yuuki: ['Yuuki', 'Yuuki Konno'],
+    Eugeo: ['Eugeo'],
+    Silica: ['Silica', 'Keiko Ayano'],
+    Lisbeth: ['Lisbeth', 'Rika Shinozaki'],
+    Klein: ['Klein', 'Ryoutarou Tsuboi'],
+    Yui: ['Yui'],
+    Heathcliff: ['Heathcliff', 'Akihiko Kayaba'],
+  },
+};
+
 export function serieDoJogo(id, nomeJogo) {
   if (Object.hasOwn(SERIES, id)) return SERIES[id];
   const wiki = nomeJogo

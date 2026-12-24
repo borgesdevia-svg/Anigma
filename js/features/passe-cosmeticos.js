@@ -3,16 +3,19 @@
 // O que se ganha em cada nível está em catalogo_sp_recompensas (supabase/sql/14_epoca3_sao.sql);
 // na conta fica só o id (a chave de cada linha), e é aqui que o site sabe o que mostrar.
 //
-// TROCAR UMA IMAGEM: põe o ficheiro novo (com um nome novo) em public/imagens/passe/epoca3/ e muda
-// o «img» da linha. Avatares: quadrados, 512×512 (aparecem redondos). Banners: 1600×500; «foco» diz
-// que parte fica à vista quando o banner é cortado.
+// TROCAR UMA IMAGEM: «npm run imagens», separador «Passe». As fotos escolhidas ficam em
+// passe-imagens.js e entram por cima dos desenhos daqui, que são os originais e não se apagam.
+// «foco» diz que parte do banner fica à vista quando é cortado. Os nomes dos banners também se mudam lá.
+// aceitaAnimado: true = a ferramenta deixa pôr um GIF neste banner (os outros ficam sempre parados).
 //
 // passado: true = época que já acabou: só aparece no perfil de quem o tem (já não se pode ganhar).
+
+import FOTOS from './passe-imagens.js';
 
 const E3 = '/imagens/passe/epoca3/';
 const E2 = '/imagens/passe/epoca2/';
 
-export const AVATARES_PASSE = {
+const AVATARES_ORIGINAIS = {
   sp_sao_cristal: { nome: 'Cristal de Entrada', img: E3 + 'avatar-cristal.svg' },
   sp_sao_escudo: { nome: 'Escudo da Alvorada', img: E3 + 'avatar-escudo.svg' },
   sp_sao_luz: { nome: 'Pequena Luz', img: E3 + 'avatar-luz.svg' },
@@ -29,14 +32,40 @@ export const AVATARES_PASSE = {
   sp_frieren_final: { nome: 'Círculo Mágico', img: E2 + 'avatar-circulo.svg', passado: true },
 };
 
-export const BANNERS_PASSE = {
+const BANNERS_ORIGINAIS = {
   sp_sao_campo: { nome: 'Campo de Partida', img: E3 + 'banner-campo.svg', foco: '50% 60%' },
   sp_sao_ilhas: { nome: 'Ilhas Suspensas', img: E3 + 'banner-ilhas.svg', foco: '50% 35%' },
   sp_sao_bosque: { nome: 'Bosque das Lanternas', img: E3 + 'banner-bosque.svg', foco: '50% 60%' },
   sp_sao_deserto: { nome: 'Deserto do Crepúsculo', img: E3 + 'banner-deserto.svg', foco: '50% 45%' },
   sp_sao_lago: { nome: 'Lago Gelado', img: E3 + 'banner-gelo.svg', foco: '50% 75%' },
-  sp_sao_final: { nome: 'O Último Andar', img: E3 + 'banner-final.svg', foco: '50% 35%' },
+  sp_sao_final: { nome: 'O Último Andar', img: E3 + 'banner-final.svg', foco: '50% 35%', aceitaAnimado: true },
 };
+
+// O cabeçalho do Season Pass (também no cartão do início e no banner Premium do perfil) começa com
+// o desenho das Ilhas Suspensas, mas é um espaço à parte: trocar um não troca o outro.
+export const ORIGINAIS_PASSE = {
+  cabecalho: { nome: 'Cabeçalho do Season Pass', img: E3 + 'banner-ilhas.svg', foco: '50% 35%' },
+  avatares: AVATARES_ORIGINAIS,
+  banners: BANNERS_ORIGINAIS,
+};
+
+// Uma foto já vem recortada pela ferramenta: o foco passa a ser o centro
+const comFoto = (linha, foto) => (foto ? { ...linha, img: foto, ...(linha.foco && { foco: '50% 50%' }) } : linha);
+const comFotos = (registo, fotos = {}) => Object.fromEntries(Object.entries(registo).map(([id, linha]) => [id, comFoto(linha, fotos[id])]));
+
+export const CABECALHO_PASSE = comFoto(ORIGINAIS_PASSE.cabecalho, FOTOS.cabecalho);
+export const AVATARES_PASSE = comFotos(AVATARES_ORIGINAIS, FOTOS.avatares);
+
+// Os banners têm ainda o nome escolhido e, no que aceita GIF, a imagem animada (img é sempre a parada).
+// fotos: o que está em passe-imagens.js; «nomes» e «animados» podem não existir.
+export const juntarBanners = ({ banners, nomes = {}, animados = {} }) =>
+  Object.fromEntries(
+    Object.entries(comFotos(BANNERS_ORIGINAIS, banners)).map(([id, linha]) => [
+      id,
+      { ...linha, ...(nomes[id] && { nome: nomes[id] }), ...(linha.aceitaAnimado && animados[id] && { animado: animados[id] }) },
+    ])
+  );
+export const BANNERS_PASSE = juntarBanners(FOTOS);
 
 // className = classe em css/componentes/estilos-nome.css
 export const ESTILOS_PASSE = {

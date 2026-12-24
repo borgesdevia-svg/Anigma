@@ -1,5 +1,22 @@
 // escolha.js — quais as candidatas que contam como fotos. Usado pela página e pelo verificador
 // (Node), para os dois contarem da mesma maneira. Sem DOM.
+export const FALTA_RARIDADE = 'Falta escolher a raridade: Comum, Raro, Épico ou Lendário.'; // página e servidor
+
+// O nome de um banner do passe: { nome } já limpo ou { erro }. Usado pela página e pelo servidor.
+export const MAX_NOME_BANNER = 40;
+export function lerNomeBanner(texto) {
+  const nome = typeof texto === 'string' ? texto.normalize('NFC').trim() : '';
+  // Cc: controlo e mudanças de linha; Zl e Zp: separadores de linha; o resto troca a direção do texto
+  if (/[\p{Cc}\p{Zl}\p{Zp}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(nome))
+    return { erro: 'O nome tem de ficar numa só linha, sem caracteres escondidos.' };
+  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(nome)) return { erro: 'Escreve um nome para o banner.' };
+  if ([...nome].length > MAX_NOME_BANNER) return { erro: `O nome só pode ter ${MAX_NOME_BANNER} letras.` };
+  return { nome };
+}
+// Outro banner com o mesmo nome (sem contar maiúsculas), ou undefined. Só serve para avisar.
+export const bannerComNome = (espacos, id, nome) =>
+  espacos.find((e) => e.tipo === 'banner' && e.id !== id && e.nome.toLowerCase() === nome.trim().toLowerCase());
+
 const LADO_MINIMO = 120;
 const PROPORCAO_MAXIMA = 3.5; // mais do que isto é uma faixa, não um retrato
 

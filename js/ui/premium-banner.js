@@ -3,6 +3,7 @@
 //   'frieren' → sp_frieren_banner, ganho nas épocas 1 e 2: fica como era, para quem o tem.
 
 import { anigmaEpoca } from '../core/supabase.js';
+import { CABECALHO_PASSE } from '../features/passe-cosmeticos.js';
 
 const RUNAS = ['ᚠ', 'ᚢ', 'ᚦ', 'ᚨ', 'ᚱ', 'ᚲ', 'ᚷ', 'ᛁ', 'ᛇ', 'ᛈ', 'ᛊ', 'ᛏ', 'ᛒ', 'ᛖ', 'ᛗ', 'ᛚ', 'ᛞ', 'ᛟ'];
 const VARIANTES = {
@@ -28,6 +29,12 @@ export function criarBannerPasse(variante, isPremium) {
       </div>
       ${isPremium ? '<div class="sp-banner-badge">★ PREMIUM ATIVO</div>' : ''}
     </div>`;
+
+  // A mesma arte do cabeçalho do Season Pass
+  if (variante === 'epoca') {
+    banner.style.setProperty('--arte-passe', `url("${CABECALHO_PASSE.img}")`);
+    banner.style.setProperty('--arte-passe-foco', CABECALHO_PASSE.foco);
+  }
 
   const titulo = banner.querySelector('.sp-banner-title');
   if (variante === 'frieren') titulo.textContent = 'FRIEREN';

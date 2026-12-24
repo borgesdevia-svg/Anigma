@@ -41,15 +41,19 @@ html.com-sessao .sp-guest-wall { display: none; }
   padding: var(--s6); margin-bottom: var(--s5);
   border-radius: var(--r-xl); border: 1px solid rgba(255, 255, 255, 0.1); background: #0d0b13;
 }
-.sp-hero-arte {
-  position: absolute; right: 0; top: 0; z-index: -1; width: min(62%, 1100px); height: 100%;
-  object-fit: cover; object-position: 50% 30%; opacity: .55;
-  -webkit-mask-image: linear-gradient(90deg, transparent 15%, #000); mask-image: linear-gradient(90deg, transparent 15%, #000);
+/* A arte ocupa o cabeçalho todo; a sombra por cima (::before) é que deixa ler o texto, seja qual for a
+   foto. A pré-visualização da ferramenta repete isto (ferramentas/imagens/pagina/estilo.css, .previa-cabecalho). */
+.sp-hero-arte { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.sp-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(13, 11, 19, 0.88), rgba(13, 11, 19, 0.78) min(640px, 70%), rgba(13, 11, 19, 0) min(900px, 100%)),
+    linear-gradient(0deg, rgba(13, 11, 19, 0.88) 60px, rgba(13, 11, 19, 0) 150px);
 }
 .sp-hero-passe { width: 176px; height: auto; }
 .sp-hero-topo { display: flex; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; }
 .sp-hero-title { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; font-size: clamp(1.8rem, 3vw, 2.6rem); }
-.sp-hero-desc { margin-top: var(--s2); color: var(--text-2); }
+.sp-hero-desc { margin-top: var(--s2); max-width: 42ch; color: var(--text-2); } /* não sai da parte escura da arte */
+.sp-hero .badge { background-color: rgba(13, 11, 19, 0.85); }
 .sp-hero-fim { display: flex; align-items: center; gap: 8px; margin-top: var(--s3); font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .sp-hero-fim .ico { width: 18px; height: 18px; color: var(--accent-text); }
 
@@ -109,6 +113,11 @@ html.com-sessao .sp-guest-wall { display: none; }
 /* O item verdadeiro (desenharItem, season-pass.js). A caixa tem sempre a mesma altura, para os nomes alinharem */
 .sp-rew-arte { flex-shrink: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; width: 100%; min-height: 84px; margin: 6px 0 8px; }
 .sp-arte-img { width: 72px; height: 72px; object-fit: contain; }
+.sp-arte-diamantes { width: auto; max-width: 100%; height: 78px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sp-arte-diamantes { transition: transform .25s var(--ease); }
+  .sp-rew:hover .sp-arte-diamantes { transform: translateY(-3px) rotate(-3deg); }
+}
 .sp-arte-avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; }
 .sp-arte-moldura .sp-arte-avatar { width: 60px; height: 60px; }
 .sp-arte-banner { width: 100%; aspect-ratio: 16 / 7; border-radius: var(--r-sm); object-fit: cover; }
@@ -243,10 +252,12 @@ body.light-mode .sp-main :is(.sp-hero, .sp-premium) .badge-gold { color: #ffd54a
   .sp-main { padding: var(--s4) var(--s4) var(--s6); }
   .sp-track { --cols: 2.4; --gap: 10px; margin-right: calc(-1 * var(--s4)); }
   .sp-seta { display: none; }
-  .sp-hero { grid-template-columns: 1fr; padding: var(--s5) var(--s4); gap: var(--s4); }
-  .sp-hero-passe { position: absolute; right: 8px; top: 8px; width: 92px; opacity: .9; }
-  .sp-hero-title { max-width: 70%; flex-basis: 100%; }
-  .sp-hero-arte { width: 100%; opacity: .3; }
+  /* Telemóvel: a arte fica numa faixa em cima e o texto começa onde ela escurece */
+  .sp-hero { grid-template-columns: 1fr; padding: 128px var(--s4) var(--s5); gap: var(--s4); }
+  .sp-hero-passe { display: none; }
+  .sp-hero-title { flex-basis: 100%; }
+  .sp-hero-arte { height: 190px; }
+  .sp-hero::before { background: linear-gradient(180deg, rgba(13, 11, 19, 0) 60px, rgba(13, 11, 19, 0.8) 128px, #0d0b13 189px); }
   .sp-hero-progress { flex-wrap: wrap; gap: var(--s3); }
   .sp-hero-progress .sp-bar-outer { flex: 1 1 40%; }
   .sp-ver-missoes { width: 100%; }
