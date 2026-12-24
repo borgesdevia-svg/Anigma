@@ -4,12 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RAIZ } from './auxiliares/carregar.js';
+import { RAIZ, JOGOS as IDS, carregarDados } from './auxiliares/carregar.js';
 import {
   diaMudou, chaveDaCopia, copiaDoDia, uidGuardado, fundirProgresso, comPrazo, criarGravador, ESPERAS_GRAVACAO,
   CONVIDADO, lerPendentes, somarPendentes, textoGuardadas, desfechoPendentes, saldoDoCabecalho,
+  situacaoDaLinha, juntarSeparadores, palpiteGemeo,
 } from '../js/jogos/progresso.js';
 import { htmlPaginaJogo } from '../js/jogos/pagina.js';
+import { comparar } from '../js/jogos/regras.js';
 import { JOGOS } from '../js/jogos/jogos.js';
 
 const HOJE = '2026-12-24';
@@ -20,6 +22,75 @@ const nomes = (g) => g.palpites.map((x) => x.nome || x);
 test('dia: só muda à meia-noite UTC', () => {
   assert.equal(diaMudou(HOJE, new Date('2026-12-24T23:59:59.999Z')), false);
   assert.equal(diaMudou(HOJE, new Date('2026-12-25T00:00:00.000Z')), true);
+});
+
+test('dia da conta: hoje, ontem, amanhã, mais longe e vazio', () => {
+  const casos = [
+    ['2026-12-24', 'hoje'], ['2026-12-23', 'anterior'], ['2025-12-24', 'anterior'],
+    ['2026-12-25', 'adiante'], ['2026-12-26', 'sem-data'], ['2027-01-24', 'sem-data'],
+    [null, 'sem-data'], [undefined, 'sem-data'], ['', 'sem-data'],
+  ];
+  for (const [dia, esperado] of casos) assert.equal(situacaoDaLinha(dia, HOJE), esperado, String(dia));
+});
+
+test('dia da conta: «amanhã» no fim do mês, do ano e de fevereiro', () => {
+  for (const [hoje, amanha, depois] of [
+    ['2026-11-30', '2026-12-01', '2026-12-02'], ['2026-12-31', '2027-01-01', '2027-01-02'],
+    ['2027-02-28', '2027-03-01', '2027-03-02'], ['2028-02-28', '2028-02-29', '2028-03-01'],
+  ]) {
+    assert.equal(situacaoDaLinha(amanha, hoje), 'adiante', hoje);
+    assert.equal(situacaoDaLinha(depois, hoje), 'sem-data', hoje);
+  }
+});
+
+const REGRAS = { segredo: 'S', pontosIniciais: 250 };
+
+test('separadores: o jogo acabado no outro não é escrito por cima', () => {
+  const r = juntarSeparadores(daConta(['S'], { jogoTerminado: true }), jogo(['A']), REGRAS);
+  assert.deepEqual(nomes(r.gravado), ['S']);
+  assert.deepEqual([r.mudou, r.porGravar], [true, false]);
+});
+
+test('separadores: recebido aqui marca o jogo acabado da conta; recebido lá vem para cá', () => {
+  const acabado = { jogoTerminado: true };
+  const aqui = juntarSeparadores(daConta(['S'], acabado), jogo(['S'], { ...acabado, claimFeito: true }), REGRAS);
+  assert.deepEqual([aqui.gravado.claimFeito, aqui.mudou, aqui.porGravar], [true, false, true]);
+  const la = juntarSeparadores(daConta(['S'], { ...acabado, claimFeito: true }), jogo(['S'], acabado), REGRAS);
+  assert.deepEqual([la.gravado.claimFeito, la.mudou, la.porGravar], [true, true, false]);
+});
+
+test('separadores: uma dica usada só aqui não se perde num jogo já fechado', () => {
+  const fim = { jogoTerminado: true };
+  const r = juntarSeparadores(daConta(['S'], fim), jogo(['S'], { ...fim, dicas: [2] }), REGRAS);
+  assert.deepEqual([r.gravado.dicas, r.mudou, r.porGravar], [[2], false, true]);
+});
+
+test('separadores: a meio juntam-se os palpites, com os pontos certos', () => {
+  const r = juntarSeparadores(daConta(['A', 'B']), jogo(['A', 'C'], { dicas: [1] }), REGRAS);
+  assert.deepEqual(r.gravado.palpites, ['A', 'B', 'C']);
+  assert.deepEqual([r.gravado.tentativas, r.gravado.pontos, r.gravado.jogoTerminado], [3, 244, false]);
+  assert.deepEqual([r.mudou, r.porGravar], [true, true]);
+});
+
+test('separadores: este à frente, ou igual, não muda o que se vê', () => {
+  const frente = juntarSeparadores(daConta(['A']), jogo(['A', 'B']), REGRAS);
+  assert.deepEqual([frente.mudou, frente.porGravar], [false, true]);
+  const igual = juntarSeparadores(daConta(['A']), jogo(['A']), REGRAS);
+  assert.deepEqual([igual.mudou, igual.porGravar], [false, false]);
+  const acabeiEu = juntarSeparadores(daConta(['A']), jogo(['S'], { jogoTerminado: true }), REGRAS);
+  assert.deepEqual([acabeiEu.gravado.palpites, acabeiEu.porGravar], [['S'], true]);
+});
+
+test('gémeos: tudo verde e não é a personagem; as listas só têm um par assim', async () => {
+  const pares = [];
+  for (const id of IDS) {
+    const lista = await carregarDados(id);
+    lista.personagens.forEach((a, i) => lista.personagens.slice(i + 1).forEach((b) => {
+      if (palpiteGemeo(comparar(a, b))) pares.push(`${id}: ${a.nome} = ${b.nome}`);
+    }));
+    assert.equal(palpiteGemeo(comparar(lista.personagens[0], lista.personagens[0])), false);
+  }
+  assert.deepEqual(pares, ['demonslayer: Hinatsuru = Makio']);
 });
 
 test('cópia local: só a do mesmo dia; lixo não conta', () => {

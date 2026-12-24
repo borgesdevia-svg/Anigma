@@ -23,10 +23,12 @@ import {
 } from './regras.js';
 import {
   diaMudou, chaveDaCopia, copiaDoDia, uidGuardado, fundirProgresso, comPrazo, criarGravador,
-  CHAVE_PENDENTES, lerPendentes, somarPendentes, textoGuardadas,
+  CHAVE_PENDENTES, lerPendentes, somarPendentes, textoGuardadas, situacaoDaLinha, juntarSeparadores, palpiteGemeo,
 } from './progresso.js';
 
 const PRAZO_REDE = 8000; // cada pedido do progresso; passado isto, segue-se sem ele
+const PRAZO_RELER = 4000; // a releitura antes de gravar não pode atrasar muito a gravação
+const FICOU_PARA_TRAS = 'A tua conta já está num desafio mais recente: este separador ficou para trás.';
 
 export function iniciarMotor(CFG, DADOS) {
   if (!CFG || !DADOS) { console.error('[motor] Falta a configuração ou os dados do jogo.'); return; }
@@ -131,16 +133,21 @@ export function iniciarMotor(CFG, DADOS) {
     try { return copiaDoDia(localStorage.getItem(chaveLocal()), diaCarregado); } catch (e) { return null; }
   }
 
-  function guardarLocal() {
+  // O desafio do dia deste separador, no formato da cópia local
+  function registo() {
     const e = diario;
+    return {
+      data: diaCarregado, pontos: e.pontos, tentativas: e.tentativas,
+      jogoTerminado: e.jogoTerminado, claimFeito: e.claimFeito,
+      palpites: e.palpitesDados, dicas: e.dicasUsadas,
+      diamantesPendentes: e.diamantesPendentes,
+      primeiroAmarelo: e.primeiroAmarelo, primeiroVerde: e.primeiroVerde,
+    };
+  }
+
+  function guardarLocal() {
     try {
-      localStorage.setItem(chaveLocal(), JSON.stringify({
-        data: diaCarregado, pontos: e.pontos, tentativas: e.tentativas,
-        jogoTerminado: e.jogoTerminado, claimFeito: e.claimFeito,
-        palpites: e.palpitesDados, dicas: e.dicasUsadas,
-        diamantesPendentes: e.diamantesPendentes,
-        primeiroAmarelo: e.primeiroAmarelo, primeiroVerde: e.primeiroVerde,
-      }));
+      localStorage.setItem(chaveLocal(), JSON.stringify(registo()));
       return true;
     } catch (err) { console.warn('[motor] O browser não deixou guardar:', err); return false; }
   }
@@ -277,15 +284,15 @@ export function iniciarMotor(CFG, DADOS) {
         linha = nova;
       }
 
-      const dia = linha[col('ultimo_jogo')];
-      if (dia > diaCarregado) {
+      const situacao = situacaoDaLinha(linha[col('ultimo_jogo')], diaCarregado);
+      if (situacao === 'adiante') {
         fecharDesafio('dia', 'A tua conta já está num desafio mais recente. Se o botão não resolver, confirma a data deste dispositivo.');
         return false;
       }
       armazenamento = 'remoto';
-      linhaSemData = !dia;
-      // linha de um dia anterior: começa-se do zero (ou da cópia de hoje, se uma gravação falhou)
-      const { gravado, porGravar } = fundirProgresso(dia === diaCarregado ? lerRemoto(linha) : null, lerCopia());
+      linhaSemData = situacao === 'sem-data';
+      // linha de outro dia: começa-se do zero (ou da cópia de hoje, se uma gravação falhou)
+      const { gravado, porGravar } = fundirProgresso(situacao === 'hoje' ? lerRemoto(linha) : null, lerCopia());
       if (gravado) aplicarGravado(diario, gravado);
       return porGravar;
     } catch (e) {
@@ -295,9 +302,50 @@ export function iniciarMotor(CFG, DADOS) {
     }
   }
 
+  // ── Outros separadores ────────────────────────────────────
+  // Junta o que outro separador ou aparelho guardou ao que este tem.
+  function juntar(guardado) {
+    const nada = { mudou: false, porGravar: true };
+    if (!guardado || verificarFecho()) return nada;
+    // Como na carga, nomes que já não estão na lista não contam (senão parecia sempre diferente)
+    guardado = { ...guardado, palpites: (guardado.palpites || []).map((x) => (typeof x === 'string' ? x : x?.nome)).filter((n) => porNome(n)) };
+    const junto = juntarSeparadores(guardado, registo(), { segredo: PERSONAGENS[diario.secretoIdx].nome, pontosIniciais: PONTOS_INICIAIS });
+    if (junto.mudou) {
+      aplicarGravado(diario, junto.gravado);
+      if (modo === 'diario') renderizarTudo();
+    }
+    return junto;
+  }
+
+  // Relê a linha da conta. Se a leitura falhar, segue-se como se nada houvesse de novo.
+  async function juntarAConta() {
+    const nada = { mudou: false, porGravar: true };
+    try {
+      const { data: linha, error } = await comPrazo((sinal) => supabaseClient.from(CFG.tabela).select('*')
+        .eq('user_id', sessao.user.id).abortSignal(sinal).maybeSingle(), PRAZO_RELER);
+      if (error || !linha) return nada;
+      const situacao = situacaoDaLinha(linha[col('ultimo_jogo')], diaCarregado);
+      if (situacao === 'adiante') { fecharDesafio('dia', FICOU_PARA_TRAS); return nada; }
+      linhaSemData = situacao === 'sem-data';
+      return situacao === 'hoje' ? juntar(lerRemoto(linha)) : nada;
+    } catch (e) { console.warn('[motor] Não foi possível reler o progresso:', e); return nada; }
+  }
+
+  // Primeiro a cópia deste browser; com conta, também a linha, que pode vir de outro aparelho
+  async function juntarOGuardado() {
+    const retrato = () => JSON.stringify([diario.palpitesDados, [...diario.dicasUsadas].sort(), diario.jogoTerminado, diario.claimFeito]);
+    const antes = retrato();
+    let { porGravar } = juntar(lerCopia());
+    if (armazenamento !== 'local' && !verificarFecho()) ({ porGravar } = await juntarAConta());
+    // Conta o resultado: uma cópia velha que a conta desfaz a seguir não é novidade nenhuma
+    return { porGravar, mudou: retrato() !== antes };
+  }
+
   // ── Gravar ────────────────────────────────────────────────
   // Uma tentativa de pôr o estado do desafio onde ele mora: 'ok', 'falhou' ou 'parar'
   async function gravar() {
+    if (verificarFecho()) return 'parar';
+    const { porGravar } = await juntarOGuardado(); // nunca se grava às cegas por cima de outro separador
     if (verificarFecho()) return 'parar';
     if (armazenamento === 'local') {
       const feito = guardarLocal();
@@ -306,6 +354,7 @@ export function iniciarMotor(CFG, DADOS) {
     }
 
     guardarLocal(); // antes de enviar: se o pedido falhar ou a página fechar, não se perde
+    if (!porGravar) { definirAviso('gravacao', ''); return 'ok'; } // a conta já tem tudo
     const e = diario;
     const ultimo = col('ultimo_jogo');
     const valores = {
@@ -331,7 +380,7 @@ export function iniciarMotor(CFG, DADOS) {
       }
       if (await contaMudou()) { avisarContaMudou(); return 'parar'; }
       if (error) return 'falhou';
-      fecharDesafio('dia', 'A tua conta já está num desafio mais recente: este separador ficou para trás.');
+      fecharDesafio('dia', FICOU_PARA_TRAS);
       return 'parar';
     } catch (err) { console.warn('[motor] Erro ao guardar:', err); return 'falhou'; }
   }
@@ -347,7 +396,8 @@ export function iniciarMotor(CFG, DADOS) {
   // Grava o desafio do dia. A cópia local faz-se já, mesmo com um pedido anterior a caminho.
   function gravarDiario() {
     if (!pronto || verificarFecho()) return Promise.resolve();
-    if (armazenamento === 'remoto') guardarLocal();
+    // Junta antes de escrever: a cópia é de todos os separadores deste browser
+    if (armazenamento === 'remoto') { juntar(lerCopia()); guardarLocal(); }
     return gravador.guardar();
   }
 
@@ -377,6 +427,9 @@ export function iniciarMotor(CFG, DADOS) {
     $('btnModo').classList.toggle('ativo', treino);
     $('btnNovoTreino').hidden   = !treino;
     $('btnPartilhar').hidden    = estado.palpitesDados.length === 0;
+    const ultimo = porNome(estado.palpitesDados.at(-1));
+    $('notaPalpite').textContent = ultimo && palpiteGemeo(comparar(ultimo, secreto()))
+      ? 'Tem as mesmas características, mas não é esta personagem.' : '';
   }
 
   const ESTADO_CELULA = { correct: 'certo', close: 'quase', wrong: 'errado' };
@@ -725,6 +778,8 @@ export function iniciarMotor(CFG, DADOS) {
       // O servidor paga a quem tiver sessão agora e no dia de agora: confirma-se os dois
       if (await contaMudou()) { avisarContaMudou(); return; }
       if (verificarFecho()) return; // o fecho já travou o botão
+      // outro separador pode já ter acabado ou recebido: mostra-se isso em vez de pagar este
+      if ((await juntarOGuardado()).mudou || verificarFecho()) return;
 
       // O servidor aplica os tetos, dá o bónus de nível, avança o streak, grava as
       // estatísticas e dá o XP do Season Pass (anigma_reclamar_jogo, 04_batota.sql)
@@ -907,6 +962,9 @@ export function iniciarMotor(CFG, DADOS) {
     $('btnPartilhar').addEventListener('click', () => partilhar($('btnPartilhar')));
     $('avisoJogo').addEventListener('click', (e) => { if (e.target.closest('[data-recarregar]')) location.reload(); });
     window.addEventListener('online', () => { if (gravador.falhou()) gravador.guardar(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && pronto && !verificarFecho()) juntarOGuardado();
+    });
     atualizarUI(); atualizarDicas(); atualizarEntrada();
     iniciarTimer();
     const porGravar = await carregarProgresso();

@@ -18,8 +18,21 @@ import { ANIGMA_SP_NIVEIS } from '../features/season-pass-nucleo.js';
 import { jogoDeHoje, passeProgresso, streakAtivo, unidadeDias } from '../core/formato.js';
 import { anigmaFalha } from '../ui/falha.js';
 import { arrancarPagina } from './comum.js';
+import { EVENTO_BONUS, atualizarBotaoConta } from '../core/auth.js';
 
 arrancarPagina();
+
+// O bónus diário corre ao mesmo tempo que o perfil se lê: pode chegar antes ou depois de este se
+// desenhar. Fica guardado e aplica-se por cima do streak e dos diamantes lidos.
+let bonusDeHoje = null;
+let diamantesLidos = null; // null: o perfil próprio ainda não está desenhado
+function mostrarBonusDeHoje() {
+  if (!bonusDeHoje || diamantesLidos === null) return;
+  preencherStreak(bonusDeHoje.streak);
+  const el = document.getElementById('pDiamonds');
+  if (el) el.textContent = Math.max(diamantesLidos, Number(bonusDeHoje.diamantes) || 0).toLocaleString();
+}
+document.addEventListener(EVENTO_BONUS, (e) => { bonusDeHoje = e.detail; mostrarBonusDeHoje(); });
 
 // ── Jogos de hoje: um cartão por jogo de JOGOS (um jogo novo aparece sozinho) ──
 const LISTA_JOGOS = Object.values(JOGOS);
@@ -297,6 +310,8 @@ async function carregarPerfilProprio(session) {
   setEl('pDiamonds', (profile.diamantes || 0).toLocaleString());
   // No perfil dos outros é o servidor que aplica esta regra (SQL 18)
   preencherStreak(streakAtivo(profile.current_streak, profile.last_streak_date));
+  diamantesLidos = profile.diamantes || 0;
+  mostrarBonusDeHoje();
   jogosHoje.forEach((j) => { setEl(`pPontos_${j.sufixo}`, j.pontos); setEl(`pTentativas_${j.sufixo}`, j.tentativas); });
   preencherPasse(profile.season_pass_level);
 
@@ -612,6 +627,7 @@ async function equiparAvatar(url, clickedElement) {
       oldHeaderAvatar.replaceWith(el);
     }
     atualizarConta({ avatar: anigmaAvatarUrl(url) });
+    await atualizarBotaoConta({ perfil: { avatar_url: url } });
   } catch (e) {
     console.error('Erro ao equipar avatar:', e);
     clickedElement.classList.remove('equipped');
@@ -656,6 +672,7 @@ async function equiparMoldura(id, item) {
     anigmaAplicarMoldura(document.querySelector('.profile-avatar-wrap'), id);
     anigmaAplicarMoldura(document.getElementById('headerUserAvatar'), id);
     atualizarConta({ moldura: id || '' }); // '' = sem moldura (null não mexe na cache)
+    await atualizarBotaoConta({ cosmeticos: { equipped_frame: id } });
   } catch (e) {
     console.error('Erro ao equipar moldura:', e);
     await anigmaAlert('Não foi possível equipar a moldura: ' + (e?.message || e));
@@ -760,6 +777,7 @@ async function equiparNameStyle(styleId, clickedElement) {
     await equiparNoServidor('estilo', styleId);
 
     aplicarEstiloNome(document.getElementById('pUsername'), styleId);
+    await atualizarBotaoConta({ perfil: { equipped_name_style: styleId } });
   } catch (e) {
     console.error('Erro ao equipar estilo:', e);
     clickedElement.classList.remove('equipped');

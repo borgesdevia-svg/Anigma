@@ -215,6 +215,10 @@
 /* Antes de o progresso ser lido não se joga */
 .jogo-carregar { margin-top: var(--s2); font-size: var(--fs-sm); color: var(--text-2); }
 
+/* Palpite errado com as características todas certas */
+.jogo-nota { margin-top: var(--s2); font-size: var(--fs-sm); font-weight: 600; color: #fde68a; }
+.jogo-nota:empty { display: none; }
+
 /* Ações: treino / novo / partilhar (discretas, como .btn-secondary/.btn-primary pequenos) */
 .jogo-acoes { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .btn-acao {
@@ -470,6 +474,7 @@ body.light-mode .guess-cell .arrow-up, body.light-mode .guess-cell .arrow-down {
    TEMA CLARO (o cabeçalho continua escuro: tem arte por trás)
    ═══════════════════════════════════════════════════════════ */
 body.light-mode .jogo-erro { color: #b91c1c; }
+body.light-mode .jogo-nota { color: #92400e; }
 body.light-mode .jogo-aviso { color: #92400e; background: #fffbeb; border-color: #fcd34d; }
 body.light-mode .game-search-box { background: #fff; }
 body.light-mode .btn-acao.ativo { color: #92400e; background: #fffbeb; border-color: #f59e0b; }

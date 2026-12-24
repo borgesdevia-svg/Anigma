@@ -3,9 +3,21 @@
 // falha. Sem DOM nem rede (quem grava é quem chama): usadas por motor.js e auth.js, testadas em
 // tests/progresso.test.js.
 
-import { hojeUTC } from './regras.js';
+import { hojeUTC, CARACTERISTICAS, CUSTO_TENTATIVA, MAX_TENTATIVAS } from './regras.js';
 
 export const diaMudou = (diaCarregado, agora = new Date()) => hojeUTC(agora) !== diaCarregado;
+
+// O que o dia escrito na linha da conta quer dizer, face ao dia em que o jogo carregou:
+// 'hoje'; 'anterior' (começa-se do zero); 'adiante' (só um dia à frente: este aparelho ou este
+// separador ficou para trás); 'sem-data' (vazia, ou mais de um dia no futuro: foi um aparelho com o
+// relógio adiantado que a escreveu, e não pode fechar o jogo até lá).
+export function situacaoDaLinha(dia, hoje) {
+  if (!dia) return 'sem-data';
+  if (dia === hoje) return 'hoje';
+  if (dia < hoje) return 'anterior';
+  const amanha = hojeUTC(new Date(Date.parse(`${hoje}T00:00:00Z`) + 86400000));
+  return dia > amanha ? 'sem-data' : 'adiante';
+}
 
 function lerJson(texto) {
   try { return JSON.parse(texto || 'null'); } catch (e) { return null; }
@@ -47,6 +59,34 @@ export function fundirProgresso(servidor, copia) {
     porGravar: dicasNovas || recebidoAqui,
   };
 }
+
+const iguais = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const mesmoEstado = (a, b) => iguais(nomes(a), nomes(b)) && iguais([...(a.dicas || [])].sort(), [...(b.dicas || [])].sort()) &&
+  !!a.jogoTerminado === !!b.jogoTerminado && !!a.claimFeito === !!b.claimFeito;
+
+// Outro separador pode ter avançado: junta o que está guardado com o que este separador tem (mesmo
+// dia e mesma conta). Um jogo acabado ou recebido manda; a meio, juntam-se os palpites dos dois.
+// mudou: este separador tem de mostrar outra coisa; porGravar: o guardado tem de ser atualizado.
+export function juntarSeparadores(guardado, aqui, { segredo, pontosIniciais }) {
+  const dicas = [...new Set([...(guardado.dicas || []), ...(aqui.dicas || [])])];
+  const fechado = (g) => !!(g.jogoTerminado || g.claimFeito);
+  const antes = nomes(guardado), daqui = nomes(aqui);
+  let gravado;
+  if (fechado(guardado)) gravado = { ...guardado, dicas, claimFeito: !!(guardado.claimFeito || aqui.claimFeito) };
+  else if (fechado(aqui) || antes.every((n) => daqui.includes(n))) gravado = { ...aqui, dicas };
+  else {
+    const palpites = [...antes, ...daqui.filter((n) => !antes.includes(n))];
+    gravado = {
+      palpites, dicas, tentativas: palpites.length, claimFeito: false,
+      pontos: Math.max(0, pontosIniciais - CUSTO_TENTATIVA * palpites.filter((n) => n !== segredo).length),
+      jogoTerminado: palpites.includes(segredo) || palpites.length >= MAX_TENTATIVAS,
+    };
+  }
+  return { gravado, mudou: !mesmoEstado(gravado, aqui), porGravar: !mesmoEstado(gravado, guardado) };
+}
+
+// Palpite errado com as seis características todas certas: há personagens iguais nas listas
+export const palpiteGemeo = (r) => r.nome !== 'correct' && CARACTERISTICAS.every((k) => r[k] === 'correct');
 
 // Corre um pedido com prazo: ao fim de «ms» é abortado e a promessa falha.
 export function comPrazo(pedir, ms) {

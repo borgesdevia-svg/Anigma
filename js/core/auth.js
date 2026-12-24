@@ -17,6 +17,9 @@ import { CHAVE_CONTA } from './config.js';
 // Caminhos absolutos: o site é servido na raiz do domínio
 const anigmaPrefixo = () => '/';
 
+// Avisa quem já desenhou a conta (o perfil) de que o bónus diário mudou o streak e os diamantes
+export const EVENTO_BONUS = 'anigma:bonus-diario';
+
 export function atualizarHeaderStats(diamantes, pontos) {
   const hPontos = document.getElementById('headerPontos');
   const hDiamantes = document.getElementById('headerDiamantes');
@@ -25,6 +28,12 @@ export function atualizarHeaderStats(diamantes, pontos) {
   if (hPontos && pontos !== null && pontos !== undefined) hPontos.textContent = Math.max(0, Number(pontos) || 0);
   if (hDiamantes && diamantes !== null && diamantes !== undefined) hDiamantes.textContent = Number(diamantes) || 0;
   atualizarConta({ pontos, diamantes }); // a página seguinte abre já com estes valores
+  // e a cópia partilhada da sessão: é dela que o cabeçalho se redesenha ao voltar ao separador
+  anigmaSessao().then(({ stats }) => {
+    if (!stats) return;
+    if (pontos !== null && pontos !== undefined) stats.pontos_totais = pontos;
+    if (diamantes !== null && diamantes !== undefined) stats.diamantes = diamantes;
+  });
 }
 
 function contaGuardada() {
@@ -125,6 +134,20 @@ function criarBotaoPerfil(dados, prefix) {
   }
   btnLogin.style.display = 'none';
   ligarMenuConta(wrap, prefix, estavaAberto);
+}
+
+// Depois de equipar no perfil: acerta a cópia partilhada da sessão (é dela que o cabeçalho se
+// redesenha ao voltar ao separador), o botão da conta e a cache que abre a página seguinte.
+export async function atualizarBotaoConta({ perfil = {}, cosmeticos = {} }) {
+  const sessao = await anigmaSessao();
+  const { profile, stats } = sessao;
+  if (!profile) return;
+  Object.assign(profile, perfil);
+  if (Object.keys(cosmeticos).length) sessao.cosmetics = Object.assign(sessao.cosmetics || {}, cosmeticos);
+  const dados = dadosDoBotao(profile, sessao.cosmetics);
+  criarBotaoPerfil(dados, anigmaPrefixo());
+  if (stats) guardarConta({ uid: profile.id, ...dados, pontos: Math.max(0, Number(stats.pontos_totais) || 0), diamantes: Number(stats.diamantes) || 0 });
+  else atualizarConta({ ...dados, estilo: dados.estilo || '', moldura: dados.moldura || '' }); // '' tira; null não mexia
 }
 
 // Menu «O meu perfil / Sair» do botão da conta. Liga-se uma só vez a cada botão.
@@ -234,6 +257,7 @@ function aplicarStreakDiario(userId, stats) {
         if (r.ja_recebido) return;
         stats.diamantes = r.diamantes ?? stats.diamantes;
         stats.current_streak = r.streak; stats.last_streak_date = hoje;
+        document.dispatchEvent(new CustomEvent(EVENTO_BONUS, { detail: { streak: r.streak, diamantes: stats.diamantes } }));
         const msg = r.streak % 7 === 0
           ? `🎉 Bónus Semanal! (Dia ${r.streak})\n💎 Total: ${r.recompensa} Diamantes!`
           : `🔥 Daily Streak: Dia ${r.streak}!\n💎 Recebeste ${r.recompensa} Diamantes!`;

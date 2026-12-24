@@ -79,6 +79,7 @@ export function htmlPaginaJogo(CFG) {
             <div class="jogo-carregar" id="estadoCarga" role="status">A carregar o teu progresso…</div>
             <div class="search-suggestions" id="searchSuggestions" role="listbox" aria-label="Personagens sugeridos"></div>
             <div class="jogo-erro" id="erroPalpite" role="alert"></div>
+            <div class="jogo-nota" id="notaPalpite" role="status"></div>
             <div class="sr-only" id="anuncioJogo" aria-live="polite"></div>
           </div>
           <div class="jogo-acoes">
