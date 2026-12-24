@@ -54,6 +54,10 @@ export const JOGOS = {
   },
 };
 
+// Página do jogo aberta já em modo treino (o motor.js lê o parâmetro)
+export const enderecoTreino = (jogo) => `/jogos/${jogo.pagina}?modo=treino`;
+export const pedeTreino = (search) => new URLSearchParams(search).get('modo') === 'treino';
+
 export const EM_BREVE = [
   ['One Piece', 'One_Piece.webp'], ['JoJo', 'JoJos_Bizarre_Adventure.webp'],
   ['Hunter x Hunter', 'Hunter_x_Hunter.webp'], ['Attack on Titan', 'Attack_on_Titan.webp'],

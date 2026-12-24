@@ -4,6 +4,7 @@
 
 import { arrancarPagina } from './comum.js';
 import { supabaseClient, anigmaEpoca, anigmaSessao } from '../core/supabase.js';
+import { iniciarCartoes } from '../jogos/completos.js';
 import { anigmaCriarMedia } from '../core/util.js';
 import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
@@ -16,7 +17,7 @@ const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── Jogo do dia e contagem ──────────────────────────────────
 (function heroJogoDoDia() {
-  const cartoes = [...document.querySelectorAll('a.anime-card[data-jogo]')];
+  const cartoes = [...document.querySelectorAll('.anime-card[data-jogo]')];
   const btn = $('heroJogar');
   const txt = $('heroJogarTxt');
   if (btn && cartoes.length) {
@@ -179,8 +180,8 @@ const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Enter com um só jogo disponível encontrado: abre-o
   campo.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
-    const jogos = cartoes.filter((c) => !c.hidden && c.matches('a[href]'));
-    if (jogos.length === 1) { e.preventDefault(); location.href = jogos[0].href; }
+    const jogos = cartoes.filter((c) => !c.hidden && c.querySelector('.anime-abrir'));
+    if (jogos.length === 1) { e.preventDefault(); location.href = jogos[0].querySelector('.anime-abrir').href; }
   });
 })();
 
@@ -264,5 +265,6 @@ async function carregarPasse() {
   }
 }
 
+iniciarCartoes();
 carregarRanking();
 carregarPasse();

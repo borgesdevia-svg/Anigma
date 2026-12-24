@@ -16,6 +16,8 @@ import { verificarConquistas } from '../features/conquistas.js';
 import { anigmaToast } from '../ui/layout.js';
 import { comMoedas, textoComMoedas } from '../ui/moedas.js';
 import { IC, htmlPaginaJogo } from './pagina.js';
+import { pedeTreino } from './jogos.js';
+import { iniciarCartoes } from './completos.js';
 import IMAGENS from './dados/imagens.js';
 import {
   CUSTO_TENTATIVA, DICAS_GRATIS, TENTATIVAS_DICAS, MAX_TENTATIVAS, CARACTERISTICAS,
@@ -23,7 +25,7 @@ import {
 } from './regras.js';
 import {
   diaMudou, chaveDaCopia, copiaDoDia, uidGuardado, fundirProgresso, comPrazo, criarGravador,
-  CHAVE_PENDENTES, lerPendentes, somarPendentes, textoGuardadas, situacaoDaLinha, juntarSeparadores, palpiteGemeo,
+  CHAVE_PENDENTES, lerPendentes, somarPendentes, textoGuardadas, situacaoDaLinha, juntarSeparadores, palpiteGemeo, lerLinha,
 } from './progresso.js';
 
 const PRAZO_REDE = 8000; // cada pedido do progresso; passado isto, segue-se sem ele
@@ -155,8 +157,7 @@ export function iniciarMotor(CFG, DADOS) {
   }
 
   // ── Armazenamento remoto (game_state_*) ───────────────────
-  // palpites_<sufixo> guarda um objeto JSON com palpites, dicas e bónus.
-  // Gravações antigas (só a lista de palpites) continuam a ser lidas.
+  // palpites_<sufixo> guarda um objeto JSON com palpites, dicas e bónus (lido por lerLinha).
   function serializarRemoto(e) {
     return JSON.stringify({
       v: 2,
@@ -168,21 +169,7 @@ export function iniciarMotor(CFG, DADOS) {
     });
   }
 
-  function lerRemoto(linha) {
-    let extra = {};
-    try {
-      const bruto = linha[col('palpites')];
-      const parsed = typeof bruto === 'string' ? JSON.parse(bruto || '[]') : (bruto || []);
-      extra = Array.isArray(parsed) ? { palpites: parsed } : parsed;
-    } catch (e) { console.warn('[motor] Palpites guardados ilegíveis:', e); }
-    return {
-      ...extra,
-      pontos:        linha[col('pontos')] ?? PONTOS_INICIAIS,
-      tentativas:    linha[col('tentativas')] ?? undefined,
-      jogoTerminado: linha[col('jogo_terminado')] ?? false,
-      claimFeito:    linha[col('claim_feito')] ?? false,
-    };
-  }
+  const lerRemoto = (linha) => lerLinha(linha, CFG);
 
   function linhaInicial() {
     return {
@@ -453,6 +440,7 @@ export function iniciarMotor(CFG, DADOS) {
     $('btnModo').textContent    = treino ? 'Voltar ao desafio do dia' : 'Modo treino';
     $('btnModo').classList.toggle('ativo', treino);
     $('btnNovoTreino').hidden   = !treino;
+    if ($('estadoCarga')) $('estadoCarga').hidden = treino; // o treino não espera pelo progresso
     $('btnPartilhar').hidden    = estado.palpitesDados.length === 0;
     const ultimo = porNome(estado.palpitesDados.at(-1));
     $('notaPalpite').textContent = ultimo && palpiteGemeo(comparar(ultimo, secreto()))
@@ -967,8 +955,13 @@ export function iniciarMotor(CFG, DADOS) {
     $('searchInput').focus();
   }
 
+  // Tira o «?modo=treino» do endereço: recarregar volta a abrir o desafio do dia
+  function esquecerTreino() {
+    if (pedeTreino(location.search)) history.replaceState(history.state, '', location.pathname);
+  }
+
   function alternarModo() {
-    if (modo === 'treino') { modo = 'diario'; estado = diario; renderizarTudo(); }
+    if (modo === 'treino') { modo = 'diario'; estado = diario; esquecerTreino(); renderizarTudo(); }
     else novoTreino();
   }
 
@@ -995,7 +988,7 @@ export function iniciarMotor(CFG, DADOS) {
     $('btnModo').addEventListener('click', alternarModo);
     $('btnNovoTreino').addEventListener('click', novoTreino);
     $('btnPartilhar').addEventListener('click', () => partilhar($('btnPartilhar')));
-    $('avisoJogo').addEventListener('click', (e) => { if (e.target.closest('[data-recarregar]')) location.reload(); });
+    $('avisoJogo').addEventListener('click', (e) => { if (e.target.closest('[data-recarregar]')) { esquecerTreino(); location.reload(); } });
     window.addEventListener('online', () => { if (gravador.falhou()) gravador.guardar(); });
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState !== 'visible' || !pronto || verificarFecho()) return;
@@ -1005,6 +998,7 @@ export function iniciarMotor(CFG, DADOS) {
     });
     atualizarUI(); atualizarDicas(); atualizarEntrada();
     iniciarTimer();
+    if (pedeTreino(location.search)) novoTreino(); // botão «Treinar» dos cartões
     const porGravar = await carregarProgresso();
     pronto = true;
     $('estadoCarga')?.remove();
@@ -1013,6 +1007,7 @@ export function iniciarMotor(CFG, DADOS) {
   }
 
   desenharPagina();
+  iniciarCartoes(); // «Outros jogos»
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarJogo);
   else iniciarJogo();
 }

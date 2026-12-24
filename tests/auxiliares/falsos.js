@@ -12,6 +12,8 @@ export function repor() {
     tabelas: {},       // tabela → { data, error }
     rpc: () => ({ ok: true, data: {}, error: null }),
     pedidos: [],       // [{ nome, args }] de cada anigmaRpc
+    escritas: [],      // [{ tabela, tipo, valores }] de cada insert ou update
+    avisosSessao: [],  // quem ouve onAuthStateChange
     conquistas: null,  // o perfil que a página deu a verificarConquistas
   });
 }
@@ -19,10 +21,14 @@ repor();
 
 // ── supabase.js ──
 export const supabaseClient = {
-  auth: { getSession: async () => ({ data: { session: estado.session } }) },
+  auth: {
+    getSession: async () => ({ data: { session: estado.session } }),
+    onAuthStateChange: (f) => { estado.avisosSessao.push(f); },
+  },
   from(tabela) {
     const resposta = async () => estado.tabelas[tabela] || { data: null, error: null };
-    const q = { select: () => q, eq: () => q, maybeSingle: resposta, then: (bem, mal) => resposta().then(bem, mal) };
+    const escrever = (tipo) => (valores) => { estado.escritas.push({ tabela, tipo, valores }); return q; };
+    const q = { select: () => q, eq: () => q, lte: () => q, abortSignal: () => q, insert: escrever('insert'), update: escrever('update'), maybeSingle: resposta, then: (bem, mal) => resposta().then(bem, mal) };
     return q;
   },
 };
@@ -41,6 +47,7 @@ export const anigmaBoosterInfo = () => ({ ativo: false });
 export const EVENTO_BONUS = 'anigma:bonus-diario';
 export const atualizarHeaderStats = () => {};
 export const atualizarBotaoConta = async () => {};
+export const showLevelUpModal = () => {};
 
 // ── comum.js e conquistas.js ──
 export const arrancarPagina = () => {};

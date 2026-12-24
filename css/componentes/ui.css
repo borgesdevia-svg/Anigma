@@ -81,8 +81,9 @@
 .card-body { padding: var(--s4); }
 
 /* ── Cartão de anime (home e «Outros jogos» do motor) ───────────
-   <a class="anime-card"><div class="anime-thumb"><img><span class="badge-estado on">…</span></div>
-   <div class="anime-name">Nome</div></a> — imagem sempre 4:5 com object-fit: cover. */
+   <div class="anime-card" data-cartao="id do jogo"><a class="anime-abrir"><div class="anime-thumb"><img>
+   <span class="badge-estado on">…</span></div><div class="anime-name">Nome</div></a></div> — imagem
+   sempre 4:5 com object-fit: cover. js/jogos/completos.js junta .completo e o a.btn-treinar. */
 .anime-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s4); margin-bottom: var(--s7); }
 .anime-card {
   position: relative; display: block; border-radius: var(--r-lg); isolation: isolate;
@@ -101,15 +102,34 @@
   color: #fff; font-weight: 700; font-size: var(--fs-sm); text-align: center; line-height: 1.25;
   pointer-events: none;
 }
-a.anime-card:hover { transform: translateY(-4px); }
-a.anime-card:hover .anime-thumb { border-color: var(--accent-line); box-shadow: 0 14px 30px -12px var(--accent-glow); }
-a.anime-card:hover .anime-thumb img { transform: scale(1.06); }
-a.anime-card:focus-visible { outline-offset: 3px; border-radius: var(--r-lg); }
+.anime-abrir { display: block; border-radius: var(--r-lg); }
+.anime-card:not(.em-breve):hover { transform: translateY(-4px); }
+.anime-card:not(.em-breve):hover .anime-thumb { border-color: var(--accent-line); box-shadow: 0 14px 30px -12px var(--accent-glow); }
+.anime-card:not(.em-breve):hover .anime-thumb img { transform: scale(1.06); }
+.anime-abrir:focus-visible { outline-offset: 3px; border-radius: var(--r-lg); }
 .anime-card.em-breve { cursor: default; }
 .anime-card.em-breve .anime-thumb img { filter: grayscale(1) brightness(.55) contrast(1.05); }
 .anime-card.em-breve .anime-name { color: rgba(255, 255, 255, .78); }
 
-/* estado do cartão: disponível / em breve */
+/* Desafio de hoje terminado: foto acinzentada e «Treinar» por cima do fundo do cartão (sempre escuro,
+   por isso o amarelo é fixo nos dois fundos do site) */
+.anime-card.completo .anime-thumb img { filter: grayscale(.85) brightness(.7); }
+.anime-card.completo .anime-name { padding-bottom: 62px; }
+.btn-treinar {
+  position: absolute; left: 9px; right: 9px; bottom: 9px; z-index: 3;
+  display: flex; align-items: center; justify-content: center; min-height: 44px;
+  border-radius: var(--r-md); background: #ffd54a; color: #1a1300;
+  font-size: var(--fs-sm); font-weight: 700; transition: background .16s;
+}
+.btn-treinar:hover { background: #ffe07a; }
+.btn-treinar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: var(--r-md); }
+.anime-premio {
+  position: absolute; top: 38px; left: 8px; z-index: 3; padding: 3px 9px; border-radius: var(--r-pill);
+  background: rgba(8, 8, 8, .86); color: #ffd54a; border: 1px solid rgba(255, 213, 74, .5);
+  font-size: .7rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+}
+
+/* estado do cartão: disponível / completo / em breve */
 .badge-estado, .badge-new {
   position: absolute; top: 8px; left: 8px; z-index: 3;
   display: inline-flex; align-items: center; gap: 6px;
@@ -119,6 +139,8 @@ a.anime-card:focus-visible { outline-offset: 3px; border-radius: var(--r-lg); }
 }
 .badge-estado.on { background: rgba(6, 30, 16, .82); color: #a7f3c4; border: 1px solid rgba(52, 209, 122, .45); }
 .badge-estado.on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 209, 122, .2); }
+.badge-estado.feito { background: rgba(8, 8, 8, .86); color: #fff; border: 1px solid rgba(255, 255, 255, .5); }
+.badge-estado.feito::before { content: '✓'; content: '✓' / ''; }
 .badge-estado.soon, .badge-new { background: rgba(8, 8, 8, .8); color: rgba(255, 255, 255, .85); border: 1px solid rgba(255, 255, 255, .22); }
 
 /* Fila deslizável (scroll-snap horizontal). Em desktop pode ter setas (.rail-nav). */
@@ -234,7 +256,7 @@ body.light-mode .arrow-down { color: #b91c1c; }
    Botões ........ .btn + .btn-primary | .btn-secondary | .btn-ghost (+ .btn-sm | .btn-lg | .btn-icon | .btn-block)
    Secção ........ .section-head > .section-title (+ .section-sub) + .link-more
    Superfícies ... .panel (+ .panel-head > .panel-title) | .panel-feature | .card > .card-media + .card-body
-   Anime ......... .anime-card > .anime-thumb > img + .badge-estado.on|.soon ; .anime-name
+   Anime ......... .anime-card > .anime-thumb > img + .badge-estado.on|.feito|.soon ; .anime-name ; .btn-treinar
    Fila móvel .... .rail (scroll-snap; --rail-col define a largura de cada item)
    Etiquetas ..... .badge(-accent|-ok|-gold|-muted) · .chip(.green|.yellow|.red|-accent) · .pill · .dot.dot-live
    Pistas ........ .pista.pista-verde|.pista-amarelo|.pista-vermelho|.pista-vazia

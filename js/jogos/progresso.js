@@ -20,6 +20,24 @@ export function situacaoDaLinha(dia, hoje) {
   return dia > amanha ? 'futuro' : 'adiante';
 }
 
+// A linha game_state_* da conta, no formato da cópia local. palpites_<sufixo> guarda um objeto JSON
+// com palpites, dicas e bónus; as gravações antigas (só a lista de palpites) continuam a ser lidas.
+export function lerLinha(linha, { sufixo, pontosIniciais }) {
+  let extra = {};
+  try {
+    const bruto = linha[`palpites_${sufixo}`];
+    const lido = typeof bruto === 'string' ? JSON.parse(bruto || '[]') : (bruto || []);
+    extra = Array.isArray(lido) ? { palpites: lido } : lido;
+  } catch (e) { console.warn('[progresso] Palpites guardados ilegíveis:', e); }
+  return {
+    ...extra,
+    pontos:        linha[`pontos_${sufixo}`] ?? pontosIniciais,
+    tentativas:    linha[`tentativas_${sufixo}`] ?? undefined,
+    jogoTerminado: linha[`jogo_terminado_${sufixo}`] ?? false,
+    claimFeito:    linha[`claim_feito_${sufixo}`] ?? false,
+  };
+}
+
 function lerJson(texto) {
   try { return JSON.parse(texto || 'null'); } catch (e) { return null; }
 }

@@ -23,7 +23,7 @@ export const IC = {
 export function htmlPaginaJogo(CFG) {
   const capaJogo = JOGOS[CFG.id] ? CAPAS + JOGOS[CFG.id].capa : '';
   const outros = Object.entries(JOGOS).filter(([id]) => id !== CFG.id).map(([, j]) =>
-    `<a class="anime-card" href="${j.pagina}"><div class="anime-thumb"><img src="${CAPAS + j.capa}" alt="${escapar(j.nome)}" width="400" height="500" loading="lazy" decoding="async"><span class="badge-estado on">Disponível</span></div><div class="anime-name">${escapar(j.nome)}</div></a>`);
+    `<div class="anime-card" data-cartao="${j.id}"><a class="anime-abrir" href="${j.pagina}"><div class="anime-thumb"><img src="${CAPAS + j.capa}" alt="${escapar(j.nome)}" width="400" height="500" loading="lazy" decoding="async"><span class="badge-estado on">Disponível</span></div><div class="anime-name">${escapar(j.nome)}</div></a></div>`);
   const breve = EM_BREVE.map(([nome, capa]) =>
     `<div class="anime-card em-breve" aria-disabled="true" title="Em breve"><div class="anime-thumb"><img src="${CAPAS + capa}" alt="${escapar(nome)}" width="400" height="500" loading="lazy" decoding="async"><span class="badge-estado soon">Em breve</span></div><div class="anime-name">${escapar(nome)}</div></div>`);
 

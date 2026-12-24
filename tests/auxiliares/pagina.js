@@ -33,18 +33,24 @@ export async function assentar() {
 let aberturas = 0;
 
 // t: o contexto do teste, para o relógio falso. html: caminho desde a raiz. modulo: nome em js/paginas.
-export async function abrirPagina(t, html, modulo, { search = '' } = {}) {
+// guardar: o que já está no localStorage antes de a página abrir.
+export async function abrirPagina(t, html, modulo, { search = '', guardar = {} } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const document = new Documento(fs.readFileSync(path.join(RAIZ, html), 'utf8'));
   const location = { search, pathname: `/${html}`, href: '', recargas: 0, reload() { this.recargas++; } };
+  const janela = new Documento(); // só para os eventos de window
+  const history = { state: null, replaceState(_, __, url) { location.search = url.includes('?') ? url.slice(url.indexOf('?')) : ''; } };
   Object.assign(globalThis, {
+    history,
     document, location,
-    window: { location, matchMedia: () => ({ matches: false, addEventListener() {} }) },
+    window: { location, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener: (n, f) => janela.addEventListener(n, f) },
     localStorage: guardado(), sessionStorage: guardado(),
     HTMLElement: Elemento,
     CSS: { escape: (v) => v },
     Image: class { set src(v) { queueMicrotask(() => this.onload?.()); } },
   });
+
+  for (const [k, v] of Object.entries(guardar)) localStorage.setItem(k, v);
 
   // Uma cópia nova do módulo por teste: os trincos e o estado da página começam do zero
   const url = pathToFileURL(path.join(RAIZ, 'js/paginas', `${modulo}.js`)).href;

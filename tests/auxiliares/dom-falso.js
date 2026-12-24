@@ -176,6 +176,7 @@ export class Elemento extends Alvo {
   insertAdjacentHTML(onde, html) {
     const nos = lerHtml(this.ownerDocument, html);
     if (onde === 'beforeend') this.append(...nos);
+    else if (onde === 'afterbegin') this.prepend(...nos);
     else if (onde === 'afterend') this.after(...nos);
     else throw new Error(`dom-falso: insertAdjacentHTML ${onde}`);
   }
