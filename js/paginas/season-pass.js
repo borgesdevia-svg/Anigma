@@ -195,15 +195,23 @@ function renderLevels() {
   marcarSetas();
 }
 
+// Ordem em que se mostram vários itens: o banner é o prémio maior e vem primeiro; os títulos ocupam a
+// linha toda e vão para o fim
+const PESO = { banner: -1, title: 1 };
+const porDestaque = itens => [...itens].sort((a, b) => (PESO[a.type] || 0) - (PESO[b.type] || 0));
+
 function cartaoRecompensa(rew, lv, isPrem, unlocked, claimed) {
   const plano = `<span class="sp-rew-plano">${isPrem ? 'Premium' : 'Grátis'}</span>`;
   const classe = `sp-rew${isPrem ? ' sp-rew-prem' : ''}${claimed ? ' claimed' : ''}`;
   if (!temAlgo(rew)) return `<div class="${classe}">${plano}<span class="sp-rew-vazio">Sem recompensa</span></div>`;
 
-  const { itens } = rew;
+  const itens = porDestaque(rew.itens);
+  const comBanner = itens.length > 1 && itens[0].type === 'banner';
   const nome = itens.length ? itens.map(nomeCosmetico).join(', ') : `${rew.d} diamantes`;
-  // Um item: nome e tipo (o título já se lê no desenho). Vários: só os tipos, que o cartão é estreito
+  // Um item: nome e tipo (o título já se lê no desenho). Vários: só os tipos, que o cartão é estreito;
+  // se houver um banner, também o nome dele
   const legenda = !itens.length ? `<span class="sp-rew-nome">${rew.d} diamantes</span>`
+    : comBanner ? `<span class="sp-rew-nome">${anigmaEscape(nomeCosmetico(itens[0]))}</span><span class="sp-rew-extra">${anigmaEscape(itens.map(c => nomeTipo(c.type)).join(' + '))}</span>`
     : itens.length > 1 ? `<span class="sp-rew-nome">${anigmaEscape(itens.map(c => nomeTipo(c.type)).join(' + '))}</span>`
     : itens[0].type === 'title' ? '<span class="sp-rew-nome">Título</span>'
     : `<span class="sp-rew-nome">${anigmaEscape(nome)}</span><span class="sp-rew-extra">${anigmaEscape(nomeTipo(itens[0].type))}</span>`;
@@ -225,8 +233,7 @@ function cartaoRecompensa(rew, lv, isPrem, unlocked, claimed) {
 function desenharArte(el, rew) {
   if (!rew.itens.length) { el.appendChild(imagemDiamantes(rew.d)); return; }
   el.classList.toggle('sp-arte-varias', rew.itens.length > 1);
-  // Os títulos ocupam a linha toda: vão para o fim
-  el.append(...[...rew.itens].sort((a, b) => (a.type === 'title') - (b.type === 'title')).map(desenharItem));
+  el.append(...porDestaque(rew.itens).map(desenharItem));
 }
 
 function imagem(src) {
@@ -418,7 +425,7 @@ function _spToast(icon, title, sub, ms) {
 function mostrarToast(rew) {
   const icons = { avatar: '🖼️', title: '🏷️', style: '✨', frame: '🪟', banner: '🎴' };
   let icon = '💎', title = 'Recompensa Recebida!', sub = '';
-  const [item, ...outros] = rew.itens;
+  const [item, ...outros] = porDestaque(rew.itens);
   if (item) {
     icon = icons[item.type] || '🎁';
     title = nomeCosmetico(item);

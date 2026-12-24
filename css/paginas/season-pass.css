@@ -110,6 +110,14 @@ html.com-sessao .sp-guest-wall { display: none; }
 .sp-rew-prem { min-height: 264px; border-top: 1px solid var(--sp-ouro-linha); background: var(--sp-ouro-fundo); }
 .sp-rew-plano { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
 .sp-rew-prem .sp-rew-plano { color: var(--sp-ouro); }
+/* As metades têm a mesma altura em todos os cartões, a da mais cheia (o nível 75): nada fica cortado e as
+   divisões continuam alinhadas. Um browser sem subgrid deixa crescer só a metade cheia. */
+.sp-rew-prem { flex: 1 0 auto; }
+@supports (grid-template-rows: subgrid) {
+  .sp-levels-inner { grid-template-rows: repeat(4, auto); row-gap: 0; }
+  .sp-level-cell { display: grid; grid-row: span 4; grid-template: subgrid / minmax(0, 1fr); }
+  .sp-cartao { display: grid; grid-row: span 3; grid-template: subgrid / minmax(0, 1fr); }
+}
 /* O item verdadeiro (desenharItem, season-pass.js). A caixa tem sempre a mesma altura, para os nomes alinharem */
 .sp-rew-arte { flex-shrink: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; width: 100%; min-height: 84px; margin: 6px 0 8px; }
 .sp-arte-img { width: 72px; height: 72px; object-fit: contain; }
@@ -128,6 +136,11 @@ html.com-sessao .sp-guest-wall { display: none; }
 .sp-arte-estilo { max-width: 100%; padding: 8px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
 .sp-arte-varias { gap: 14px 22px; margin-top: 14px; }
 .sp-arte-varias .sp-arte-avatar { width: 42px; height: 42px; }
+/* Banner com outros itens (o prémio final): enche a metade de lado a lado, com moldura dourada */
+.sp-arte-varias .sp-arte-banner {
+  flex: 0 0 calc(100% + 8px); width: calc(100% + 8px); margin: 0 -4px; aspect-ratio: 16 / 8;
+  border: 2px solid var(--sp-ouro); box-shadow: 0 4px 18px rgba(242, 178, 62, 0.35);
+}
 .sp-rew-nome { font-size: var(--fs-sm); font-weight: 700; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .sp-rew-extra { font-size: var(--fs-xs); color: var(--text-2); }
 .sp-rew-pe { flex-shrink: 0; margin-top: auto; padding-top: 10px; min-height: 42px; display: grid; place-items: center; width: 100%; }
@@ -216,7 +229,7 @@ html.com-sessao .sp-guest-wall { display: none; }
 
 /* ── Toast do passe ── */
 .sp-toast {
-  position: fixed; bottom: 28px; left: 50%; z-index: 9999; min-width: 240px; max-width: calc(100vw - 32px);
+  position: fixed; bottom: 28px; left: 50%; z-index: 9999; min-width: 240px; width: max-content; max-width: min(560px, calc(100vw - 32px));
   transform: translateX(-50%) translateY(20px); opacity: 0;
   padding: var(--s4) var(--s5); text-align: center; border-radius: var(--r-lg);
   background: var(--panel-solid); border: 1px solid rgba(139, 92, 246, 0.5); box-shadow: var(--shadow-3);
