@@ -8,6 +8,7 @@ import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { anigmaNivelInfo, anigmaNivel } from '../core/nivel.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
 import { anigmaIcone } from '../ui/layout.js';
+import { unidadeDias } from '../core/formato.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
@@ -27,10 +28,11 @@ let rankingPedido = 0;
 let rankingEpoca = null; // número da época (catálogo), para o selo ★ S<n>
 let animarPodio = true;  // o pódio só anima na primeira carga e ao mudar de separador
 let meuId = null;       // jogador com sessão: a linha dele fica realçada (só apresentação)
+let desenhado = '';     // o que está à vista (separador e dados)
 
 // Texto da última coluna (e do pódio) para a aba atual
 function rankingValor(p, curto) {
-  if (rankingTab === 'streak') return `${p.current_streak.toLocaleString('pt-PT')} dias`;
+  if (rankingTab === 'streak') return `${p.current_streak.toLocaleString('pt-PT')} ${unidadeDias(p.current_streak)}`;
   if (rankingTab === 'nivel') {
     const info = anigmaNivelInfo(p.pontos_totais);
     return curto ? `${Math.floor(info.pct)}% p/ nível ${info.nivel + 1}` : `${Math.floor(info.pct)}% para o nível ${info.nivel + 1}`;
@@ -76,9 +78,14 @@ async function carregarRanking() {
       equipped_frame: p.equipped_frame || null, // só vem depois do 12_molduras.sql
     }));
 
-    renderRanking(lista);
-    renderPodio(lista);
-    mostrarMinhaPosicao(lista);
+    // Igual ao que já está à vista: não se redesenha, para o foco do teclado ficar onde está
+    const agora = JSON.stringify([rankingTab, rankingEpoca, meuId, lista]);
+    if (agora !== desenhado || !rankingBody.querySelector('.ranking-row')) {
+      renderRanking(lista);
+      renderPodio(lista);
+      mostrarMinhaPosicao(lista);
+      desenhado = agora;
+    }
     ligarPolling();
 
   } catch (e) {
@@ -138,7 +145,7 @@ function renderRanking(data) {
     row.appendChild(posCol);
 
     // ── Coluna utilizador ──
-    const avatarEl = anigmaCriarMedia(profile.avatar_url, 'rank-avatar' + (isPrem ? ' rank-avatar-prem' : ''), 'Avatar');
+    const avatarEl = anigmaCriarMedia(profile.avatar_url, 'rank-avatar' + (isPrem ? ' rank-avatar-prem' : ''), 'Avatar', { adiar: true });
 
     const usernameSpan = document.createElement('span');
     usernameSpan.className = 'rank-username';

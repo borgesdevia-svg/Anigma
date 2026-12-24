@@ -14,6 +14,9 @@ import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { AVATARES_PASSE, MOLDURAS, molduraValida } from '../features/passe-cosmeticos.js';
 import { criarBannerPasse } from '../ui/premium-banner.js';
 import { CAPAS, JOGOS } from '../jogos/jogos.js';
+import { ANIGMA_SP_NIVEIS } from '../features/season-pass-nucleo.js';
+import { jogoDeHoje, passeProgresso, unidadeDias } from '../core/formato.js';
+import { anigmaFalha } from '../ui/falha.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
@@ -33,12 +36,13 @@ function desenharJogosHoje() {
 }
 desenharJogosHoje();
 
-// Pontos e tentativas de cada jogo. Sem linha, ou se a tabela do jogo ainda não existir no
-// servidor, esse jogo fica com «--» e os outros não são afetados.
+// Pontos e tentativas de hoje em cada jogo (a linha guarda o último dia jogado). Sem linha, sem
+// jogo hoje, ou se a tabela do jogo ainda não existir no servidor, esse jogo fica com «--» e os
+// outros não são afetados.
 async function lerJogosHoje(uid) {
   return Promise.all(LISTA_JOGOS.map(async ({ tabela, sufixo }) => {
-    const { data } = await supabaseClient.from(tabela).select(`pontos_${sufixo},tentativas_${sufixo}`).eq('user_id', uid).maybeSingle();
-    return { sufixo, pontos: data?.[`pontos_${sufixo}`] ?? '--', tentativas: data?.[`tentativas_${sufixo}`] ?? '--' };
+    const { data } = await supabaseClient.from(tabela).select(`pontos_${sufixo},tentativas_${sufixo},ultimo_jogo_${sufixo}`).eq('user_id', uid).maybeSingle();
+    return jogoDeHoje(data, sufixo);
   }));
 }
 
@@ -127,6 +131,20 @@ function preencherNivel(totalPoints) {
   setEl('pNextLevel', info.nivel + 1);
 }
 
+function preencherStreak(dias) {
+  document.getElementById('pStreak').textContent = dias || 0;
+  document.getElementById('pStreakUnidade').textContent = unidadeDias(dias || 0);
+}
+
+// Cartão «Passe da época»: nível, barra e texto saem do mesmo número
+function preencherPasse(valor) {
+  const { nivel, pct, texto } = passeProgresso(valor, ANIGMA_SP_NIVEIS);
+  document.getElementById('pSpLevel').textContent = nivel;
+  document.getElementById('pSpBar').style.width = `${pct}%`;
+  document.getElementById('pSpBarWrap').setAttribute('aria-valuenow', String(nivel));
+  document.getElementById('pSpBarTxt').textContent = texto;
+}
+
 async function carregarPerfilPublico(username) {
   // Esconder tabs e controlos de edição
   const tabsNav = document.querySelector('.perfil-tabs-nav');
@@ -144,11 +162,10 @@ async function carregarPerfilPublico(username) {
     const rpc = await anigmaRpc('anigma_perfil_publico', { p_username: username });
     if (!rpc.ok) throw rpc.error;
     const profileData = rpc.data;
-    if (!profileData) throw new Error('Perfil não encontrado');
+    if (!profileData) { mostrarNaoExiste(main, username); return; }
 
     const bannerUrl = profileData.banner_url || null;
     const isPrem = profileData.season_pass_premium === true;
-    const spLv = profileData.season_pass_level || 1;
     const stats = { pontos_totais: profileData.pontos_totais, current_streak: profileData.current_streak, plano_pago: profileData.plano_pago };
     const totalPoints = stats.pontos_totais || 0;
 
@@ -178,9 +195,12 @@ async function carregarPerfilPublico(username) {
     // Os dados de jogo (game_state_*) são privados (só o dono os lê): mostram "—"
     const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     setEl('pPoints', totalPoints.toLocaleString());
-    setEl('pStreak', stats.current_streak || 0);
+    preencherStreak(stats.current_streak);
     LISTA_JOGOS.forEach(({ sufixo }) => { setEl(`pPontos_${sufixo}`, '—'); setEl(`pTentativas_${sufixo}`, '—'); });
-    setEl('pSpLevel', spLv);
+    preencherPasse(profileData.season_pass_level);
+    // Os diamantes também são privados: sem o cartão, em vez de um 0 que não é verdade
+    document.querySelector('.stat-gems').remove();
+    document.querySelector('.stats-grid').classList.add('is-publico');
 
     aplicarEstiloNome(usernameEl, profileData.equipped_name_style, profileData.username);
 
@@ -191,16 +211,21 @@ async function carregarPerfilPublico(username) {
     main.appendChild(backRow);
 
   } catch (e) {
-    if (e && e.message !== 'Perfil não encontrado') console.error('Erro ao carregar perfil público:', e);
-    main.innerHTML = `
-      <div class="perfil-vazio panel">
-        <span class="perfil-vazio-ico">${anigmaIcone('search')}</span>
-        <h1>Utilizador não encontrado</h1>
-        <p id="pNaoEncontrado"></p>
-        <a href="index.html" class="btn btn-secondary">${anigmaIcone('chevronLeft')} Voltar ao início</a>
-      </div>`;
-    document.getElementById('pNaoEncontrado').textContent = `O utilizador "${username}" não existe.`;
+    console.error('Erro ao carregar perfil público:', e);
+    anigmaFalha(main, 'Não foi possível carregar o perfil');
   }
+}
+
+// Só quando o servidor respondeu e não há ninguém com esse nome
+function mostrarNaoExiste(main, username) {
+  main.innerHTML = `
+    <div class="perfil-vazio panel">
+      <span class="perfil-vazio-ico">${anigmaIcone('search')}</span>
+      <h1>Utilizador não encontrado</h1>
+      <p id="pNaoEncontrado"></p>
+      <a href="index.html" class="btn btn-secondary">${anigmaIcone('chevronLeft')} Voltar ao início</a>
+    </div>`;
+  document.getElementById('pNaoEncontrado').textContent = `O utilizador "${username}" não existe.`;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -216,8 +241,9 @@ async function carregarPerfilProprio(session) {
     supabaseClient.from('season_pass').select('season_pass_premium, season_pass_level').eq('user_id', uid).maybeSingle(),
   ]);
 
-  if (!profileRes.data) {
-    document.querySelector('.perfil-main').innerHTML = `<div class="perfil-vazio panel"><span class="perfil-vazio-ico">${anigmaIcone('alert')}</span><h1>Erro ao carregar o perfil</h1><p>Tenta novamente daqui a pouco.</p></div>`;
+  // Uma leitura falhada não é uma conta sem nada: mostrar 0 diamantes e tudo bloqueado enganava
+  if ([profileRes, statsRes, cosmeticsRes, spRes].some((r) => r.error) || !profileRes.data) {
+    anigmaFalha(document.querySelector('.perfil-main'), 'Não foi possível carregar o perfil');
     return;
   }
 
@@ -269,18 +295,9 @@ async function carregarPerfilProprio(session) {
   const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setEl('pPoints', totalPoints.toLocaleString());
   setEl('pDiamonds', (profile.diamantes || 0).toLocaleString());
-  setEl('pStreak', profile.current_streak || 0);
+  preencherStreak(profile.current_streak);
   jogosHoje.forEach((j) => { setEl(`pPontos_${j.sufixo}`, j.pontos); setEl(`pTentativas_${j.sufixo}`, j.tentativas); });
-  setEl('pSpLevel', profile.season_pass_level);
-  // Barra de progresso do passe (só apresentação; 75 níveis por época)
-  {
-    const nivelSp = Math.max(1, Math.min(75, Number(profile.season_pass_level) || 1));
-    const barSp = document.getElementById('pSpBar');
-    if (barSp) barSp.style.width = Math.round((nivelSp / 75) * 100) + '%';
-    const wrapSp = document.getElementById('pSpBarWrap');
-    if (wrapSp) wrapSp.setAttribute('aria-valuenow', String(nivelSp));
-    setEl('pSpBarTxt', nivelSp + ' / 75 níveis');
-  }
+  preencherPasse(profile.season_pass_level);
 
   // Avatar atual
   const currentAvatar = anigmaAvatarUrl(profile.avatar_url);

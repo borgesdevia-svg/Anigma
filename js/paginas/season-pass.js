@@ -8,7 +8,8 @@ import { anigmaCriarBanner } from '../features/banners.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
 import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { nomeCosmetico, nomeTipo } from '../features/passe-cosmeticos.js';
-import { anigmaToast, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
+import { anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
+import { anigmaFalha } from '../ui/falha.js';
 import { ANIGMA_SP_NIVEIS, ANIGMA_SP_XP_POR_NIVEL, anigmaSpNivel } from '../features/season-pass-nucleo.js';
 import { textoComMoedas } from '../ui/moedas.js';
 import { JOGOS, CAPAS } from '../jogos/jogos.js';
@@ -72,13 +73,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Até aqui o CSS mostrou o bloco provável (html.com-sessao); agora decide a sessão verdadeira
   const sessao = await anigmaSessao();
   G.session = sessao.session;
-  wall.style.display = sessao.session ? 'none' : 'flex';
-  main.style.display = sessao.session ? 'block' : 'none';
-  if (!sessao.session) return;
-  const cat = await anigmaCatalogo();
-  if (!cat?.epoca) {
-    main.style.display = 'none';
-    anigmaToast('O Season Pass está indisponível de momento. Tenta mais tarde.', 'erro', 6000);
+  // Sem sessão por falha de rede não é o mesmo que ser convidado
+  const comSessao = !!sessao.session || sessao.falhou;
+  wall.style.display = comSessao ? 'none' : 'flex';
+  main.style.display = comSessao ? 'block' : 'none';
+  if (!comSessao) return;
+  const cat = sessao.falhou ? null : await anigmaCatalogo();
+  // Sem os dados da conta mostrava-se nível 1, 0 diamantes e nada recebido (ou a página em branco)
+  if (!cat?.epoca || !sessao.profile) {
+    main.classList.remove('a-carregar');
+    anigmaFalha(main, 'Não foi possível carregar o Season Pass');
     return;
   }
   usarCatalogoSP(cat);
@@ -94,7 +98,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     season_claimed_rewards: sp?.season_claimed_rewards ?? [],
   };
 
-  if (!p.id) { main.style.display = 'none'; return; }
   G.profile = p;
   G.isPrem = p.season_pass_premium;
   G.xp = p.season_pass_xp;
@@ -540,16 +543,16 @@ function irParaCompra() {
 
 let _spAComprar = false;
 async function comprarPremGemas() {
-  if (!G.session) { await anigmaAlert('Precisas de fazer login.'); return; }
-  if (_spAComprar) return;
-  if (spTerminou()) { await anigmaAlert('A época já terminou: o Premium desta época já não está à venda.'); return; }
-  const custo = SP.price_gems, atual = G.profile?.diamantes || 0;
-  if (atual < custo) { await anigmaAlert(`Precisas de ${custo.toLocaleString()} 💎.\nTens ${atual.toLocaleString()} 💎.`); return; }
-  const ok = await anigmaConfirm(`Comprar Premium por ${custo.toLocaleString()} 💎?\nFicarás com ${(atual - custo).toLocaleString()} 💎.`);
-  if (!ok) return;
-
-  _spAComprar = true;
+  if (_spAComprar || G.isPrem) return; // já comprado: a página ainda vai recarregar
+  _spAComprar = true; // antes de qualquer espera: um clique duplo abria duas confirmações
   try {
+    if (!G.session) { await anigmaAlert('Precisas de fazer login.'); return; }
+    if (spTerminou()) { await anigmaAlert('A época já terminou: o Premium desta época já não está à venda.'); return; }
+    const custo = SP.price_gems, atual = G.profile?.diamantes || 0;
+    if (atual < custo) { await anigmaAlert(`Precisas de ${custo.toLocaleString()} 💎.\nTens ${atual.toLocaleString()} 💎.`); return; }
+    const ok = await anigmaConfirm(`Comprar Premium por ${custo.toLocaleString()} 💎?\nFicarás com ${(atual - custo).toLocaleString()} 💎.`);
+    if (!ok) return;
+
     const rpc = await anigmaRpc('anigma_comprar', { p_item: 'sp_premium' });
     if (rpc.ok) {
       G.profile.diamantes = rpc.data?.diamantes ?? (atual - custo);

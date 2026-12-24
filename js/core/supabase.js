@@ -17,20 +17,25 @@ export const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
 // página, reutilizado por auth.js, Season Pass e jogos. anigmaSessao(true) refaz.
 // Os objetos devolvidos são partilhados: quem atualiza um valor (ex.: diamantes) atualiza
 // para todos. Volta a carregar quando a sessão muda (entrar/sair).
+// «falhou»: alguma leitura deu erro (rede ou servidor), por isso um null não quer dizer «não tem».
 let _anigmaSessao = null;
 export function anigmaSessao(forcar) {
   if (_anigmaSessao && !forcar) return _anigmaSessao;
   _anigmaSessao = (async () => {
     const c = supabaseClient;
-    const vazia = { session: null, profile: null, stats: null, cosmetics: null, seasonPass: null };
-    let session;
-    try { session = (await c.auth.getSession()).data?.session || null; } catch (e) { session = null; }
-    if (!session) return vazia;
+    const vazia = { session: null, profile: null, stats: null, cosmetics: null, seasonPass: null, falhou: false };
+    let session, falhou;
+    try {
+      const r = await c.auth.getSession();
+      session = r.data?.session || null;
+      falhou = !!r.error;
+    } catch (e) { session = null; falhou = true; }
+    if (!session) return { ...vazia, falhou };
     const uid = session.user.id;
     const linha = (q) => q.maybeSingle().then((r) => {
-      if (r.error) console.warn('[sessão]', r.error.message);
+      if (r.error) { falhou = true; console.warn('[sessão]', r.error.message); }
       return r.data || null;
-    }, () => null);
+    }, () => { falhou = true; return null; });
     const [profile, stats, cosmetics, seasonPass] = await Promise.all([
       linha(c.from('profiles').select('id,username,avatar_url,equipped_title,equipped_name_style').eq('id', uid)),
       linha(c.from('profile_stats').select('diamantes,pontos_totais,current_streak,last_streak_date,plano_pago,xp_boost_active,xp_boost_multiplier,xp_boost_expires_at').eq('user_id', uid)),
@@ -40,7 +45,7 @@ export function anigmaSessao(forcar) {
     ]);
     // Booster: a cache local acompanha sempre o servidor (único sítio que a escreve ao carregar)
     if (stats) anigmaGuardarBooster(stats.xp_boost_multiplier, stats.xp_boost_active ? stats.xp_boost_expires_at : null);
-    return { session, profile, stats, cosmetics, seasonPass };
+    return { session, profile, stats, cosmetics, seasonPass, falhou };
   })();
   return _anigmaSessao;
 }
