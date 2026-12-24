@@ -268,6 +268,7 @@ async function carregarPerfilProprio(session) {
     season_pass_premium: spRes.data?.season_pass_premium ?? false,
     season_pass_level: spRes.data?.season_pass_level ?? 1,
     plano_pago: statsRes.data?.plano_pago ?? false,
+    id: uid, // o da conta: as tabelas acima podem ter um «id» seu, e as conquistas pagam a «profile.id»
   };
 
   // Mostrar controlos de edição (usar classe em vez de inline style)

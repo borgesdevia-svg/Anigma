@@ -12,6 +12,7 @@ export function repor() {
     tabelas: {},       // tabela → { data, error }
     rpc: () => ({ ok: true, data: {}, error: null }),
     pedidos: [],       // [{ nome, args }] de cada anigmaRpc
+    conquistas: null,  // o perfil que a página deu a verificarConquistas
   });
 }
 repor();
@@ -44,4 +45,4 @@ export const atualizarBotaoConta = async () => {};
 // ── comum.js e conquistas.js ──
 export const arrancarPagina = () => {};
 export const renderAchievements = () => {};
-export const verificarConquistas = async () => {};
+export const verificarConquistas = async (perfil) => { estado.conquistas = perfil; };

@@ -53,6 +53,7 @@ test('perfil de outro: sem cartão de diamantes, sem jogos de hoje e com o passe
   assert.equal(texto('#pSpLevel'), '12');
   assert.equal(texto('#pStreakUnidade'), 'dia');
   assert.deepEqual(valores(), oito('—'));
+  assert.equal(estado.conquistas, null); // no perfil de outro não se ganham conquistas
 });
 
 function contaPropria() {
@@ -69,6 +70,15 @@ test('o meu perfil mostra os meus diamantes, e um streak parado a 0', async (t) 
   const { texto } = await abrirPerfil(t);
   assert.equal(texto('#pDiamonds'), (4321).toLocaleString());
   assert.equal(texto('#pStreak'), '0');
+});
+
+// As conquistas pagam à conta de «profile.id»: tem de ser a dela, e não a linha de outra tabela
+test('o meu perfil: o «id» das estatísticas e dos cosméticos não passa por cima do da conta', async (t) => {
+  contaPropria();
+  estado.tabelas.profile_stats.data.id = 'linha-stats';
+  estado.tabelas.profile_cosmetics.data.id = 'linha-cosmeticos';
+  await abrirPerfil(t);
+  assert.equal(estado.conquistas.id, 'u1');
 });
 
 for (const tabela of ['profiles', 'profile_stats', 'profile_cosmetics', 'season_pass']) {
