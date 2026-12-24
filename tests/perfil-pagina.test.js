@@ -1,0 +1,71 @@
+// O perfil (js/paginas/perfil.js): «não existe» não é o mesmo que «não foi possível carregar», e o
+// perfil de outro jogador não mostra o que é privado.
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { abrirPagina } from './auxiliares/pagina.js';
+import { estado, repor } from './auxiliares/falsos.js';
+
+beforeEach(repor);
+
+const abrirPerfil = (t, search) => abrirPagina(t, 'perfil.html', 'perfil', { search });
+const deOutro = (t) => abrirPerfil(t, '?username=Rui');
+
+test('perfil de outro que não existe: diz que não existe, sem «Tentar outra vez»', async (t) => {
+  estado.session = null;
+  estado.rpc = () => ({ ok: true, data: null, error: null });
+  const { document, texto } = await deOutro(t);
+  assert.equal(texto('.perfil-main h1'), 'Utilizador não encontrado');
+  assert.equal(document.querySelector('.falha'), null);
+});
+
+test('perfil de outro que não se consegue ler: falha, e não «não existe»', async (t) => {
+  estado.session = null;
+  estado.rpc = () => ({ ok: false, data: null, error: { message: 'sem rede' } });
+  t.mock.method(console, 'error', () => {});
+  const { texto } = await deOutro(t);
+  assert.equal(texto('.falha h1'), 'Não foi possível carregar o perfil');
+  assert.equal(texto('.falha button'), 'Tentar outra vez');
+  assert.doesNotMatch(texto('.perfil-main'), /não existe|não encontrado/);
+});
+
+test('perfil de outro: sem cartão de diamantes, sem jogos de hoje e com o passe dele', async (t) => {
+  estado.session = null;
+  estado.rpc = () => ({
+    ok: true,
+    error: null,
+    data: { username: 'Rui', pontos_totais: 1200, current_streak: 1, season_pass_level: 12, diamantes: 999 },
+  });
+  const { document, texto } = await deOutro(t);
+  assert.equal(texto('#pUsername'), 'Rui');
+  assert.equal(document.querySelector('.stat-gems'), null);
+  assert.equal(document.getElementById('pDiamonds'), null);
+  assert.equal(texto('#pSpLevel'), '12');
+  assert.equal(texto('#pStreakUnidade'), 'dia');
+  for (const el of document.querySelectorAll('.stat-item-value')) assert.equal(el.textContent, '—');
+});
+
+function contaPropria() {
+  estado.tabelas = {
+    profiles: { data: { id: 'u1', username: 'Ana' }, error: null },
+    profile_stats: { data: { diamantes: 4321, current_streak: 9, last_streak_date: '2000-01-01' }, error: null },
+    profile_cosmetics: { data: {}, error: null },
+    season_pass: { data: { season_pass_level: 3 }, error: null },
+  };
+}
+
+test('o meu perfil mostra os meus diamantes, e um streak parado a 0', async (t) => {
+  contaPropria();
+  const { texto } = await abrirPerfil(t);
+  assert.equal(texto('#pDiamonds'), (4321).toLocaleString());
+  assert.equal(texto('#pStreak'), '0');
+});
+
+for (const tabela of ['profiles', 'profile_stats', 'profile_cosmetics', 'season_pass']) {
+  test(`o meu perfil com a leitura de ${tabela} a falhar: falha, e não uma conta a zeros`, async (t) => {
+    contaPropria();
+    estado.tabelas[tabela] = { data: null, error: { message: 'sem rede' } };
+    const { document, texto } = await abrirPerfil(t);
+    assert.equal(texto('.falha button'), 'Tentar outra vez');
+    assert.equal(document.getElementById('pDiamonds'), null);
+  });
+}
