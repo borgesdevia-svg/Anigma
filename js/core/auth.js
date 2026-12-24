@@ -11,7 +11,8 @@ import { textoComMoedas } from '../ui/moedas.js';
 import { criarBotaoConta } from '../ui/pre-pintura.js';
 import { NAME_STYLES } from '../features/estilos-nome.js';
 import { molduraValida } from '../features/passe-cosmeticos.js';
-import { CHAVE_PENDENTES, lerPendentes, desfechoPendentes } from '../jogos/progresso.js';
+import { CHAVE_PENDENTES, lerPendentes, desfechoPendentes, saldoDoCabecalho } from '../jogos/progresso.js';
+import { CHAVE_CONTA } from './config.js';
 
 // Caminhos absolutos: o site é servido na raiz do domínio
 const anigmaPrefixo = () => '/';
@@ -24,6 +25,22 @@ export function atualizarHeaderStats(diamantes, pontos) {
   if (hPontos && pontos !== null && pontos !== undefined) hPontos.textContent = Math.max(0, Number(pontos) || 0);
   if (hDiamantes && diamantes !== null && diamantes !== undefined) hDiamantes.textContent = Number(diamantes) || 0;
   atualizarConta({ pontos, diamantes }); // a página seguinte abre já com estes valores
+}
+
+function contaGuardada() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_CONTA) || 'null'); } catch (e) { return null; }
+}
+
+// Pontos e diamantes do que se leu da conta. Numa leitura falhada só se desenha: nada vai para a cache.
+function mostrarSaldo(uid, stats, falhou) {
+  const saldo = saldoDoCabecalho({ stats, falhou, conta: contaGuardada(), uid });
+  if (saldo.gravar) { atualizarHeaderStats(saldo.diamantes, saldo.pontos); return; }
+  const hStats = document.getElementById('headerStats');
+  const hPontos = document.getElementById('headerPontos');
+  const hDiamantes = document.getElementById('headerDiamantes');
+  if (hStats) hStats.style.display = 'flex';
+  if (hPontos) hPontos.textContent = saldo.pontos;
+  if (hDiamantes) hDiamantes.textContent = saldo.diamantes;
 }
 
 // A subida de nível e o bónus (10 💎 por nível) são do servidor (anigma_reclamar_jogo);
@@ -279,17 +296,20 @@ async function _atualizarHeader(session) {
 
   try {
     // Sessão partilhada (supabase.js): os mesmos dados servem o Season Pass e os jogos
-    const { profile, stats, cosmetics } = await anigmaSessao();
+    const { profile, stats, cosmetics, falhou } = await anigmaSessao();
 
     if (!profile) {
-      const tempProfile = {
-        username: session.user.user_metadata?.username || session.user.email?.split('@')[0] || 'Utilizador',
-        avatar_url: session.user.user_metadata?.avatar_url || null,
-        equipped_name_style: null,
-      };
-      limparConta(); // o nome provisório pode vir do e-mail: não se guarda
-      criarBotaoPerfil(dadosDoBotao(tempProfile), prefix);
-      atualizarHeaderStats(0, 0);
+      // Com uma falha de leitura, o que veio da cache desta conta continua a valer
+      if (!falhou || contaGuardada()?.uid !== session.user.id) {
+        const tempProfile = {
+          username: session.user.user_metadata?.username || session.user.email?.split('@')[0] || 'Utilizador',
+          avatar_url: session.user.user_metadata?.avatar_url || null,
+          equipped_name_style: null,
+        };
+        limparConta(); // o nome provisório pode vir do e-mail: não se guarda
+        criarBotaoPerfil(dadosDoBotao(tempProfile), prefix);
+      }
+      mostrarSaldo(session.user.id, stats, falhou);
       return;
     }
 
@@ -306,7 +326,7 @@ async function _atualizarHeader(session) {
     await aplicarRecompensasPendentes(session.user.id, stats);
     await aplicarStreakDiario(session.user.id, stats);
 
-    atualizarHeaderStats(stats?.diamantes || 0, stats?.pontos_totais || 0);
+    mostrarSaldo(profile.id, stats, falhou);
     if (btnLoja) btnLoja.style.display = 'inline-flex';
     if (btnSeasonPass) btnSeasonPass.style.display = 'inline-flex';
     if (hStats) hStats.style.display = 'flex';

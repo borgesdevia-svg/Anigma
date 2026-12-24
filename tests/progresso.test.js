@@ -7,7 +7,7 @@ import path from 'node:path';
 import { RAIZ } from './auxiliares/carregar.js';
 import {
   diaMudou, chaveDaCopia, copiaDoDia, uidGuardado, fundirProgresso, comPrazo, criarGravador, ESPERAS_GRAVACAO,
-  CONVIDADO, lerPendentes, somarPendentes, textoGuardadas, desfechoPendentes,
+  CONVIDADO, lerPendentes, somarPendentes, textoGuardadas, desfechoPendentes, saldoDoCabecalho,
 } from '../js/jogos/progresso.js';
 import { htmlPaginaJogo } from '../js/jogos/pagina.js';
 import { JOGOS } from '../js/jogos/jogos.js';
@@ -144,6 +144,20 @@ test('gravação: «parar» (o dia mudou) não volta a tentar', async () => {
   await agendados[0].f();
   assert.equal(agendados.length, 1);
   assert.equal(registo.recuperou, 0);
+});
+
+test('cabeçalho: uma leitura falhada não vira zero nem se grava', () => {
+  const conta = { uid: 'u1', pontos: 500, diamantes: 100 };
+  assert.deepEqual(saldoDoCabecalho({ stats: null, falhou: true, conta, uid: 'u1' }), { pontos: 500, diamantes: 100, gravar: false });
+  // cache de outra conta, ou sem cache
+  for (const c of [conta, null]) {
+    assert.deepEqual(saldoDoCabecalho({ stats: null, falhou: true, conta: c, uid: 'u2' }), { pontos: '—', diamantes: '—', gravar: false });
+  }
+  // zero de verdade: conta guardada com 0, ou leitura boa sem linha
+  assert.equal(saldoDoCabecalho({ stats: null, falhou: true, conta: { uid: 'u1', pontos: 0, diamantes: 0 }, uid: 'u1' }).diamantes, 0);
+  assert.deepEqual(saldoDoCabecalho({ stats: null, falhou: false, conta, uid: 'u1' }), { pontos: 0, diamantes: 0, gravar: true });
+  // veio a linha (mesmo que outra leitura tenha falhado): valem os valores dela
+  assert.deepEqual(saldoDoCabecalho({ stats: { pontos_totais: 7, diamantes: 3 }, falhou: true, conta, uid: 'u1' }), { pontos: 7, diamantes: 3, gravar: true });
 });
 
 test('convidado: soma o que está por entregar', () => {

@@ -605,8 +605,9 @@ export function iniciarMotor(CFG, DADOS) {
     const treino = modo === 'treino';
     $('resultIcon').textContent  = ganhou ? '🎉' : '😔';
     $('resultTitle').textContent = ganhou ? 'Acertaste!' : 'Não foi desta...';
+    const emTentativas = estado.tentativas === 1 ? '1 tentativa' : `${estado.tentativas} tentativas`;
     $('resultText').textContent  = ganhou
-      ? (treino ? `Encontraste em ${estado.tentativas} tentativa(s).` : `Encontraste em ${estado.tentativas} tentativa(s) com ${Math.max(0, estado.pontos)} pontos!`)
+      ? (treino ? `Encontraste em ${emTentativas}.` : `Encontraste em ${emTentativas} com ${Math.max(0, estado.pontos)} pontos!`)
       : `O personagem era: ${secreto().nome}`;
     // Convidado que já guardou: o que ainda está à espera neste browser (null: já saiu)
     const guardouConvidado = !treino && !sessao && estado.claimFeito && estado.diamantesPendentes > 0;

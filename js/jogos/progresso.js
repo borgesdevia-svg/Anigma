@@ -1,6 +1,7 @@
 // progresso.js — regras do progresso do dia: mudança de dia, cópia local, fusão com a conta,
-// gravação com novas tentativas e recompensas de convidado. Sem DOM nem rede (quem grava é quem
-// chama): usadas por motor.js e auth.js, testadas em tests/progresso.test.js.
+// gravação com novas tentativas, recompensas de convidado e saldo do cabeçalho quando a leitura
+// falha. Sem DOM nem rede (quem grava é quem chama): usadas por motor.js e auth.js, testadas em
+// tests/progresso.test.js.
 
 import { hojeUTC } from './regras.js';
 
@@ -93,6 +94,18 @@ export function criarGravador({ gravar, aoFalhar, aoRecuperar, esperas = ESPERAS
   }
 
   return { guardar, falhou: () => falhas > 0 };
+}
+
+// ── Saldo do cabeçalho ────────────────────────────────────
+// Um erro a ler não é um zero. stats: a linha de profile_stats (null se não veio); falhou: houve um
+// erro na leitura; conta: o que está na cache do cabeçalho. Na falha fica o último valor guardado
+// da mesma conta, ou «—», e não se grava nada.
+export function saldoDoCabecalho({ stats, falhou, conta, uid }) {
+  if (stats || !falhou) {
+    return { pontos: Math.max(0, Number(stats?.pontos_totais) || 0), diamantes: Number(stats?.diamantes) || 0, gravar: true };
+  }
+  const guardada = conta && conta.uid === uid ? conta : null;
+  return { pontos: guardada?.pontos ?? '—', diamantes: guardada?.diamantes ?? '—', gravar: false };
 }
 
 // ── Recompensas de convidado ──────────────────────────────
