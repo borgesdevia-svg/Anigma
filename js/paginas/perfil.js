@@ -26,8 +26,9 @@ arrancarPagina();
 // desenhar. Fica guardado e aplica-se por cima do streak e dos diamantes lidos.
 let bonusDeHoje = null;
 let diamantesLidos = null; // null: o perfil próprio ainda não está desenhado
+let uidDesenhado = null;
 function mostrarBonusDeHoje() {
-  if (!bonusDeHoje || diamantesLidos === null) return;
+  if (!bonusDeHoje || diamantesLidos === null || bonusDeHoje.uid !== uidDesenhado) return; // de outra conta
   preencherStreak(bonusDeHoje.streak);
   const el = document.getElementById('pDiamonds');
   if (el) el.textContent = Math.max(diamantesLidos, Number(bonusDeHoje.diamantes) || 0).toLocaleString();
@@ -311,6 +312,7 @@ async function carregarPerfilProprio(session) {
   // No perfil dos outros é o servidor que aplica esta regra (SQL 18)
   preencherStreak(streakAtivo(profile.current_streak, profile.last_streak_date));
   diamantesLidos = profile.diamantes || 0;
+  uidDesenhado = session.user.id;
   mostrarBonusDeHoje();
   jogosHoje.forEach((j) => { setEl(`pPontos_${j.sufixo}`, j.pontos); setEl(`pTentativas_${j.sufixo}`, j.tentativas); });
   preencherPasse(profile.season_pass_level);

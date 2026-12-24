@@ -102,6 +102,8 @@ export function iniciarMotor(CFG, DADOS) {
   let sessao = null;
   let armazenamento = 'local';       // 'local' | 'remoto'
   let linhaSemData = false;          // a linha da conta ainda não diz de que dia é
+  let linhaNoFuturo = false;         // a data da conta parece futura: não se grava só por abrir
+  let jogou = false;                 // houve um palpite ou uma dica nesta página
   let aReclamar = false;
   const diaCarregado = hojeUTC(inicio);
   let pronto = false;                // o progresso já foi lido: antes disso não se joga o desafio
@@ -290,7 +292,7 @@ export function iniciarMotor(CFG, DADOS) {
         return false;
       }
       armazenamento = 'remoto';
-      linhaSemData = situacao === 'sem-data';
+      verData(situacao);
       // linha de outro dia: começa-se do zero (ou da cópia de hoje, se uma gravação falhou)
       const { gravado, porGravar } = fundirProgresso(situacao === 'hoje' ? lerRemoto(linha) : null, lerCopia());
       if (gravado) aplicarGravado(diario, gravado);
@@ -300,6 +302,12 @@ export function iniciarMotor(CFG, DADOS) {
       usarSoLocal(SEM_LEITURA);
       return false;
     }
+  }
+
+  // Sem data, ou com uma no futuro, grava-se sem «lte»
+  function verData(situacao) {
+    linhaNoFuturo = situacao === 'futuro';
+    linhaSemData = linhaNoFuturo || situacao === 'sem-data';
   }
 
   // ── Outros separadores ────────────────────────────────────
@@ -312,7 +320,11 @@ export function iniciarMotor(CFG, DADOS) {
     const junto = juntarSeparadores(guardado, registo(), { segredo: PERSONAGENS[diario.secretoIdx].nome, pontosIniciais: PONTOS_INICIAIS });
     if (junto.mudou) {
       aplicarGravado(diario, junto.gravado);
-      if (modo === 'diario') renderizarTudo();
+      if (modo === 'diario') {
+        const dica = $('hintResult').textContent; // redesenhar não apaga a dica que se está a ler
+        renderizarTudo();
+        $('hintResult').textContent = dica;
+      }
     }
     return junto;
   }
@@ -323,12 +335,12 @@ export function iniciarMotor(CFG, DADOS) {
     try {
       const { data: linha, error } = await comPrazo((sinal) => supabaseClient.from(CFG.tabela).select('*')
         .eq('user_id', sessao.user.id).abortSignal(sinal).maybeSingle(), PRAZO_RELER);
-      if (error || !linha) return nada;
+      if (error || !linha) return { ...nada, falhou: true };
       const situacao = situacaoDaLinha(linha[col('ultimo_jogo')], diaCarregado);
       if (situacao === 'adiante') { fecharDesafio('dia', FICOU_PARA_TRAS); return nada; }
-      linhaSemData = situacao === 'sem-data';
+      verData(situacao);
       return situacao === 'hoje' ? juntar(lerRemoto(linha)) : nada;
-    } catch (e) { console.warn('[motor] Não foi possível reler o progresso:', e); return nada; }
+    } catch (e) { console.warn('[motor] Não foi possível reler o progresso:', e); return { ...nada, falhou: true }; }
   }
 
   // Primeiro a cópia deste browser; com conta, também a linha, que pode vir de outro aparelho
@@ -336,9 +348,14 @@ export function iniciarMotor(CFG, DADOS) {
     const retrato = () => JSON.stringify([diario.palpitesDados, [...diario.dicasUsadas].sort(), diario.jogoTerminado, diario.claimFeito]);
     const antes = retrato();
     let { porGravar } = juntar(lerCopia());
-    if (armazenamento !== 'local' && !verificarFecho()) ({ porGravar } = await juntarAConta());
+    let lido = true;
+    if (armazenamento !== 'local' && !verificarFecho()) {
+      const conta = await juntarAConta();
+      porGravar = conta.porGravar;
+      lido = !conta.falhou;
+    }
     // Conta o resultado: uma cópia velha que a conta desfaz a seguir não é novidade nenhuma
-    return { porGravar, mudou: retrato() !== antes };
+    return { porGravar, lido, mudou: retrato() !== antes };
   }
 
   // ── Gravar ────────────────────────────────────────────────
@@ -374,7 +391,7 @@ export function iniciarMotor(CFG, DADOS) {
         console.warn('[motor] Erro ao guardar:', error);
         if (tabelaEmFalta(error)) { armazenamento = 'local'; return 'ok'; }
       } else if (data?.length) {
-        linhaSemData = false;
+        linhaSemData = linhaNoFuturo = false;
         definirAviso('gravacao', '');
         return 'ok';
       }
@@ -398,11 +415,18 @@ export function iniciarMotor(CFG, DADOS) {
     if (!pronto || verificarFecho()) return Promise.resolve();
     // Junta antes de escrever: a cópia é de todos os separadores deste browser
     if (armazenamento === 'remoto') { juntar(lerCopia()); guardarLocal(); }
+    // A data da conta parece futura (pode ser o relógio deste aparelho que está atrasado): a
+    // conta só se escreve depois de um palpite ou de uma dica
+    if (linhaNoFuturo && !jogou) return Promise.resolve();
     return gravador.guardar();
   }
 
   // As ações do treino não gravam nada
-  const guardarProgresso = () => (modo === 'diario' ? gravarDiario() : Promise.resolve());
+  function guardarProgresso() {
+    if (modo !== 'diario') return Promise.resolve();
+    jogou = true;
+    return gravarDiario();
+  }
 
   // ── Página ────────────────────────────────────────────────
   function desenharPagina() {
@@ -779,7 +803,15 @@ export function iniciarMotor(CFG, DADOS) {
       if (await contaMudou()) { avisarContaMudou(); return; }
       if (verificarFecho()) return; // o fecho já travou o botão
       // outro separador pode já ter acabado ou recebido: mostra-se isso em vez de pagar este
-      if ((await juntarOGuardado()).mudou || verificarFecho()) return;
+      const { mudou } = await juntarOGuardado();
+      if (verificarFecho()) return;
+      if (mudou) {
+        if (!diario.claimFeito) anigmaToast('O jogo mudou noutro separador. Carrega outra vez em «Receber».', 'aviso');
+        return;
+      }
+      // a junção pode ter redesenhado o botão
+      btn = document.getElementById('btnClaim') || btn;
+      btn.disabled = true; btn.textContent = 'A guardar...';
 
       // O servidor aplica os tetos, dá o bónus de nível, avança o streak, grava as
       // estatísticas e dá o XP do Season Pass (anigma_reclamar_jogo, 04_batota.sql)
@@ -806,7 +838,7 @@ export function iniciarMotor(CFG, DADOS) {
       btn.textContent = '✓ Recebido!'; btn.style.opacity = '0.5';
       textoComMoedas($('resultDiamonds'), `💎 ${ganhos} diamantes recebidos`);
       animarDiamantesParaHeader(ganhos, btn);
-      atualizarHeaderStats(r.diamantes, r.pontos_totais);
+      atualizarHeaderStats(r.diamantes, r.pontos_totais, uid);
       if (r.niveis_subidos > 0) {
         setTimeout(() => showLevelUpModal(r.level, r.bonus_nivel), 1500);
       }
@@ -962,8 +994,11 @@ export function iniciarMotor(CFG, DADOS) {
     $('btnPartilhar').addEventListener('click', () => partilhar($('btnPartilhar')));
     $('avisoJogo').addEventListener('click', (e) => { if (e.target.closest('[data-recarregar]')) location.reload(); });
     window.addEventListener('online', () => { if (gravador.falhou()) gravador.guardar(); });
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && pronto && !verificarFecho()) juntarOGuardado();
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'visible' || !pronto || verificarFecho()) return;
+      // o que outro separador deixou por gravar grava-se já
+      const { porGravar, lido } = await juntarOGuardado();
+      if (porGravar && lido && (diario.palpitesDados.length || diario.dicasUsadas.length)) gravarDiario();
     });
     atualizarUI(); atualizarDicas(); atualizarEntrada();
     iniciarTimer();

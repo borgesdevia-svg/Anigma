@@ -27,7 +27,7 @@ test('dia: só muda à meia-noite UTC', () => {
 test('dia da conta: hoje, ontem, amanhã, mais longe e vazio', () => {
   const casos = [
     ['2026-12-24', 'hoje'], ['2026-12-23', 'anterior'], ['2025-12-24', 'anterior'],
-    ['2026-12-25', 'adiante'], ['2026-12-26', 'sem-data'], ['2027-01-24', 'sem-data'],
+    ['2026-12-25', 'adiante'], ['2026-12-26', 'futuro'], ['2027-01-24', 'futuro'],
     [null, 'sem-data'], [undefined, 'sem-data'], ['', 'sem-data'],
   ];
   for (const [dia, esperado] of casos) assert.equal(situacaoDaLinha(dia, HOJE), esperado, String(dia));
@@ -39,8 +39,16 @@ test('dia da conta: «amanhã» no fim do mês, do ano e de fevereiro', () => {
     ['2027-02-28', '2027-03-01', '2027-03-02'], ['2028-02-28', '2028-02-29', '2028-03-01'],
   ]) {
     assert.equal(situacaoDaLinha(amanha, hoje), 'adiante', hoje);
-    assert.equal(situacaoDaLinha(depois, hoje), 'sem-data', hoje);
+    assert.equal(situacaoDaLinha(depois, hoje), 'futuro', hoje);
   }
+});
+
+test('relógio atrasado: a data certa da conta é «futuro», que não se confunde com vazia', () => {
+  // o aparelho julga que é dia 22, 23 ou 24 de novembro; a conta diz 24 de dezembro
+  for (const [hoje, esperado] of [['2026-12-23', 'adiante'], ['2026-12-22', 'futuro'], ['2026-11-24', 'futuro']]) {
+    assert.equal(situacaoDaLinha(HOJE, hoje), esperado, hoje);
+  }
+  assert.equal(situacaoDaLinha('', '2026-12-22'), 'sem-data');
 });
 
 const REGRAS = { segredo: 'S', pontosIniciais: 250 };
@@ -70,6 +78,14 @@ test('separadores: a meio juntam-se os palpites, com os pontos certos', () => {
   assert.deepEqual(r.gravado.palpites, ['A', 'B', 'C']);
   assert.deepEqual([r.gravado.tentativas, r.gravado.pontos, r.gravado.jogoTerminado], [3, 244, false]);
   assert.deepEqual([r.mudou, r.porGravar], [true, true]);
+});
+
+test('separadores: a união nunca passa dos 50 palpites, com pontos e fim certos', () => {
+  const nomesDe = (letra, n) => Array.from({ length: n }, (_, i) => letra + i);
+  const r = juntarSeparadores(daConta(nomesDe('a', 30)), jogo(nomesDe('b', 30)), REGRAS);
+  assert.equal(r.gravado.palpites.length, 50);
+  assert.deepEqual(r.gravado.palpites.slice(28, 32), ['a28', 'a29', 'b0', 'b1']);
+  assert.deepEqual([r.gravado.tentativas, r.gravado.pontos, r.gravado.jogoTerminado], [50, 150, true]);
 });
 
 test('separadores: este à frente, ou igual, não muda o que se vê', () => {

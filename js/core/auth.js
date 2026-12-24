@@ -11,8 +11,8 @@ import { textoComMoedas } from '../ui/moedas.js';
 import { criarBotaoConta } from '../ui/pre-pintura.js';
 import { NAME_STYLES } from '../features/estilos-nome.js';
 import { molduraValida } from '../features/passe-cosmeticos.js';
-import { CHAVE_PENDENTES, lerPendentes, desfechoPendentes, saldoDoCabecalho } from '../jogos/progresso.js';
-import { CHAVE_CONTA } from './config.js';
+import { CHAVE_PENDENTES, lerPendentes, desfechoPendentes, saldoDoCabecalho, uidGuardado } from '../jogos/progresso.js';
+import { CHAVE_CONTA, CHAVE_SESSAO } from './config.js';
 
 // Caminhos absolutos: o site é servido na raiz do domínio
 const anigmaPrefixo = () => '/';
@@ -20,7 +20,16 @@ const anigmaPrefixo = () => '/';
 // Avisa quem já desenhou a conta (o perfil) de que o bónus diário mudou o streak e os diamantes
 export const EVENTO_BONUS = 'anigma:bonus-diario';
 
-export function atualizarHeaderStats(diamantes, pontos) {
+// A conta com sessão neste browser agora (null: não se sabe)
+function uidAtual() {
+  try { return uidGuardado(localStorage.getItem(CHAVE_SESSAO)); } catch (e) { return null; }
+}
+
+// uid: a conta que fez o pedido. Se entretanto entrou outra, os números não são dela.
+export function atualizarHeaderStats(diamantes, pontos, uid) {
+  const atual = uidAtual();
+  if (uid && atual && uid !== atual) return;
+  const dono = uid || atual;
   const hPontos = document.getElementById('headerPontos');
   const hDiamantes = document.getElementById('headerDiamantes');
   const hStats = document.getElementById('headerStats');
@@ -29,8 +38,8 @@ export function atualizarHeaderStats(diamantes, pontos) {
   if (hDiamantes && diamantes !== null && diamantes !== undefined) hDiamantes.textContent = Number(diamantes) || 0;
   atualizarConta({ pontos, diamantes }); // a página seguinte abre já com estes valores
   // e a cópia partilhada da sessão: é dela que o cabeçalho se redesenha ao voltar ao separador
-  anigmaSessao().then(({ stats }) => {
-    if (!stats) return;
+  anigmaSessao().then(({ session, stats }) => {
+    if (!stats || (dono && session?.user?.id !== dono)) return;
     if (pontos !== null && pontos !== undefined) stats.pontos_totais = pontos;
     if (diamantes !== null && diamantes !== undefined) stats.diamantes = diamantes;
   });
@@ -43,7 +52,7 @@ function contaGuardada() {
 // Pontos e diamantes do que se leu da conta. Numa leitura falhada só se desenha: nada vai para a cache.
 function mostrarSaldo(uid, stats, falhou) {
   const saldo = saldoDoCabecalho({ stats, falhou, conta: contaGuardada(), uid });
-  if (saldo.gravar) { atualizarHeaderStats(saldo.diamantes, saldo.pontos); return; }
+  if (saldo.gravar) { atualizarHeaderStats(saldo.diamantes, saldo.pontos, uid); return; }
   const hStats = document.getElementById('headerStats');
   const hPontos = document.getElementById('headerPontos');
   const hDiamantes = document.getElementById('headerDiamantes');
@@ -257,7 +266,7 @@ function aplicarStreakDiario(userId, stats) {
         if (r.ja_recebido) return;
         stats.diamantes = r.diamantes ?? stats.diamantes;
         stats.current_streak = r.streak; stats.last_streak_date = hoje;
-        document.dispatchEvent(new CustomEvent(EVENTO_BONUS, { detail: { streak: r.streak, diamantes: stats.diamantes } }));
+        document.dispatchEvent(new CustomEvent(EVENTO_BONUS, { detail: { uid: userId, streak: r.streak, diamantes: stats.diamantes } }));
         const msg = r.streak % 7 === 0
           ? `🎉 Bónus Semanal! (Dia ${r.streak})\n💎 Total: ${r.recompensa} Diamantes!`
           : `🔥 Daily Streak: Dia ${r.streak}!\n💎 Recebeste ${r.recompensa} Diamantes!`;

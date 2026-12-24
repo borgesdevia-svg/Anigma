@@ -9,14 +9,15 @@ export const diaMudou = (diaCarregado, agora = new Date()) => hojeUTC(agora) !==
 
 // O que o dia escrito na linha da conta quer dizer, face ao dia em que o jogo carregou:
 // 'hoje'; 'anterior' (começa-se do zero); 'adiante' (só um dia à frente: este aparelho ou este
-// separador ficou para trás); 'sem-data' (vazia, ou mais de um dia no futuro: foi um aparelho com o
-// relógio adiantado que a escreveu, e não pode fechar o jogo até lá).
+// separador ficou para trás); 'sem-data' (vazia); 'futuro' (mais de um dia à frente: ou a escreveu
+// um relógio adiantado, ou é este que está atrasado. Não fecha o jogo, mas também não se escreve
+// por cima só por abrir a página).
 export function situacaoDaLinha(dia, hoje) {
   if (!dia) return 'sem-data';
   if (dia === hoje) return 'hoje';
   if (dia < hoje) return 'anterior';
   const amanha = hojeUTC(new Date(Date.parse(`${hoje}T00:00:00Z`) + 86400000));
-  return dia > amanha ? 'sem-data' : 'adiante';
+  return dia > amanha ? 'futuro' : 'adiante';
 }
 
 function lerJson(texto) {
@@ -75,7 +76,7 @@ export function juntarSeparadores(guardado, aqui, { segredo, pontosIniciais }) {
   if (fechado(guardado)) gravado = { ...guardado, dicas, claimFeito: !!(guardado.claimFeito || aqui.claimFeito) };
   else if (fechado(aqui) || antes.every((n) => daqui.includes(n))) gravado = { ...aqui, dicas };
   else {
-    const palpites = [...antes, ...daqui.filter((n) => !antes.includes(n))];
+    const palpites = [...antes, ...daqui.filter((n) => !antes.includes(n))].slice(0, MAX_TENTATIVAS);
     gravado = {
       palpites, dicas, tentativas: palpites.length, claimFeito: false,
       pontos: Math.max(0, pontosIniciais - CUSTO_TENTATIVA * palpites.filter((n) => n !== segredo).length),
