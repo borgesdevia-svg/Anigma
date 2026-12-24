@@ -4,6 +4,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { abrirPagina } from './auxiliares/pagina.js';
 import { estado, repor } from './auxiliares/falsos.js';
+import { JOGOS } from '../js/jogos/jogos.js';
 
 beforeEach(repor);
 
@@ -30,18 +31,28 @@ test('perfil de outro que não se consegue ler: falha, e não «não existe»', 
 
 test('perfil de outro: sem cartão de diamantes, sem jogos de hoje e com o passe dele', async (t) => {
   estado.session = null;
-  estado.rpc = () => ({
-    ok: true,
-    error: null,
-    data: { username: 'Rui', pontos_totais: 1200, current_streak: 1, season_pass_level: 12, diamantes: 999 },
-  });
+  const cartoes = () => [...globalThis.document.querySelectorAll('#jogosHoje .stat-item-value')];
+  const valores = () => cartoes().map((el) => el.textContent);
+  const oito = (valor) => Array(Object.keys(JOGOS).length * 2).fill(valor); // pontos e tentativas de cada jogo
+  let antes;
+  estado.rpc = () => {
+    // Os cartões nascem com «—»: põe-se outro valor antes de o perfil chegar, para se ver quem o repõe
+    for (const el of cartoes()) el.textContent = '99';
+    antes = valores();
+    return {
+      ok: true,
+      error: null,
+      data: { username: 'Rui', pontos_totais: 1200, current_streak: 1, season_pass_level: 12, diamantes: 999 },
+    };
+  };
   const { document, texto } = await deOutro(t);
+  assert.deepEqual(antes, oito('99'));
   assert.equal(texto('#pUsername'), 'Rui');
   assert.equal(document.querySelector('.stat-gems'), null);
   assert.equal(document.getElementById('pDiamonds'), null);
   assert.equal(texto('#pSpLevel'), '12');
   assert.equal(texto('#pStreakUnidade'), 'dia');
-  for (const el of document.querySelectorAll('.stat-item-value')) assert.equal(el.textContent, '—');
+  assert.deepEqual(valores(), oito('—'));
 });
 
 function contaPropria() {

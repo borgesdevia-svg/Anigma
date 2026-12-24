@@ -366,6 +366,9 @@ function _spRecompensa(chave) {
 
 let _spAReceber = false;
 
+// A conta que vai fazer o pedido: lê-se antes dele, porque outro separador pode entretanto trocá-la
+const _contaDoPedido = async () => (await supabaseClient.auth.getSession()).data.session?.user?.id;
+
 async function receber(key) {
   if (!G.session || !G.profile || _spAReceber) return;
   if (spTerminou()) { await anigmaAlert('A época já terminou: as recompensas já não podem ser recebidas.'); return; }
@@ -376,6 +379,7 @@ async function receber(key) {
 
   _spAReceber = true;
   try {
+    const uid = await _contaDoPedido();
     const cred = await _spCreditar([key]);
     if (!cred.ok) { await anigmaAlert('Não foi possível receber: ' + (cred.error?.message || 'erro')); return; }
     if (!cred.aceites.includes(key)) { await anigmaAlert('Esta recompensa ainda não está disponível.'); return; }
@@ -386,7 +390,7 @@ async function receber(key) {
     G.profile.diamantes = cred.diamantes ?? G.profile.diamantes;
 
     G.profile.season_claimed_rewards = claimed;
-    atualizarHeaderStats(G.profile.diamantes, null);
+    atualizarHeaderStats(G.profile.diamantes, null, uid);
     mostrarToast(rew);
     const tinhaFoco = document.getElementById('spLevelsScroll').contains(document.activeElement);
     renderLevels();
@@ -469,6 +473,7 @@ async function receberTudo() {
     }
     if (!candidatas.length) { renderLevels(); return; }
 
+    const uid = await _contaDoPedido();
     const cred = await _spCreditar(candidatas);
     if (!cred.ok) {
       await anigmaAlert('Não foi possível receber: ' + (cred.error?.message || 'erro'));
@@ -487,7 +492,7 @@ async function receberTudo() {
     G.profile.diamantes = cred.diamantes ?? G.profile.diamantes;
 
     G.profile.season_claimed_rewards = novasClaimed;
-    atualizarHeaderStats(G.profile.diamantes, null);
+    atualizarHeaderStats(G.profile.diamantes, null, uid);
     if (totalDiamantes > 0) animarDiamantes(totalDiamantes);
 
     const toastSub = itens.length > 0
@@ -567,10 +572,11 @@ async function comprarPremGemas() {
     const ok = await anigmaConfirm(`Comprar Premium por ${custo.toLocaleString()} 💎?\nFicarás com ${(atual - custo).toLocaleString()} 💎.`);
     if (!ok) return;
 
+    const uid = await _contaDoPedido();
     const rpc = await anigmaRpc('anigma_comprar', { p_item: 'sp_premium' });
     if (rpc.ok) {
       G.profile.diamantes = rpc.data?.diamantes ?? (atual - custo);
-      atualizarHeaderStats(G.profile.diamantes, null);
+      atualizarHeaderStats(G.profile.diamantes, null, uid);
       mostrarPremAtivado();
       return;
     }

@@ -103,7 +103,7 @@ export function iniciarMotor(CFG, DADOS) {
   let armazenamento = 'local';       // 'local' | 'remoto'
   let linhaSemData = false;          // a linha da conta ainda não diz de que dia é
   let linhaNoFuturo = false;         // a data da conta parece futura: não se grava só por abrir
-  let jogou = false;                 // houve um palpite ou uma dica nesta página
+  let jogou = false;                 // há um palpite ou uma dica desta página ainda por entregar
   let aReclamar = false;
   const diaCarregado = hojeUTC(inicio);
   let pronto = false;                // o progresso já foi lido: antes disso não se joga o desafio
@@ -371,7 +371,8 @@ export function iniciarMotor(CFG, DADOS) {
     }
 
     guardarLocal(); // antes de enviar: se o pedido falhar ou a página fechar, não se perde
-    if (!porGravar) { definirAviso('gravacao', ''); return 'ok'; } // a conta já tem tudo
+    if (!porGravar) { jogou = false; definirAviso('gravacao', ''); return 'ok'; } // a conta já tem tudo
+    const enviado = JSON.stringify(registo()); // para saber se se jogou enquanto o pedido ia a caminho
     const e = diario;
     const ultimo = col('ultimo_jogo');
     const valores = {
@@ -392,6 +393,8 @@ export function iniciarMotor(CFG, DADOS) {
         if (tabelaEmFalta(error)) { armazenamento = 'local'; return 'ok'; }
       } else if (data?.length) {
         linhaSemData = linhaNoFuturo = false;
+        // Tudo entregue: daqui em diante, uma data futura na conta volta a não se escrever por cima
+        if (JSON.stringify(registo()) === enviado) jogou = false;
         definirAviso('gravacao', '');
         return 'ok';
       }

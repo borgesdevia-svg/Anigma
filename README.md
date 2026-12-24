@@ -60,7 +60,7 @@ Para acrescentar um jogo: criar `js/jogos/dados/<jogo>.js` (`export default { pe
 
 ## Correr localmente
 
-Requer Node 22.12 ou superior.
+Requer Node 22.15 ou superior.
 
 ```sh
 npm install        # dependências (Vite, supabase-js, ferramentas)

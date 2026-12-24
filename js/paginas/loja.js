@@ -26,6 +26,9 @@ function _botao(btnArg) {
   return btnArg instanceof HTMLElement ? btnArg : null;
 }
 
+// A conta que vai fazer o pedido: lê-se antes dele, porque outro separador pode entretanto trocá-la
+const _contaDoPedido = async () => (await supabaseClient.auth.getSession()).data.session?.user?.id;
+
 async function _sessaoOuLogin() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) {
@@ -354,13 +357,14 @@ async function comprarDireto(l, btn) {
     if (!(await _sessaoOuLogin())) return;
     if (!(await anigmaConfirm(`Comprar «${l.titulo || l.dados.valor}» por ${l.preco.toLocaleString('pt-PT')} 💎?`))) return;
     btn.textContent = 'A comprar...';
+    const uid = await _contaDoPedido();
     const rpc = await anigmaRpc('anigma_comprar', { p_item: l.item });
     if (!rpc.ok) {
       await anigmaAlert(_msgErro(rpc.error));
       if (rpc.error?.code === 'AN009') await carregarLojaDia();
       return;
     }
-    atualizarHeaderStats(rpc.data?.diamantes, null);
+    atualizarHeaderStats(rpc.data?.diamantes, null, uid);
     marcarSaldo(rpc.data?.diamantes);
     cosmeticos = cosmeticos || {};
     juntarAColecao(DIRETA[l.tipo].coluna, l.dados.valor);
@@ -435,6 +439,7 @@ async function comprarItem(itemId, btnArg) {
 
     let novosDiamantes, avatarGanhoUrl = null, estiloGanhoId = null, overlayMessage = '', successMessage = 'Comprado!';
 
+    const uid = await _contaDoPedido();
     const rpc = await anigmaRpc('anigma_comprar', { p_item: itemId });
     if (rpc.ok) {
       const r = rpc.data || {};
@@ -453,7 +458,7 @@ async function comprarItem(itemId, btnArg) {
     }
 
     if (btn) { btn.classList.add('is-success'); textoComMoedas(btn, successMessage); }
-    atualizarHeaderStats(novosDiamantes, null);
+    atualizarHeaderStats(novosDiamantes, null, uid);
     marcarSaldo(novosDiamantes);
     juntarAColecao(avatarGanhoUrl ? 'unlocked_avatars' : 'unlocked_name_styles', avatarGanhoUrl || estiloGanhoId);
 
@@ -590,6 +595,7 @@ async function comprarBoosterXP(itemId, btnArg) {
     if (btn) btn.textContent = 'A ativar...';
 
     let novosDiamantes;
+    const uid = await _contaDoPedido();
     const rpc = await anigmaRpc('anigma_comprar', { p_item: b.item });
     if (rpc.ok) {
       novosDiamantes = rpc.data?.diamantes;
@@ -599,7 +605,7 @@ async function comprarBoosterXP(itemId, btnArg) {
       return;
     }
 
-    atualizarHeaderStats(novosDiamantes, null);
+    atualizarHeaderStats(novosDiamantes, null, uid);
     marcarSaldo(novosDiamantes);
     atualizarEstadoBooster();
     if (btn) { btn.classList.add('is-success'); btn.textContent = 'Ativo!'; }

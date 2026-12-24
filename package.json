@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Anigma — jogos de adivinhar personagens de anime, com contas, ranking, loja e Season Pass.",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.15"
   },
   "scripts": {
     "dev": "vite",

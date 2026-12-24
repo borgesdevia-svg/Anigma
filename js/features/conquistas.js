@@ -81,6 +81,7 @@ function atualizarPosicoes(profile, conquistas) {
 // pedidos inúteis.
 export async function verificarConquistas(profile) {
   if (!profile?.id) return;
+  const uid = profile.id; // a conta destes pedidos: o saldo só vai para o cabeçalho se ainda for ela
   const prog = await anigmaRpc('anigma_conquistas_progresso', {});
   if (prog.ok && prog.data) Object.assign(profile, prog.data);
   else console.warn('[Achievements] Progresso indisponível:', prog.error?.message);
@@ -112,7 +113,7 @@ export async function verificarConquistas(profile) {
   profile.unlocked_titles = [...new Set([...(profile.unlocked_titles || []), ...titulos])];
   if (diamantes != null) {
     profile.diamantes = diamantes;
-    atualizarHeaderStats(diamantes, profile.pontos_totais);
+    atualizarHeaderStats(diamantes, profile.pontos_totais, uid);
   }
 }
 
