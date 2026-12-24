@@ -42,13 +42,18 @@ export const AVATARES = Object.fromEntries(Object.keys(RARITY_CONFIG).map((rarid
 export const avatarDaCaixa = (valor) => (typeof valor === 'string' && Object.hasOwn(AVATARES_CAIXAS, valor) ? AVATARES_CAIXAS[valor] : null);
 
 // O que a loja mostra de um prémio. Um «av_…» que não está na lista (o servidor já o dá, mas a página
-// aberta é de antes dele) não tem nome nem raridade para mostrar.
+// aberta é de antes dele) não tem nome nem raridade para mostrar. Outro endereço fora da lista (posto à
+// mão no catálogo) tem imagem, mas a raridade não se sabe: não se inventa.
 export function infoDoPremio(valor) {
   const avatar = avatarDaCaixa(valor);
   if (!avatar && String(valor).startsWith('av_')) {
     return { url: valor, name: 'Recarrega a página para veres o prémio', porConhecer: true, animado: false, rarityLabel: '', rarityColor: '' };
   }
-  const rarityKey = avatar?.raridade || 'easy';
+  const name = avatar?.nome || 'Avatar';
+  const animado = !!avatar?.animado;
+  const rarityKey = avatar?.raridade;
+  // «Prémio» e não vazio: a loja desenha o contorno da etiqueta, que sem texto ficava uma bola vazia
+  if (!Object.hasOwn(RARITY_CONFIG, rarityKey)) return { url: valor, name, animado, rarityLabel: 'Prémio', rarityColor: '' };
   const { label, color } = RARITY_CONFIG[rarityKey];
-  return { url: valor, name: avatar?.nome || 'Avatar', animado: !!avatar?.animado, rarityKey, rarityLabel: label, rarityColor: color };
+  return { url: valor, name, animado, rarityKey, rarityLabel: label, rarityColor: color };
 }

@@ -117,6 +117,7 @@ Os avatares da Caixa de Avatar. Em «Juntar um avatar», escolhe a raridade no t
 - A probabilidade de cada raridade não muda (60, 30, 9 e 1 %): os avatares da mesma raridade repartem-na por igual.
 - Retirar um avatar só o tira das caixas: quem já o tem fica com ele. Uma raridade não pode ficar vazia.
 - **Procura de GIFs:** usa o [Safebooru](https://safebooru.org/index.php?page=tos), sem conta nem chave. Os termos só aceitam uso pessoal e pedidos pela API sem a sobrecarregar, e proíbem anúncios e conteúdo pago a quem usa a API: lê-os antes de publicares um GIF de lá. Só aparecem GIFs com a classificação mais segura, sem etiquetas sugestivas e com a etiqueta da personagem; como são envios de utilizadores, vê sempre o GIF antes de o juntar. Há muitos de Dragon Ball e Naruto e poucos de animes recentes: os botões do Tenor e do Google Imagens abrem a pesquisa já escrita noutro separador. A fonte e os filtros estão em `ferramentas/imagens/gifs.js`.
+- **Tenor:** os [termos do Tenor](https://tenor.com/legal-terms) não permitem uso comercial. Junta só GIF teus ou que tenhas autorização para usar.
 - **Conversão dos GIFs:** passam a WebP animado (até 256 × 256 e 500 KB). Se não couberem, a ferramenta baixa a qualidade e o tamanho; se mesmo assim não der, avisa e não corta a animação. Limites do ficheiro original: 20 MB e 600 fotogramas.
 - Quem ganha um avatar animado pode usá-lo, com ou sem plano pago. Os outros GIFs continuam só para o plano pago.
 - A conversão usa o `sharp`, que é só da ferramenta (`devDependencies`): o site não o carrega.

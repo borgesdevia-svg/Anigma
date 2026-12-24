@@ -855,6 +855,8 @@ test('loja: um prémio que a página ainda não conhece não ganha nome nem rari
     const { name, rarityLabel, porConhecer } = infoDoPremio(id);
     assert.deepEqual([name, rarityLabel, porConhecer], [AVATARES_CAIXAS[id].nome, RARITY_CONFIG[AVATARES_CAIXAS[id].raridade].label, undefined]);
   }
-  // Um endereço que não é das caixas continua como antes
-  assert.deepEqual([infoDoPremio('https://exemplo.com/a.webp').name, infoDoPremio('https://exemplo.com/a.webp').rarityLabel], ['Avatar', 'Comum']);
+  // Um endereço que não é das caixas tem imagem, mas não se lhe inventa uma raridade
+  const fora = infoDoPremio('https://exemplo.com/a.webp');
+  assert.deepEqual(fora, { url: 'https://exemplo.com/a.webp', name: 'Avatar', animado: false, rarityLabel: 'Prémio', rarityColor: '' });
+  assert.ok(!Object.values(RARITY_CONFIG).some((r) => r.label === fora.rarityLabel), 'o texto neutro não é o nome de uma raridade');
 });

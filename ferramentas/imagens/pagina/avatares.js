@@ -290,7 +290,8 @@ export async function iniciarAvatares(painel) {
           { class: 'dica' },
           'Não encontras o que queres? Procura noutro site, guarda o GIF no PC e arrasta-o para aqui. Colado com Ctrl+V costuma perder o movimento.'
         ),
-        el('div', { class: 'botoes' }, ...sites.map((s) => s.no))
+        el('div', { class: 'botoes' }, ...sites.map((s) => s.no)),
+        el('p', { class: 'aviso' }, 'Tenor: os termos não permitem uso comercial. Junta só GIF teus ou que tenhas autorização para usar.')
       ),
     };
   }

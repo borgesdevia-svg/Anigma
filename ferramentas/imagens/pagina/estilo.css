@@ -494,6 +494,9 @@ legend {
 .outros-sites .botoes {
   margin-top: var(--s3);
 }
+.outros-sites .aviso {
+  margin: var(--s2) 0 0;
+}
 .raridade-topo {
   margin-top: var(--s4);
 }

@@ -1,6 +1,7 @@
 // passe-cosmeticos.js — como se desenha cada cosmético ganho no passe (avatares, banners, estilos
 // de nome e molduras). Só dados: corre em Node e no browser.
-// O que se ganha em cada nível está em catalogo_sp_recompensas (supabase/sql/14_epoca3_sao.sql);
+// O que se ganha em cada nível está em catalogo_sp_recompensas (supabase/sql/14_epoca3_sao.sql; o
+// 17_banner_final_nivel75.sql passa o banner final do nível 72 para o 75);
 // na conta fica só o id (a chave de cada linha), e é aqui que o site sabe o que mostrar.
 //
 // TROCAR UMA IMAGEM: «npm run imagens», separador «Passe». As fotos escolhidas ficam em
