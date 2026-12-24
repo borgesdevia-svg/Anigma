@@ -4,7 +4,9 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 ## O que falta aplicar
 
-Faltam o `16` e o `17`; não dependem um do outro.
+Faltam o `16`, o `17` e o `18`; não dependem uns dos outros.
+
+O **`18_textos_e_streak.sql`** corrige dois textos de conquistas e passa a mostrar streak 0 no ranking e no perfil público de quem deixou de jogar (ver «18: textos das conquistas e streak parado»). Pode ser aplicado já, sem publicar o site.
 
 O **`17_banner_final_nivel75.sql`** passa o banner «O Último Andar» do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Pode ser aplicado já, sem publicar o site.
 
@@ -63,6 +65,8 @@ Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New quer
 16. `16_avatares_caixas.sql` (**por aplicar**): a lista de avatares da Caixa de Avatar, gerada por `npm run imagens` (ver «16: avatares das caixas»). Só precisa do `07`. **Aplica-o DEPOIS de publicar o site com os avatares novos**, e outra vez sempre que a lista mudar na ferramenta.
 
 17. `17_banner_final_nivel75.sql` (**por aplicar**): o banner «O Último Andar» passa do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Precisa do `14`; não depende do `16`.
+
+18. `18_textos_e_streak.sql` (**por aplicar**): dois textos do catálogo de conquistas e o streak parado no ranking e no perfil público (ver «18: textos das conquistas e streak parado»). Precisa do `12`; não depende do `16` nem do `17`.
 
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`, e também do `10` ao `15`.)
 
@@ -663,6 +667,45 @@ A última query do ficheiro (só lê) mostra os dois níveis: o banner só pode 
 ### Desfazer
 
 As linhas estão no topo do ficheiro: voltam a pôr o banner no 72. Quem o recebeu entretanto fica com ele.
+
+## 18: textos das conquistas e streak parado (`18_textos_e_streak.sql`)
+
+> **Por aplicar.** Testado num Postgres local temporário (PGlite), com jogadores inventados; não foi corrido no Supabase.
+
+### O que muda
+
+- `streak_30` passa a chamar-se «Modo de Treino Duro» (antes, «Modo de Treinamento Duro»).
+- `sp_completo` («Mestre da Época») passa a dizer «Alcança o nível 50 no Season Pass.» (antes, «Completa o Season Pass inteiro.», mas ganha-se no 50 de 75). Alvo, recompensa, título e id ficam iguais; quem já a ganhou fica com ela.
+- Um texto que tenhas mudado à mão não é tocado.
+- `anigma_ranking` e `anigma_perfil_publico`: o streak aparece como 0 quando o último dia contado é anterior a ontem (UTC) ou está vazio, e o separador «Streak» ordena por esse valor. As linhas dos jogadores não mudam. Assinaturas, permissões, `security definer` e `search_path` são os do `12`.
+- O site guarda o catálogo até 1 hora: os textos novos podem demorar esse tempo a aparecer.
+- Se voltares a correr o `05` ou o `12`, corre o `18` a seguir.
+
+### Como confirmar
+
+No SQL Editor (só lê):
+
+```sql
+-- Os textos novos, com o alvo e a recompensa de sempre (30 e 350; 50 e 1000)
+select id, nome, descricao, alvo, diamantes, titulo
+  from public.catalogo_conquistas where id in ('sp_completo', 'streak_30') order by id;
+-- Jogadores com o streak parado: o ranking e o perfil público têm de mostrar 0
+select u.username, s.current_streak as guardado, s.last_streak_date,
+       public.anigma_perfil_publico(u.username) ->> 'current_streak' as mostrado
+  from public.profile_stats s join public.profiles u on u.id = s.user_id
+ where s.current_streak > 0 and (s.last_streak_date is null or s.last_streak_date < public.anigma_hoje_utc() - 1)
+ order by s.current_streak desc limit 10;
+-- Linhas do separador «Streak» com um valor que não devia lá estar: tem de dar 0
+select count(*)
+  from jsonb_array_elements(public.anigma_ranking('streak')) as r
+  join public.profile_stats s on s.user_id = (r ->> 'id')::uuid
+ where (r ->> 'current_streak')::integer > 0
+   and (s.last_streak_date is null or s.last_streak_date < public.anigma_hoje_utc() - 1);
+```
+
+### Desfazer
+
+Corre o `12_molduras.sql` (repõe as duas funções). As linhas que repõem os textos estão no topo do `18`.
 
 ## Testar à mão
 
