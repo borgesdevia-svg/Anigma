@@ -170,6 +170,7 @@
   background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .gacha-container { display: flex; flex-direction: column; align-items: center; }
+.gacha-container:focus { outline: none; } /* recebe o foco enquanto a roleta gira; o botão mostra o seu */
 .gacha-card {
   width: min(320px, 100%); padding: var(--s6) var(--s5); text-align: center;
   background: var(--panel-solid); border: 1px solid var(--line-strong); border-radius: var(--r-xl);

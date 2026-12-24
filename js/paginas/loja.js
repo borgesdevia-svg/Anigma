@@ -414,17 +414,15 @@ function tempoLojaDia() {
 // ── COMPRAR ITEM (caixas avatar / estilos de nome) ────────────
 async function comprarItem(itemId, btnArg) {
   if (isPurchasing) return;
+  isPurchasing = true; // antes de qualquer espera: um clique duplo comprava duas vezes
   const btn = _botao(btnArg);
   const textoOriginal = btn ? btn.innerHTML : '';
-
-  const session = await _sessaoOuLogin();
-  if (!session) return;
-  if ((await _precoCatalogo(itemId)) == null) return;
+  let comprado = false;
 
   try {
-    isPurchasing = true;
     if (btn) { btn.disabled = true; btn.textContent = 'A processar...'; }
-
+    if (!(await _sessaoOuLogin())) return;
+    if ((await _precoCatalogo(itemId)) == null) return;
 
     let novosDiamantes, avatarGanhoUrl = null, estiloGanhoId = null, overlayMessage = '', successMessage = 'Comprado!';
 
@@ -442,7 +440,7 @@ async function comprarItem(itemId, btnArg) {
       }
     } else {
       await anigmaAlert(_msgErro(rpc.error));
-      _restaurar(btn, textoOriginal); return;
+      return;
     }
 
     if (btn) { btn.classList.add('is-success'); textoComMoedas(btn, successMessage); }
@@ -450,25 +448,56 @@ async function comprarItem(itemId, btnArg) {
     marcarSaldo(novosDiamantes);
     juntarAColecao(avatarGanhoUrl ? 'unlocked_avatars' : 'unlocked_name_styles', avatarGanhoUrl || estiloGanhoId);
 
-    if (avatarGanhoUrl) iniciarRoleta(avatarGanhoUrl, overlayMessage);
-    if (estiloGanhoId) mostrarAnimacaoEstilo(estiloGanhoId, overlayMessage);
+    if (avatarGanhoUrl) iniciarRoleta(avatarGanhoUrl, overlayMessage, btn);
+    if (estiloGanhoId) mostrarAnimacaoEstilo(estiloGanhoId, overlayMessage, btn);
 
+    comprado = true;
     setTimeout(() => _restaurar(btn, textoOriginal), 2000);
 
   } catch (e) {
     console.error('Erro na compra:', e);
     await anigmaAlert('Erro: ' + _msgErro(e));
-    _restaurar(btn, textoOriginal);
+  } finally {
+    if (!comprado) _restaurar(btn, textoOriginal); // erro ou cancelamento: solta já
   }
 }
 
+// ── Janela do prémio (o mesmo padrão do modal do layout.js) ────
+// Foco preso lá dentro; «Fechar» e Esc só depois de o prémio aparecer (revelar()), e no fim o
+// foco volta ao botão da caixa.
+function abrirJanelaPremio(cartao, voltarA) {
+  const overlay = document.createElement('div');
+  overlay.className = 'gacha-overlay';
+  overlay.innerHTML = `<div class="gacha-container" role="dialog" aria-modal="true" aria-label="Prémio da caixa" tabindex="-1">${cartao}<button type="button" class="btn-close-reward" aria-describedby="gachaPremio" style="display:none;margin-top:20px;">Fechar</button></div>`;
+  const janela = overlay.firstElementChild;
+  const btnFechar = overlay.querySelector('.btn-close-reward');
+  let revelado = false;
+  const fechar = () => {
+    document.removeEventListener('keydown', teclas, true);
+    overlay.remove();
+    voltarA?.focus({ preventScroll: true });
+  };
+  function teclas(e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (revelado) fechar(); }
+    else if (e.key === 'Tab') { e.preventDefault(); (revelado ? btnFechar : janela).focus(); } // só há um botão
+  }
+  btnFechar.addEventListener('click', fechar);
+  document.addEventListener('keydown', teclas, true);
+  document.body.appendChild(overlay);
+  janela.focus({ preventScroll: true });
+  const revelar = () => {
+    revelado = true;
+    btnFechar.style.display = 'inline-block';
+    btnFechar.focus({ preventScroll: true });
+  };
+  return { overlay, revelar, fechar };
+}
+
 // ── Animação caixa avatar (roleta) ────────────────────────────
-function iniciarRoleta(finalUrl, overlayMessage) {
-  const overlay = document.createElement('div'); overlay.className = 'gacha-overlay'; document.body.appendChild(overlay);
+function iniciarRoleta(finalUrl, overlayMessage, voltarA) {
   const allAvatars = []; Object.values(AVATARES).forEach(list => allAvatars.push(...list));
-  overlay.innerHTML = `<div class="gacha-container"><div class="gacha-card"><div class="gacha-media-wrap"></div><div class="gacha-info"><div class="gacha-name">Sorteando...</div><div class="gacha-rarity">...</div></div></div><button class="btn-close-reward" style="display:none;margin-top:20px;">Fechar</button></div>`;
-  const mediaWrap = overlay.querySelector('.gacha-media-wrap'), nameEl = overlay.querySelector('.gacha-name'), rarityEl = overlay.querySelector('.gacha-rarity'), btnClose = overlay.querySelector('.btn-close-reward');
-  btnClose.onclick = () => overlay.remove();
+  const { overlay, revelar } = abrirJanelaPremio(`<div class="gacha-card"><div class="gacha-media-wrap"></div><div class="gacha-info" id="gachaPremio"><div class="gacha-name">Sorteando...</div><div class="gacha-rarity">...</div></div></div>`, voltarA);
+  const mediaWrap = overlay.querySelector('.gacha-media-wrap'), nameEl = overlay.querySelector('.gacha-name'), rarityEl = overlay.querySelector('.gacha-rarity');
   let steps = 0, speed = 50;
   // Sorteados à partida, para as imagens já terem chegado quando a roleta passar por elas
   const voltas = Array.from({ length: 29 }, () => allAvatars[Math.floor(Math.random() * allAvatars.length)]);
@@ -485,7 +514,7 @@ function iniciarRoleta(finalUrl, overlayMessage) {
     if (steps >= 30) {
       updateDisplay(finalUrl); overlay.querySelector('.gacha-card').classList.add('finished');
       if (overlayMessage) { const d = document.createElement('div'); d.style.cssText = 'color:#ffd700;font-weight:800;margin-top:10px;font-size:0.9rem;'; textoComMoedas(d, overlayMessage); overlay.querySelector('.gacha-info').appendChild(d); }
-      btnClose.style.display = 'inline-block'; return;
+      revelar(); return;
     }
     updateDisplay(voltas[steps - 1]);
     speed += steps > 22 ? 60 : 5; setTimeout(cycle, speed);
@@ -493,12 +522,10 @@ function iniciarRoleta(finalUrl, overlayMessage) {
   anigmaPreCarregar([...voltas, finalUrl]).then(cycle);
 }
 
-function mostrarAnimacaoEstilo(finalStyleId, overlayMessage) {
-  const overlay = document.createElement('div'); overlay.className = 'gacha-overlay'; document.body.appendChild(overlay);
+function mostrarAnimacaoEstilo(finalStyleId, overlayMessage, voltarA) {
   const allStyles = Object.values(NAME_STYLES).filter(s => s.rarity); // os do passe não têm raridade nem saem em caixas
-  overlay.innerHTML = `<div class="gacha-container"><div class="gacha-card" style="padding:40px 20px;"><div class="name-style-preview" style="font-size:2.5rem;margin-bottom:20px;">Sorteando...</div><div class="gacha-info"><div class="gacha-name">...</div><div class="gacha-rarity">...</div></div></div><button class="btn-close-reward" style="display:none;margin-top:20px;">Fechar</button></div>`;
-  const previewEl = overlay.querySelector('.name-style-preview'), nameEl = overlay.querySelector('.gacha-name'), rarityEl = overlay.querySelector('.gacha-rarity'), btnClose = overlay.querySelector('.btn-close-reward');
-  btnClose.onclick = () => overlay.remove();
+  const { overlay, revelar, fechar } = abrirJanelaPremio(`<div class="gacha-card" style="padding:40px 20px;"><div class="name-style-preview" style="font-size:2.5rem;margin-bottom:20px;">Sorteando...</div><div class="gacha-info" id="gachaPremio"><div class="gacha-name">...</div><div class="gacha-rarity">...</div></div></div>`, voltarA);
+  const previewEl = overlay.querySelector('.name-style-preview'), nameEl = overlay.querySelector('.gacha-name'), rarityEl = overlay.querySelector('.gacha-rarity');
   function getRarityColor(label) { for (const k in NAME_STYLE_RARITY_CONFIG) { if (NAME_STYLE_RARITY_CONFIG[k].label.toLowerCase() === label.toLowerCase()) return NAME_STYLE_RARITY_CONFIG[k].color; } return '#ccc'; }
   function updateDisplay(s) {
     previewEl.style.cssText = 'font-size:2.5rem;margin-bottom:20px;'; previewEl.className = 'name-style-preview';
@@ -512,10 +539,10 @@ function mostrarAnimacaoEstilo(finalStyleId, overlayMessage) {
   function cycle() {
     steps++;
     if (steps >= 30) {
-      const fs = NAME_STYLES[finalStyleId]; if (!fs) { overlay.remove(); return; }
+      const fs = NAME_STYLES[finalStyleId]; if (!fs) { fechar(); return; }
       updateDisplay(fs); overlay.querySelector('.gacha-card').classList.add('finished');
       if (overlayMessage) { const d = document.createElement('div'); d.style.cssText = 'color:#ffd700;font-weight:800;margin-top:10px;font-size:0.9rem;'; textoComMoedas(d, overlayMessage); overlay.querySelector('.gacha-info').appendChild(d); }
-      btnClose.style.display = 'inline-block'; return;
+      revelar(); return;
     }
     updateDisplay(allStyles[Math.floor(Math.random() * allStyles.length)]);
     speed += steps > 22 ? 60 : 5; setTimeout(cycle, speed);
@@ -542,16 +569,16 @@ async function comprarBoosterXP(itemId, btnArg) {
   if (isPurchasing) return;
   const b = BOOSTERS.find(x => x.item === itemId);
   if (!b) return;
+  isPurchasing = true; // antes de qualquer espera: um clique duplo abria duas confirmações
   const btn = _botao(btnArg);
   const textoOriginal = btn ? btn.innerHTML : '';
-
-  const session = await _sessaoOuLogin();
-  if (!session) return;
-  if (!(await anigmaConfirm(`Ativar ${b.titulo} por ${b.horas}h por ${b.custo} 💎?\n(Se já tiveres um booster ativo, o tempo soma-se e fica o maior multiplicador.)`))) return;
+  let comprado = false;
 
   try {
-    isPurchasing = true;
-    if (btn) { btn.disabled = true; btn.textContent = 'A ativar...'; }
+    if (btn) btn.disabled = true;
+    if (!(await _sessaoOuLogin())) return;
+    if (!(await anigmaConfirm(`Ativar ${b.titulo} por ${b.horas}h por ${b.custo} 💎?\n(Se já tiveres um booster ativo, o tempo soma-se e fica o maior multiplicador.)`))) return;
+    if (btn) btn.textContent = 'A ativar...';
 
     let novosDiamantes;
     const rpc = await anigmaRpc('anigma_comprar', { p_item: b.item });
@@ -560,18 +587,20 @@ async function comprarBoosterXP(itemId, btnArg) {
       anigmaGuardarBooster(rpc.data?.multiplicador ?? b.mult, rpc.data?.expira);
     } else {
       await anigmaAlert(_msgErro(rpc.error));
-      _restaurar(btn, textoOriginal); return;
+      return;
     }
 
     atualizarHeaderStats(novosDiamantes, null);
     marcarSaldo(novosDiamantes);
     atualizarEstadoBooster();
     if (btn) { btn.classList.add('is-success'); btn.textContent = 'Ativo!'; }
+    comprado = true;
     setTimeout(() => _restaurar(btn, textoOriginal), 2500);
   } catch (e) {
     console.error(e);
     await anigmaAlert('Erro: ' + _msgErro(e));
-    _restaurar(btn, textoOriginal);
+  } finally {
+    if (!comprado) _restaurar(btn, textoOriginal);
   }
 }
 
