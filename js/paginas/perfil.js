@@ -6,7 +6,7 @@ import { anigmaCriarMedia, anigmaAvatarUrl, anigmaEscape } from '../core/util.js
 import { anigmaCriarBanner, nomeBanner } from '../features/banners.js';
 import { atualizarConta } from '../core/conta-cache.js';
 import { anigmaNivelInfo } from '../core/nivel.js';
-import { anigmaPrompt, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
+import { anigmaAlert, anigmaIcone } from '../ui/layout.js';
 import { anigmaAplicarEstiloNome, NAME_STYLES } from '../features/estilos-nome.js';
 import { AVATARES_CAIXAS, RARITY_CONFIG } from '../features/avatares.js';
 import { renderAchievements, verificarConquistas } from '../features/conquistas.js';
@@ -164,7 +164,6 @@ async function carregarPerfilPublico(username) {
   const tabsNav = document.querySelector('.perfil-tabs-nav');
   if (tabsNav) tabsNav.style.display = 'none';
   document.querySelectorAll('.tab-panel').forEach(el => el.style.display = 'none');
-  document.querySelectorAll('.perfil-edit-only').forEach(el => el.style.display = 'none');
   const statsToggle = document.querySelector('.stats-toggle-wrap');
   if (statsToggle) statsToggle.style.display = 'none';
 
@@ -271,27 +270,8 @@ async function carregarPerfilProprio(session) {
     id: uid, // o da conta: as tabelas acima podem ter um «id» seu, e as conquistas pagam a «profile.id»
   };
 
-  // Mostrar controlos de edição (usar classe em vez de inline style)
-  document.querySelectorAll('.perfil-edit-only').forEach(el => {
-    el.classList.add('edit-visible');
-    el.style.removeProperty('display');
-  });
-
   renderizarBanner(profile.banner_url, profile.season_pass_premium);
   renderBannersGrid(profile);
-
-  // Listener upload de ficheiro
-  const bannerInput = document.getElementById('bannerInput');
-  if (bannerInput) bannerInput.onchange = e => uploadBanner(e.target.files[0], profile.plano_pago);
-
-  // Listener link externo
-  const btnExternal = document.getElementById('btnExternalBanner');
-  if (btnExternal) {
-    btnExternal.onclick = async () => {
-      const url = await anigmaPrompt('Cola aqui o LINK DIRETO da imagem ou GIF (tem de começar por https://).\nExemplo: https://site.com/imagem.png ou .gif', '', 'https://');
-      if (url && url.trim()) equiparBannerPorURL(url.trim(), profile.plano_pago);
-    };
-  }
 
   // Username + estilo
   const usernameEl = document.getElementById('pUsername');
@@ -400,7 +380,6 @@ async function equiparNoServidor(tipo, valor) {
 // BANNER
 // ════════════════════════════════════════════════════════════
 const BANNER_SP_ID = 'sp_frieren_banner';
-const BANNER_MIME_OK = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 // renderizarBanner usa apenas elementos já existentes no HTML; o URL vai como atributo, nunca por innerHTML
 function renderizarBanner(url, isPremium) {
@@ -425,107 +404,6 @@ function renderizarBanner(url, isPremium) {
   img.style.cssText += 'width:100%;height:100%;object-fit:cover;display:block;';
   img.onerror = () => { container.innerHTML = '<div class="banner-placeholder">ERRO AO CARREGAR</div>'; };
   container.replaceChildren(img);
-}
-
-async function uploadBanner(file, isPlanoPago) {
-  if (!file) return;
-
-  const ext = BANNER_MIME_OK[file.type];
-  if (!ext) {
-    await anigmaAlert('❌ Formato não suportado. Usa PNG, JPEG, WEBP ou GIF.');
-    return;
-  }
-
-  if (ext === 'gif' && !isPlanoPago) {
-    await anigmaAlert('⚠️ Apenas utilizadores com Plano Pago podem usar GIFs no banner!');
-    return;
-  }
-
-  const maxSizeBytes = 2 * 1024 * 1024;
-  if (file.size > maxSizeBytes) {
-    await anigmaAlert('❌ O ficheiro é demasiado grande! O limite é de 2MB. Tenta usar um link externo se for maior.');
-    return;
-  }
-
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) return;
-
-  const btn = document.querySelector('.btn-edit-banner');
-  const originalHtml = btn?.innerHTML;
-  if (btn) { btn.textContent = '⏳ A carregar...'; btn.style.pointerEvents = 'none'; }
-
-  try {
-    const filePath = `banners/${session.user.id}_banner_${Date.now()}.${ext}`;
-
-    const { error: uploadError } = await supabaseClient.storage
-      .from('profiles_assets').upload(filePath, file, { contentType: file.type });
-    if (uploadError) throw uploadError;
-
-    const { data: { publicUrl } } = supabaseClient.storage
-      .from('profiles_assets').getPublicUrl(filePath);
-
-    await equiparNoServidor('banner', publicUrl);
-
-    renderizarBanner(publicUrl, isPlanoPago);
-    await anigmaAlert('✅ Banner atualizado com sucesso!');
-
-  } catch (e) {
-    console.error('Erro no upload do banner:', e);
-    await anigmaAlert('❌ Erro ao atualizar o banner: ' + (e?.message || e));
-  } finally {
-    if (btn) { btn.innerHTML = originalHtml; btn.style.pointerEvents = 'auto'; }
-  }
-}
-
-async function equiparBannerPorURL(url, isPlanoPago) {
-  if (!url || !url.trim()) return;
-
-  const trimmedUrl = url.trim();
-  let parsed;
-  try { parsed = new URL(trimmedUrl); } catch {
-    await anigmaAlert('❌ O link que introduziste não é válido. Certifica-te que começa por https://');
-    return;
-  }
-  if (parsed.protocol !== 'https:') {
-    await anigmaAlert('❌ Só são aceites links https://');
-    return;
-  }
-
-  const cleanUrl = (parsed.origin + parsed.pathname).toLowerCase();
-  const isGif = cleanUrl.endsWith('.gif');
-
-  if (isGif && !isPlanoPago) {
-    await anigmaAlert('⚠️ Apenas utilizadores com Plano Pago podem usar GIFs no banner!');
-    return;
-  }
-
-  // Se não termina em extensão comum, avisar mas deixar tentar
-  const commonExts = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
-  const hasExt = commonExts.some(e => cleanUrl.endsWith(e));
-
-  let hint = '';
-  if (cleanUrl.includes('tenor.com/view') || cleanUrl.includes('giphy.com/gifs')) {
-    hint = "\n\n💡 Parece que estás a usar um link de página. Tenta clicar com o botão direito no GIF e escolher 'Copiar endereço da imagem'.";
-  }
-
-  if (!hasExt) {
-    const prosseguir = await anigmaConfirm('⚠️ O link não parece terminar numa imagem direta (ex: .png ou .gif).' + hint + '\n\nQueres tentar aplicar mesmo assim?');
-    if (!prosseguir) return;
-  }
-
-  try {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (!session) { await anigmaAlert('❌ Não estás autenticado!'); return; }
-
-    await equiparNoServidor('banner', parsed.href);
-
-    renderizarBanner(parsed.href, isPlanoPago);
-    await anigmaAlert('✅ Banner aplicado com sucesso!');
-
-  } catch (e) {
-    console.error('[Banner] Erro geral:', e);
-    await anigmaAlert('❌ Erro ao atualizar o banner: ' + (e.message || e));
-  }
 }
 
 // Cartão clicável também com teclado (Enter/Espaço chamam o mesmo onclick)

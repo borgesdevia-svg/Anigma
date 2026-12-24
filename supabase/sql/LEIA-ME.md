@@ -4,15 +4,13 @@ Estes ficheiros aplicam-se à mão, no **SQL Editor** do Supabase (projeto `xxpm
 
 ## O que falta aplicar
 
-Faltam o `16`, o `17` e o `18`; não dependem uns dos outros.
+Faltam o `16` e o `19`; não dependem um do outro.
 
-O **`18_textos_e_streak.sql`** corrige dois textos de conquistas e passa a mostrar streak 0 no ranking e no perfil público de quem deixou de jogar (ver «18: textos das conquistas e streak parado»). Pode ser aplicado já, sem publicar o site.
-
-O **`17_banner_final_nivel75.sql`** passa o banner «O Último Andar» do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Pode ser aplicado já, sem publicar o site.
+O **`19_so_banners_anigma.sql`** faz o servidor aceitar só banners do Anigma no perfil (ver «19: só banners do Anigma»). Aplica-o só **DEPOIS** de publicar o site sem os botões «Alterar banner» e «Link externo».
 
 O **`16_avatares_caixas.sql`**, que põe nas caixas os avatares escolhidos na ferramenta de imagens (ver «16: avatares das caixas»). Aplica-o só **DEPOIS** de publicar o site com esses avatares. Enquanto não juntares nenhum avatar novo, não é preciso: corrê-lo não muda nada.
 
-Do `01` ao `15`, está tudo aplicado em produção (visto a 2026-12-23). **Não os voltes a correr.** As cinco conquistas de ranking continuam fechadas (ver «Abrir as conquistas de ranking»).
+Do `01` ao `15`, está tudo aplicado em produção (visto a 2026-12-23), e também o `18` e o `17` (a 2026-12-24). **Não os voltes a correr.** As cinco conquistas de ranking continuam fechadas (ver «Abrir as conquistas de ranking»).
 
 Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New query**, cola o ficheiro **inteiro**, carrega em **Run** e espera por «Success». Se der erro, não mudou nada: pára aí e não passes ao seguinte.
 
@@ -23,6 +21,8 @@ Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New quer
 > **`12` e `13` aplicados em produção a 2026-12-22**, como migrações `anigma_12_molduras` e `anigma_13_passe_chaves`.
 
 > **`10`, `11`, `15` e `14` aplicados em produção a 2026-12-23**, por esta ordem, como migrações `anigma_10_loja_novidades`, `anigma_11_loja_direta`, `anigma_15_naruto_ranking` e `anigma_14_epoca3_sao`. As cinco conquistas de ranking continuam fechadas (`disponivel = false`).
+
+> **`18` e `17` aplicados em produção a 2026-12-24**, por esta ordem.
 
 ## Antes de aplicar
 
@@ -64,9 +64,11 @@ Como se aplica um ficheiro novo: no Supabase, abre **SQL Editor** → **New quer
 
 16. `16_avatares_caixas.sql` (**por aplicar**): a lista de avatares da Caixa de Avatar, gerada por `npm run imagens` (ver «16: avatares das caixas»). Só precisa do `07`. **Aplica-o DEPOIS de publicar o site com os avatares novos**, e outra vez sempre que a lista mudar na ferramenta.
 
-17. `17_banner_final_nivel75.sql` (**por aplicar**): o banner «O Último Andar» passa do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Precisa do `14`; não depende do `16`.
+17. `17_banner_final_nivel75.sql` (aplicado em produção a 2026-12-24): o banner «O Último Andar» passa do nível 72 para o 75 do passe Premium (ver «17: o banner final no nível 75»). Precisa do `14`; não depende do `16`.
 
-18. `18_textos_e_streak.sql` (**por aplicar**): dois textos do catálogo de conquistas e o streak parado no ranking e no perfil público (ver «18: textos das conquistas e streak parado»). Precisa do `12`; não depende do `16` nem do `17`.
+18. `18_textos_e_streak.sql` (aplicado em produção a 2026-12-24, antes do `17`): dois textos do catálogo de conquistas e o streak parado no ranking e no perfil público (ver «18: textos das conquistas e streak parado»). Precisa do `12`; não depende do `16` nem do `17`.
+
+19. `19_so_banners_anigma.sql` (**por aplicar**): o `anigma_equipar` passa a aceitar só o padrão ou um banner desbloqueado (ver «19: só banners do Anigma»). Precisa do `04`. **Aplica-o DEPOIS de publicar o site.** Se voltares a correr o `04`, corre o `19` a seguir.
 
 Resumo da ordem para esta versão do site: `04` → `05` → `07` → `08` → `09` → publicar o site → `06`. (Em produção já está tudo isto aplicado, incluindo o `06`, e também do `10` ao `15`.)
 
@@ -213,7 +215,7 @@ Depois, recria as policies antigas a partir da cópia que guardaste (`backup/pol
 
   Limites que ficam: o `game_claims` só existe desde o `01` (19/12/2026), por isso streaks e contagens de antes disso não contam (um streak real de 40 dias só dá `streak_30` daqui a 30 dias). E o resultado do jogo (`p_tentativas`, `p_ganhou`) ainda é declarado pelo site: validar palpite a palpite é o pacote B.
 - **`anigma_conquistas_progresso()`**: devolve ao próprio as provas acima (`dias_seguidos`, `jogos_db`, `jogos_jjk`, `jogos_ds`, `pontos_db_total`, `acertos_1a`, `max_erros`, `dias_maratona`). O site usa-o para só pedir as conquistas que já cumpre.
-- **`anigma_equipar(p_tipo, p_valor)`**: `p_tipo` = `avatar`, `titulo`, `estilo`, `frame` ou `banner`; `p_valor` null = tirar. Confirma a posse em `profile_cosmetics` (avatar padrão sempre permitido; banner: desbloqueado, upload próprio em `profiles_assets/banners/<uid>_…` ou link `https://`). GIF (avatar ou banner) só com `plano_pago`. `frame` só funciona se existir a coluna `equipped_frame`. O site deixa de ter grant de `insert`/`update` em `avatar_url`, `equipped_title`, `equipped_name_style` (e `banner_url`, `equipped_frame`, `equipped_banner`, se existirem em `profiles`).
+- **`anigma_equipar(p_tipo, p_valor)`**: `p_tipo` = `avatar`, `titulo`, `estilo`, `frame` ou `banner`; `p_valor` null = tirar. Confirma a posse em `profile_cosmetics` (avatar padrão sempre permitido; banner: desbloqueado; até ao `19`, também upload próprio em `profiles_assets/banners/<uid>_…` ou link `https://`). GIF (avatar ou banner) só com `plano_pago`. `frame` só funciona se existir a coluna `equipped_frame`. O site deixa de ter grant de `insert`/`update` em `avatar_url`, `equipped_title`, `equipped_name_style` (e `banner_url`, `equipped_frame`, `equipped_banner`, se existirem em `profiles`).
 - **`isAdmin`** deixa de ser legível por `anon`. O site pergunta `anigma_is_admin()` para a guarda da página de admin. (Quando o JS novo estiver publicado, podes tirar também a `authenticated`: `revoke select ("isAdmin") on public.profiles from authenticated;`.)
 - **`admin_log`** (só admins leem) regista cada `anigma_admin_dar_diamantes`. Teto: 10 000 💎 por chamada e 50 000 💎 por admin por dia (UTC).
 - **`anigma_sp_receber`**: no máximo 200 chaves por pedido.
@@ -636,7 +638,7 @@ Para tirar também o resto, publica primeiro o site sem o Naruto. Depois corre a
 - Dentro de uma raridade, os avatares saem todos com a mesma probabilidade. Com 2 avatares lendários, cada um tem 0,5 %.
 - Um avatar retirado deixa de sair. Não se mexe em `unlocked_avatars`: quem já o tem fica com ele.
 - Prémios que lá tenhas posto à mão e que a ferramenta não conhece ficam onde estão.
-- **Avatares animados:** quem os ganha pode usá-los, com ou sem plano pago. A `anigma_equipar` (`04`) não muda: só recusa valores que acabem em `.gif`, e estes são guardados como `av_<nome>_<código>`. Os outros GIFs, em avatares e banners, continuam só para o plano pago.
+- **Avatares animados:** quem os ganha pode usá-los, com ou sem plano pago. A `anigma_equipar` (`04`) não muda: só recusa valores que acabem em `.gif`, e estes são guardados como `av_<nome>_<código>`. Os outros GIFs, em avatares e (até ao `19`) em banners, continuam só para o plano pago.
 - Pode ser corrido mais de uma vez. O catálogo fica guardado no browser até 1 hora: a loja pode demorar esse tempo a mostrar os novos.
 
 ### Como confirmar
@@ -649,7 +651,7 @@ Retira os avatares na ferramenta e corre o `16` novo. **Não apagues** as imagen
 
 ## 17: o banner final no nível 75 (`17_banner_final_nivel75.sql`)
 
-> **Por aplicar.** Testado num Postgres local temporário (PGlite), com jogadores inventados; não foi corrido no Supabase.
+> **Aplicado em produção a 2026-12-24.** Antes disso foi testado num Postgres local temporário (PGlite), com jogadores inventados.
 
 ### O que muda
 
@@ -670,7 +672,7 @@ As linhas estão no topo do ficheiro: voltam a pôr o banner no 72. Quem o receb
 
 ## 18: textos das conquistas e streak parado (`18_textos_e_streak.sql`)
 
-> **Por aplicar.** Testado num Postgres local temporário (PGlite), com jogadores inventados; não foi corrido no Supabase.
+> **Aplicado em produção a 2026-12-24.** Antes disso foi testado num Postgres local temporário (PGlite), com jogadores inventados.
 
 ### O que muda
 
@@ -707,6 +709,24 @@ select count(*)
 
 Corre o `12_molduras.sql` (repõe as duas funções). As linhas que repõem os textos estão no topo do `18`.
 
+## 19: só banners do Anigma (`19_so_banners_anigma.sql`)
+
+> **Por aplicar.** Ainda não foi executado em lado nenhum (nem em PGlite nem no Supabase).
+
+### O que muda
+
+- `anigma_equipar('banner', …)` só aceita o padrão (`null`) ou um banner que esteja em `unlocked_banners`. Um upload próprio ou um link `https://` passam a dar `AN007`. O resto da função é o do `04`.
+- Ninguém perde o que tem posto: o `banner_url` não muda, e quem tem uma imagem própria vê-a até trocar (depois já não a consegue voltar a pôr). Não apaga ficheiros nem mexe nas políticas de armazenamento.
+- Aplica-se **depois** de publicar o site; se voltares a correr o `04`, corre o `19` a seguir.
+
+### Como confirmar
+
+No perfil, equipar um banner desbloqueado e o padrão funciona. O ficheiro tem no fim, em comentário, uma consulta só de leitura que conta as contas com um banner de fora.
+
+### Desfazer
+
+Corre outra vez a função `anigma_equipar` do `04` (secção [9]).
+
 ## Testar à mão
 
 Com uma conta de teste, depois de `04` → `05` → `07` → `08` → `09` e de publicar o site:
@@ -715,7 +735,7 @@ Com uma conta de teste, depois de `04` → `05` → `07` → `08` → `09` e de 
 2. Primeira visita do dia: aparece o toast do streak. Ao recarregar, não aparece.
 3. Loja: caixa de nome (−650 💎) e um booster (o estado mostra o tempo).
 4. Season Pass: «Receber» de um nível e depois «Receber Tudo». Os diamantes sobem.
-5. Perfil: equipar avatar, estilo, título de uma conquista, banner desbloqueado, banner por link https e banner por upload.
+5. Perfil: equipar avatar, estilo, título de uma conquista, banner desbloqueado e o padrão (banner por link https e por upload: só o servidor os aceita, e até ao `19`; o site já não tem esses botões).
 6. Admin (conta admin): dar 100 💎 a um username de teste.
 7. Ranking: as 3 abas e o perfil público de outro jogador. Depois do `06`, repetir sem sessão.
 8. «Esqueci-me da palavra-passe» → link do email → `reset.html` → entrar com a palavra-passe nova (antes, configurar as Redirect URLs como está em «Auth: recuperar palavra-passe»).

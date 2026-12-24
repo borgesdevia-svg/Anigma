@@ -81,6 +81,28 @@ test('o meu perfil: o «id» das estatísticas e dos cosméticos não passa por 
   assert.equal(estado.conquistas.id, 'u1');
 });
 
+// O banner só se muda no separador «Banners», com os do Anigma (sem envio de imagem nem link externo)
+test('o meu perfil: sem envio nem link de banner; equipar um desbloqueado e o padrão vai ao servidor', async (t) => {
+  contaPropria();
+  estado.tabelas.profile_cosmetics.data = { unlocked_banners: [{ url: 'loja_naruto', name: 'Naruto' }] };
+  const { document, passar } = await abrirPerfil(t);
+  assert.equal(document.getElementById('bannerInput'), null);
+  assert.equal(document.getElementById('btnExternalBanner'), null);
+
+  const [padrao, naruto] = document.querySelectorAll('#bannersGrid .banner-item');
+  naruto.click();
+  await passar();
+  padrao.click();
+  await passar();
+  assert.deepEqual(
+    estado.pedidos.filter((p) => p.nome === 'anigma_equipar').map((p) => p.args),
+    [
+      { p_tipo: 'banner', p_valor: 'loja_naruto' },
+      { p_tipo: 'banner', p_valor: null },
+    ],
+  );
+});
+
 for (const tabela of ['profiles', 'profile_stats', 'profile_cosmetics', 'season_pass']) {
   test(`o meu perfil com a leitura de ${tabela} a falhar: falha, e não uma conta a zeros`, async (t) => {
     contaPropria();
