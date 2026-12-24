@@ -117,7 +117,7 @@ export async function iniciarPasse(painel) {
     encher(
       aviso,
       `O nome «${escrito}» ainda não está guardado. Carrega em «Guardar nome» ou `,
-      botao('Mudar sem guardar', () => abrir(id), 'btn-ghost')
+      botao('Mudar sem guardar', () => abrir(id))
     );
     campo.focus({ preventScroll: true });
     aviso.scrollIntoView({ block: 'center' });
