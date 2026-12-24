@@ -104,6 +104,7 @@ body.has-sidebar { padding-left: var(--sidebar-w); }
 
 /* ── Ícones ── */
 .ico { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; }
+.moeda { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.28em; } /* diamante e estrela no texto (js/ui/moedas.js) */
 
 /* ═══════════════════════════════════════════════════════════
    SIDEBAR (header.site-header, markup em js/ui/cabecalho.js)
@@ -184,7 +185,7 @@ button.btn-nav { font-family: var(--font); }
 .header-stat { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-right: 1px solid var(--line); }
 .header-stat:last-child { border-right: none; }
 .header-stat-icon { display: inline-flex; line-height: 1; color: var(--gold); }
-.header-stat-icon .ico { width: 15px; height: 15px; }
+.header-stat-icon .ico { width: 18px; height: 18px; }
 .header-stat:last-child .header-stat-icon { color: #7dd3fc; }
 .header-stat-val { font-size: var(--fs-sm); font-weight: 700; color: var(--text); min-width: 20px; font-variant-numeric: tabular-nums; }
 .header-tools { display: flex; flex-direction: column; gap: var(--s2); }
@@ -420,8 +421,15 @@ body.light-mode :is(.hero, .game-hero, .auth-visual, .toast, .modal-box, .levelu
   .toast-region { right: 12px; left: 12px; width: auto; bottom: 12px; }
 }
 
-@media (max-width: 380px) {
+/* Telemóvel com sessão: o logótipo e 5 algarismos em pontos e diamantes cabem na mesma linha */
+@media (max-width: 430px) {
   .header-stat { padding: 6px 7px; gap: 4px; }
+  .header-stat-icon .ico { width: 16px; height: 16px; }
+  .site-header .logo-wrap { gap: 6px; }
+  .site-header .logo-word { font-size: 0.85rem; letter-spacing: 0.1em; }
+}
+
+@media (max-width: 380px) {
   .site-header:has(#headerStats:not([style*="none"])) .logo-word { display: none; }
 }
 

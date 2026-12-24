@@ -7,6 +7,7 @@ import { supabaseClient, anigmaSessao, anigmaRpc } from './supabase.js';
 import { anigmaAvatarUrl } from './util.js';
 import { guardarConta, atualizarConta, limparConta } from './conta-cache.js';
 import { anigmaIcone, anigmaToast } from '../ui/layout.js';
+import { textoComMoedas } from '../ui/moedas.js';
 import { criarBotaoConta } from '../ui/pre-pintura.js';
 import { NAME_STYLES } from '../features/estilos-nome.js';
 import { molduraValida } from '../features/passe-cosmeticos.js';
@@ -39,7 +40,7 @@ export function showLevelUpModal(newLevel, diamondsWon) {
       <button class="btn-levelup-close">Continuar</button>
     </div>`;
   overlay.querySelector('.levelup-level').textContent = Number(newLevel) || 1;
-  overlay.querySelector('.levelup-reward').textContent = `💎 +${Number(diamondsWon) || 0} Diamantes Ganhos!`;
+  textoComMoedas(overlay.querySelector('.levelup-reward'), `💎 +${Number(diamondsWon) || 0} Diamantes Ganhos!`);
   document.body.appendChild(overlay);
   const close = () => { overlay.style.animation = 'fadeOut 0.3s ease forwards'; setTimeout(() => overlay.remove(), 300); };
   overlay.querySelector('.btn-levelup-close').addEventListener('click', close);

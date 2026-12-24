@@ -7,9 +7,11 @@
 const ICONES = {
   play: '<polygon points="6 4 20 12 6 20 6 4"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
-  gem: '<path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/>',
+  // Diamantes e pontos: a moeda do Anigma (olhos do logótipo recortados), cheia para se ler a 16 px.
+  // A versão grande, a cores, está em public/imagens/loja/ (diamante.svg e estrela.svg).
+  gem: '<path d="M6 2.500h12l5.700 6.700-2.800.9L12 22.500 3.100 10.100.3 9.200zM6 9.300c.2 2.900 1.800 4.500 4.900 4.400l.5-1.500zM18 9.300c-.2 2.900-1.800 4.500-4.900 4.400l-.5-1.500z" fill="currentColor" fill-rule="evenodd" stroke="none"/>',
   ticket: '<path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v2z"/><path d="M14 5v14" stroke-dasharray="2 3"/>',
-  star: '<polygon points="12 2 15 9 22 9.5 16.5 14.5 18 22 12 18 6 22 7.5 14.5 2 9.5 9 9 12 2"/>',
+  star: '<path d="M12 0.9L15.8 7.6L23.4 9.2L18.2 14.9L19.1 22.6L12 19.4L4.9 22.6L5.8 14.9L0.6 9.2L8.2 7.6zM6.300 10.800c.2 2.900 1.700 4.500 4.600 4.400l.5-1.500zM17.700 10.800c-.2 2.900-1.700 4.500-4.600 4.400l-.5-1.500z" fill="currentColor" fill-rule="evenodd" stroke="none"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   menu: '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>',
   close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',

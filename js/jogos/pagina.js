@@ -4,14 +4,15 @@
 // Tem de poder correr em Node: nada de window nem document aqui.
 
 import { anigmaEscape as escapar } from '../core/util.js';
+import { anigmaIcone } from '../ui/cabecalho.js';
 import { CAPAS, JOGOS, EM_BREVE } from './jogos.js';
 import { CUSTO_TENTATIVA, DICAS_GRATIS, TENTATIVAS_DICAS, MAX_TENTATIVAS } from './regras.js';
 
 // Ícones SVG (traço, herdam a cor) — substituem emojis de interface
 const svg = (d, w) => '<svg class="ico" viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const IC = {
-  estrela: svg('<polygon points="12 2 15 9 22 9.5 16.5 14.5 18 22 12 18 6 22 7.5 14.5 2 9.5 9 9 12 2"/>'),
-  gema: svg('<path d="M6 3h12l4 6-10 12L2 9l4-6z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/>'),
+  estrela: anigmaIcone('star', 20),
+  gema: anigmaIcone('gem', 20),
   tentativas: svg('<circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/>'),
   relogio: svg('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>'),
   lampada: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>', 16),

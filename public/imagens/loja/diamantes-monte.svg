@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 148 100">
+  <defs><linearGradient id="anigma-dm-olho" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#a9f1ff"/></linearGradient>
+  <g id="anigma-dm">
+  <path d="M29 9h38l25 25-9 4 5 9-9 3-31 42-31-42-9-3 5-9-9-4z" fill="#0a1d3f" stroke="#0a1d3f" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m27 66 21 7v19z" fill="#2b9df0"/><path d="m69 66-21 7v19z" fill="#1463c4"/><path d="m48 73-9-3 9 22 9-22z" fill="#6fd0ff"/>
+  <path d="M29 9 4 34l9 4-5 9 13-4 6 13 9-14z" fill="#38b2f8"/>
+  <path d="m67 9 25 25-9 4 5 9-13-4-6 13-9-14z" fill="#1a83dc"/>
+  <path d="M29 9 21 43l6 13 9-14 4-18z" fill="#7ad6ff"/><path d="m67 9 8 34-6 13-9-14-4-18z" fill="#3aa5f2"/>
+  <path d="m40 24-4 18 12 19 12-19-4-18z" fill="#b5ecff"/><path d="m56 24 4 18-12 19V24z" fill="#7fd6ff"/>
+  <path d="M29 9h38L56 24H40z" fill="#f0fcff"/>
+  </g>
+  <g id="anigma-dm-olhos"><path d="m27 57 16 8-4 4q-9 0-12-12zM69 57l-16 8 4 4q9 0 12-12z" fill="url(#anigma-dm-olho)"/></g></defs>
+  <g transform="translate(42 27) rotate(-14) scale(0.5) translate(-48 -48)"><use href="#anigma-dm"/></g>
+  <g transform="translate(94 27) rotate(14) scale(0.5) translate(-48 -48)"><use href="#anigma-dm"/></g>
+  <g transform="translate(68 24) rotate(0) scale(0.5) translate(-48 -48)"><use href="#anigma-dm"/></g>
+  <g transform="translate(26 60) rotate(-22) scale(0.6) translate(-48 -48)"><use href="#anigma-dm"/><use href="#anigma-dm-olhos"/></g>
+  <g transform="translate(110 60) rotate(22) scale(0.6) translate(-48 -48)"><use href="#anigma-dm"/><use href="#anigma-dm-olhos"/></g>
+  <g transform="translate(68 61) rotate(0) scale(0.78) translate(-48 -48)"><use href="#anigma-dm"/><use href="#anigma-dm-olhos"/></g>
+</svg>

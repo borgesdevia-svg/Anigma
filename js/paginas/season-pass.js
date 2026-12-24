@@ -10,6 +10,7 @@ import { anigmaAplicarMoldura } from '../features/molduras.js';
 import { nomeCosmetico, nomeTipo } from '../features/passe-cosmeticos.js';
 import { anigmaToast, anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { ANIGMA_SP_NIVEIS, ANIGMA_SP_XP_POR_NIVEL, anigmaSpNivel } from '../features/season-pass-nucleo.js';
+import { textoComMoedas } from '../ui/moedas.js';
 import { JOGOS, CAPAS } from '../jogos/jogos.js';
 import { atualizarHeaderStats } from '../core/auth.js';
 import { arrancarPagina } from './comum.js';
@@ -222,7 +223,7 @@ function cartaoRecompensa(rew, lv, isPrem, unlocked, claimed) {
 
 // O item verdadeiro, tal como vai ficar no perfil. Texto e URLs entram por DOM, nunca por innerHTML.
 function desenharArte(el, rew) {
-  if (!rew.itens.length) { el.appendChild(imagem('/imagens/loja/diamante.svg')); return; }
+  if (!rew.itens.length) { el.appendChild(imagemDiamantes(rew.d)); return; }
   el.classList.toggle('sp-arte-varias', rew.itens.length > 1);
   // Os títulos ocupam a linha toda: vão para o fim
   el.append(...[...rew.itens].sort((a, b) => (a.type === 'title') - (b.type === 'title')).map(desenharItem));
@@ -231,6 +232,13 @@ function desenharArte(el, rew) {
 function imagem(src) {
   const img = document.createElement('img');
   img.src = src; img.alt = ''; img.className = 'sp-arte-img'; img.draggable = false;
+  return img;
+}
+
+// Quanto maior a recompensa, maior o monte. É só o desenho: a quantidade está escrita por baixo
+function imagemDiamantes(n) {
+  const img = imagem(`/imagens/loja/${n < 25 ? 'diamante' : n < 60 ? 'diamantes-alguns' : 'diamantes-monte'}.svg`);
+  img.classList.add('sp-arte-diamantes');
   return img;
 }
 
@@ -390,7 +398,7 @@ function processarCosmetico(special) {
   else if (special.type === 'avatar') juntar('unlocked_avatars', special.val);
   else if (special.type === 'banner') {
     const arr = Array.isArray(profile.unlocked_banners) ? [...profile.unlocked_banners] : [];
-    if (!arr.find(b => (b && b.url) === special.val)) arr.push({ url: special.val, name: special.name || 'Banner do Pass' });
+    if (!arr.find(b => (b && b.url) === special.val)) arr.push({ url: special.val, name: nomeCosmetico(special) });
     profile.unlocked_banners = arr;
   }
 }
@@ -401,7 +409,7 @@ function _spToast(icon, title, sub, ms) {
   t.className = 'sp-toast';
   t.setAttribute('role', 'status');
   [['sp-toast-icon', icon], ['sp-toast-title', title], ['sp-toast-sub', sub]].forEach(([cls, txt]) => {
-    const d = document.createElement('div'); d.className = cls; d.textContent = txt; t.appendChild(d);
+    const d = document.createElement('div'); d.className = cls; textoComMoedas(d, txt); t.appendChild(d);
   });
   document.body.appendChild(t);
   setTimeout(() => t.remove(), ms || 3200);
@@ -475,7 +483,7 @@ function animarDiamantes(total) {
   for (let i = 0; i < count; i++) {
     setTimeout(() => {
       const d = document.createElement('div');
-      d.textContent = '💎';
+      textoComMoedas(d, '💎');
       d.style.cssText = `position:fixed;left:${20 + Math.random() * 60}vw;bottom:${10 + Math.random() * 20}vh;font-size:${1.2 + Math.random() * 1.2}rem;z-index:99999;pointer-events:none;animation:diamUp ${1.2 + Math.random() * 0.8}s ease-out forwards;`;
       document.body.appendChild(d);
       setTimeout(() => d.remove(), 2200);

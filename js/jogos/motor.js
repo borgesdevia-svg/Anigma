@@ -13,6 +13,7 @@ import { atualizarHeaderStats, showLevelUpModal } from '../core/auth.js';
 import { spRegistarXp } from '../features/season-pass-nucleo.js';
 import { verificarConquistas } from '../features/conquistas.js';
 import { anigmaToast } from '../ui/layout.js';
+import { comMoedas, textoComMoedas } from '../ui/moedas.js';
 import { IC, htmlPaginaJogo } from './pagina.js';
 import IMAGENS from './dados/imagens.js';
 import {
@@ -498,9 +499,9 @@ export function iniciarMotor(CFG, DADOS) {
     $('resultText').textContent  = ganhou
       ? (treino ? `Encontraste em ${estado.tentativas} tentativa(s).` : `Encontraste em ${estado.tentativas} tentativa(s) com ${Math.max(0, estado.pontos)} pontos!`)
       : `O personagem era: ${secreto().nome}`;
-    $('resultDiamonds').textContent = !treino && estado.diamantesPendentes > 0
+    textoComMoedas($('resultDiamonds'), !treino && estado.diamantesPendentes > 0
       ? (estado.claimFeito ? `💎 ${estado.diamantesPendentes} diamantes recebidos` : `💎 +${estado.diamantesPendentes} diamantes para receber!`)
-      : '';
+      : '');
 
     const acoes = $('resultAcoes');
     acoes.innerHTML = '';
@@ -545,7 +546,7 @@ export function iniciarMotor(CFG, DADOS) {
         resultEl.appendChild(btn);
         return;
       }
-      btn.innerHTML = `<div>💎 ${diamantes} Diamantes · ⭐ ${pontos} Pontos</div><div style="font-size:.65rem;font-weight:400;opacity:.9;margin-top:2px;">Só podes receber com uma conta</div>`;
+      btn.innerHTML = comMoedas(`<div>💎 ${diamantes} Diamantes · ⭐ ${pontos} Pontos</div><div style="font-size:.65rem;font-weight:400;opacity:.9;margin-top:2px;">Só podes receber com uma conta</div>`);
       btn.style.flexDirection = 'column';
       btn.onclick = async () => {
         let pend;
@@ -564,7 +565,7 @@ export function iniciarMotor(CFG, DADOS) {
     }
 
     if (estado.claimFeito) return;
-    btn.innerHTML = `💎 Receber ${diamantes} Diamantes · ⭐ +${pontos} Pontos`;
+    btn.innerHTML = comMoedas(`<span>💎 Receber ${diamantes} Diamantes · ⭐ +${pontos} Pontos</span>`);
     btn.onclick = () => reclamar(btn, diamantes, pontos);
     resultEl.appendChild(btn);
   }
@@ -599,7 +600,7 @@ export function iniciarMotor(CFG, DADOS) {
       estado.claimFeito = true;
       await guardarProgresso();
       btn.textContent = '✓ Recebido!'; btn.style.opacity = '0.5';
-      $('resultDiamonds').textContent = `💎 ${ganhos} diamantes recebidos`;
+      textoComMoedas($('resultDiamonds'), `💎 ${ganhos} diamantes recebidos`);
       animarDiamantesParaHeader(ganhos, btn);
       atualizarHeaderStats(r.diamantes, r.pontos_totais);
       if (r.niveis_subidos > 0) {
@@ -653,7 +654,7 @@ export function iniciarMotor(CFG, DADOS) {
     for (let i = 0; i < total; i++) {
       setTimeout(() => {
         const gem = document.createElement('div');
-        gem.textContent = '💎';
+        textoComMoedas(gem, '💎');
         gem.style.cssText = `position:fixed;left:${origem.left + origem.width / 2}px;top:${origem.top + origem.height / 2}px;font-size:1.2rem;z-index:9999;pointer-events:none;transition:left .8s cubic-bezier(.2,.8,.4,1),top .8s cubic-bezier(.2,.8,.4,1),opacity .8s,transform .8s;`;
         document.body.appendChild(gem);
         requestAnimationFrame(() => requestAnimationFrame(() => {

@@ -2,6 +2,8 @@
 // tests/naruto-ranking.test.js). Quem decide é sempre o servidor (anigma_reclamar_conquista).
 
 import { anigmaNivel } from '../core/nivel.js';
+import { anigmaEscape } from '../core/util.js';
+import { comMoedas, htmlMoeda } from '../ui/moedas.js';
 
 // ── Conquistas (catálogo: catalogo_conquistas, 07_catalogo.sql) ──────
 // condicao + alvo dizem o que contar; o servidor confirma sempre com os mesmos dados.
@@ -80,5 +82,16 @@ export function conquistaDoCatalogo(c) {
     hidden: !!c.oculta,
     check: (p) => cumpre(c, p),
     posicao: (p) => textoPosicao(c, p),
+    condicao: c.condicao,
   };
+}
+
+// HTML da descrição e do ícone: o texto do catálogo é escapado antes de os emojis virarem desenhos
+export const descricaoHtml = (ach) => comMoedas(anigmaEscape(ach.description));
+
+// O ⭐ sozinho só é a estrela dos pontos numa conquista de pontos; noutra fica como está
+export function iconeHtml(ach) {
+  const icone = ach.icon || '🏆';
+  const moeda = icone === '💎' || (icone === '⭐' && ['pontos', 'pontos_db_total'].includes(ach.condicao));
+  return moeda ? htmlMoeda(icone) : anigmaEscape(icone);
 }

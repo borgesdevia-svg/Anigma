@@ -3,13 +3,14 @@
 // anigma_admin_dar_diamantes verifica profiles."isAdmin".
 
 import { anigmaRpc } from '../core/supabase.js';
+import { textoComMoedas } from '../ui/moedas.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
 
 function _adminMsg(texto, cor) {
   const msg = document.getElementById('adminMsg');
-  msg.textContent = texto;
+  textoComMoedas(msg, texto);
   msg.style.color = cor;
 }
 

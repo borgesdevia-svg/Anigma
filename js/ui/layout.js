@@ -5,6 +5,7 @@
 // a página ter o seu <main>.
 
 import { anigmaIcone, htmlCabecalho, paginaDoCaminho } from './cabecalho.js';
+import { textoComMoedas } from './moedas.js';
 
 export { anigmaIcone };
 const ico = anigmaIcone;
@@ -96,7 +97,7 @@ export function anigmaToast(mensagem, tipo, ms) {
   el.className = 'toast toast-' + t;
   const icone = { ok: 'check', erro: 'x', aviso: 'alert', info: 'info' }[t] || 'info';
   el.innerHTML = `<span class="toast-ico">${ico(icone, 18)}</span><span class="toast-txt"></span><button type="button" class="toast-x" aria-label="Fechar">${ico('close', 14)}</button>`;
-  el.querySelector('.toast-txt').textContent = String(mensagem ?? '');
+  textoComMoedas(el.querySelector('.toast-txt'), mensagem);
   const fechar = () => { el.classList.add('saindo'); setTimeout(() => el.remove(), 220); };
   el.querySelector('.toast-x').addEventListener('click', fechar);
   regiaoToasts().appendChild(el);
@@ -139,7 +140,7 @@ function proximo() {
     </div>`;
   const caixa = ov.querySelector('.modal-box');
   ov.querySelector('.modal-titulo').textContent = opcoes.titulo || (opcoes.entrada ? 'Introduzir' : opcoes.confirmar ? 'Confirmar' : { ok: 'Feito', erro: 'Algo correu mal', aviso: 'Atenção', info: 'Aviso' }[tipo]);
-  ov.querySelector('.modal-texto').textContent = texto;
+  textoComMoedas(ov.querySelector('.modal-texto'), texto);
   const acoes = ov.querySelector('.modal-acoes');
   let campo = null;
   if (opcoes.entrada) {

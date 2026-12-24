@@ -3,7 +3,8 @@
 import { anigmaCatalogo, anigmaRpc } from '../core/supabase.js';
 import { anigmaEscape, anigmaInjetarCss } from '../core/util.js';
 import { atualizarHeaderStats } from '../core/auth.js';
-import { conquistaDoCatalogo, temLinhaPosicao } from './conquistas-regras.js';
+import { comMoedas } from '../ui/moedas.js';
+import { conquistaDoCatalogo, temLinhaPosicao, descricaoHtml, iconeHtml } from './conquistas-regras.js';
 
 // CSS da raridade (toast e cartões): fica depois do CSS da página, como sempre
 import cssConquistas from '../../css/componentes/conquistas.css?inline';
@@ -39,7 +40,7 @@ function mostrarToastConquista(ach) {
   document.querySelector('.achievement-toast')?.remove();
   const r = ACHIEVEMENT_RARITY[ach.rarity] || ACHIEVEMENT_RARITY.bronze;
   const rewardStr = [
-    (ach.reward?.diamonds || 0) > 0 ? `💎 +${ach.reward.diamonds}` : '',
+    (ach.reward?.diamonds || 0) > 0 ? comMoedas(`💎 +${Number(ach.reward.diamonds)}`) : '',
     ach.reward?.title ? `🏷️ "${_achEsc(ach.reward.title)}"` : '',
   ].filter(Boolean).join(' · ');
 
@@ -48,11 +49,11 @@ function mostrarToastConquista(ach) {
   t.style.setProperty('--ac', r.color);
   t.style.setProperty('--ag', r.glow);
   t.innerHTML = `
-    <div class="ach-ti">${_achEsc(ach.icon || '🏆')}</div>
+    <div class="ach-ti">${iconeHtml(ach)}</div>
     <div>
       <div class="ach-tl" style="color:${r.color}">${r.label} · Conquista!</div>
       <div class="ach-tn">${_achEsc(ach.name)}</div>
-      <div class="ach-td">${_achEsc(ach.description)}</div>
+      <div class="ach-td">${descricaoHtml(ach)}</div>
       ${rewardStr ? `<div class="ach-tr">${rewardStr}</div>` : ''}
     </div>
   `;
@@ -172,16 +173,16 @@ export async function renderAchievements(profile, aoEquiparTitulo) {
       ].filter(Boolean).join(' ');
 
       const rewardText = [
-        (ach.reward?.diamonds || 0) > 0 ? `💎 ${ach.reward.diamonds}` : '',
+        (ach.reward?.diamonds || 0) > 0 ? comMoedas(`💎 ${Number(ach.reward.diamonds)}`) : '',
         ach.reward?.title ? `🏷️ "${_achEsc(ach.reward.title)}"` : '',
       ].filter(Boolean).join(' · ') || 'Sem recompensa';
 
       card.innerHTML = `
-        <div class="ach-icon" style="font-size:1.8rem;margin-bottom:6px;">${_achEsc(ach.icon || '🏆')}</div>
+        <div class="ach-icon" style="font-size:1.8rem;margin-bottom:6px;">${iconeHtml(ach)}</div>
         <div class="ach-info">
           <div class="ach-badge" style="color:${r.color}">${r.label}</div>${emBreve ? '<span class="ach-em-breve">Em breve</span>' : ''}
           <h4 class="ach-name">${isHidden ? '???' : _achEsc(ach.name)}</h4>
-          <p class="ach-desc">${isHidden ? 'Conquista oculta. Descobre como desbloquear.' : _achEsc(ach.description)}${emBreve ? ' Ainda não disponível.' : ''}</p>
+          <p class="ach-desc">${isHidden ? 'Conquista oculta. Descobre como desbloquear.' : descricaoHtml(ach)}${emBreve ? ' Ainda não disponível.' : ''}</p>
           <div class="ach-reward">${rewardText}</div>
         </div>
         ${temLinhaPosicao(ach, isUnlocked) ? `<p class="ach-posicao" data-ach-posicao="${_achEsc(id)}" hidden></p>` : ''}
