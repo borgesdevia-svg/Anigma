@@ -660,6 +660,10 @@ test('servidor/avatares: recusa nomes, raridades, ficheiros e pedidos de fora', 
   const foto = await webp(512, 512);
   const juntar = async (o, corpo = foto, headers) => (await s.pedir('POST', '/api/avatares/juntar', { q: { nome: 'A', raridade: 'easy', ...o }, corpo, headers })).status;
   for (const nome of ['', '   ', 'x'.repeat(41), '<b>a</b>', 'a\u202eb']) assert.equal(await juntar({ nome }), 400, nome);
+  // A mensagem diz o que está mal: os sinais, e não o limite de letras
+  const erroDe = async (nome) => (await s.pedir('POST', '/api/avatares/juntar', { q: { nome, raridade: 'easy' }, corpo: foto })).json().erro;
+  for (const nome of ['a<b', 'a>b']) assert.match(await erroDe(nome), /sinais < e >/, nome);
+  assert.match(await erroDe('x'.repeat(41)), /40 letras/);
   for (const raridade of ['', 'mitico', '__proto__']) assert.equal(await juntar({ raridade }), 400, raridade);
   assert.equal(await juntar({}, await webp(511, 512)), 400);
   assert.equal(await juntar({}, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')), 415);

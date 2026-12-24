@@ -144,7 +144,7 @@ for (const [quantos, itens] of [['três', TRES], ['quatro', [...TRES, BANNER]]])
     if (itens.includes(BANNER)) {
       // O banner é o prémio maior: vem primeiro e é o único com o nome no cartão
       assert.equal(desenhos[0].classList.contains('sp-arte-banner'), true);
-      assert.equal(cartao.querySelector('.sp-rew-nome').textContent, 'O Último Andar');
+      assert.equal(cartao.querySelector('.sp-rew-nome').textContent, nomeCosmetico(BANNER)); // o nome muda-se na ferramenta
     }
   });
 }

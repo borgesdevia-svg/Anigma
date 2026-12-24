@@ -23,7 +23,8 @@ export default `;
 
 function confirmarNome(nome) {
   const limpo = typeof nome === 'string' ? nome.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
-  if (!limpo || limpo.length > 40 || /[\p{C}<>]/u.test(limpo)) throw new ErroPedido('Escreve um nome para o avatar, com 40 letras no máximo.');
+  if (/[<>]/.test(limpo)) throw new ErroPedido('O nome do avatar não pode ter os sinais < e >.');
+  if (!limpo || limpo.length > 40 || /\p{C}/u.test(limpo)) throw new ErroPedido('Escreve um nome para o avatar, com 40 letras no máximo.');
   return limpo;
 }
 function confirmarRaridade(raridade) {

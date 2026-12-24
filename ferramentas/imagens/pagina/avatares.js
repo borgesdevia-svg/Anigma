@@ -43,7 +43,6 @@ export async function iniciarAvatares(painel) {
   function dizer(texto, erro = false) {
     estado.textContent = texto;
     estado.classList.toggle('erro', erro);
-    if (texto && erro) estado.scrollIntoView({ block: 'nearest' });
   }
 
   const ativos = (raridade) => avatares.filter((a) => a.raridade === raridade && !a.retirado);

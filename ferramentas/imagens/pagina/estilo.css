@@ -186,11 +186,25 @@ legend {
   gap: var(--s2);
   margin-left: auto;
 }
+/* Fica à vista ao rolar: a mensagem vê-se também a partir dos botões do fundo */
 .estado {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   min-height: 1.5em;
   margin: var(--s3) 0;
   font-size: var(--fs-sm);
   color: var(--text-2);
+}
+.estado:not(:empty) {
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+}
+.estado.erro {
+  border-color: var(--bad);
+  color: var(--bad);
 }
 .aviso {
   margin-bottom: var(--s4);
@@ -423,6 +437,12 @@ legend {
   align-items: end;
   gap: var(--s2);
   margin-top: var(--s4);
+}
+.por-guardar {
+  margin: var(--s2) 0 0;
+}
+.por-guardar:empty {
+  display: none;
 }
 .nome-banner .field {
   flex: 1 1 240px;

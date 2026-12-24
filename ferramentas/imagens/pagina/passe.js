@@ -73,7 +73,7 @@ export async function iniciarPasse(painel) {
                 {},
                 el(
                   'button',
-                  { type: 'button', 'data-id': e.id, 'aria-current': e.id === escolhido ? 'true' : null, onclick: () => abrir(e.id) },
+                  { type: 'button', 'data-id': e.id, 'aria-current': e.id === escolhido ? 'true' : null, onclick: () => pedirParaAbrir(e.id) },
                   el('img', { class: `mini${tipo === 'avatar' ? '' : ' larga'}`, src: escolhidaDe(e)?.parada ?? atual(e), alt: '' }),
                   el('span', {}, tipo === 'cabecalho' ? 'Season Pass' : e.nome),
                   e.escolhida && el('span', { class: 'nota' }, escolhidaDe(e)?.animado ? 'GIF teu' : 'foto tua')
@@ -107,6 +107,22 @@ export async function iniciarPasse(painel) {
     }
   }
 
+  // Mudar de sítio perdia o nome escrito e não guardado: primeiro avisa, ali ao pé do campo
+  function pedirParaAbrir(id) {
+    const campo = trabalho.querySelector('.nome-banner input');
+    const escrito = campo?.value.trim().normalize('NFC');
+    if (!escrito || escrito === espacos.find((e) => e.id === escolhido).nome) return abrir(id);
+    if (id === escolhido) return; // voltar a abrir o mesmo também o apagava
+    const aviso = trabalho.querySelector('.por-guardar');
+    encher(
+      aviso,
+      `O nome «${escrito}» ainda não está guardado. Carrega em «Guardar nome» ou `,
+      botao('Mudar sem guardar', () => abrir(id), 'btn-ghost')
+    );
+    campo.focus({ preventScroll: true });
+    aviso.scrollIntoView({ block: 'center' });
+  }
+
   // O nome do banner: guarda-se à parte da imagem
   function desenharNome() {
     const e = espacos.find((x) => x.id === escolhido);
@@ -115,11 +131,15 @@ export async function iniciarPasse(painel) {
     if (e.nomeOriginal === undefined) return no.replaceChildren(el('p', { class: 'aviso' }, REINICIAR)); // a ferramenta aberta é a antiga
     const campo = el('input', { class: 'input', type: 'text', value: e.nome, maxlength: MAX_NOME_BANNER, autocomplete: 'off', 'aria-describedby': 'dicaNome' });
     const dica = el('p', { class: 'dica', id: 'dicaNome', role: 'status' });
+    const porGuardar = el('p', { class: 'aviso por-guardar', role: 'alert' });
     const avisar = () => {
       const outro = bannerComNome(espacos, e.id, campo.value);
       dica.textContent = outro ? 'Já há outro banner com este nome. Podes guardar na mesma.' : `Até ${MAX_NOME_BANNER} letras. Mudar a imagem não muda o nome.`;
     };
-    campo.addEventListener('input', avisar);
+    campo.addEventListener('input', () => {
+      porGuardar.replaceChildren();
+      avisar();
+    });
     avisar();
     const guardar = async (nome, texto) => {
       try {
@@ -158,6 +178,7 @@ export async function iniciarPasse(painel) {
             'Voltar ao nome original'
           )
       ),
+      porGuardar,
       dica,
       e.nome !== e.nomeOriginal && el('p', { class: 'dica' }, `Nome original: «${e.nomeOriginal}».`)
     );
@@ -247,13 +268,13 @@ export async function iniciarPasse(painel) {
           // Entretanto abriu-se outro espaço: não se mexe no que está à vista
           espacos = espacos.map((x) => (x.id === novo.id ? novo : x));
           desenharLista();
-          return dizer(`«${novo.nome}» ficou guardado.`);
+          return dizer(`«${novo.nome}» ficou guardado neste PC. Os outros só veem depois de publicar.`);
         }
         largarAberta();
         no.replaceChildren();
         const mb = feito && (feito.bytes / 1024 / 1024).toLocaleString('pt-PT', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
         const oque = feito ? `GIF guardado (${feito.largura} × ${feito.altura}, ${feito.fotogramas} fotogramas, ${mb} MB).` : 'Guardada.';
-        atualizar(novo, `${oque} Já aparece no site neste computador; para toda a gente, só depois de publicar.`);
+        atualizar(novo, `${oque} Está só neste PC: os outros só veem depois de publicar.`);
       } catch (erro) {
         guardar.disabled = false;
         guardar.textContent = 'Guardar e pôr no site';
