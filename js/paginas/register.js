@@ -5,6 +5,13 @@ import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
 
+const NOME_VALIDO = /^[A-Za-z0-9_.-]{3,20}$/;
+const ERRO_FORMATO = 'O username só pode ter letras, números, "_", "." e "-" (3 a 20 caracteres).';
+
+// Verificação do nome ao sair do campo: cada pedido tem um número, e só a resposta do último conta.
+let verificacaoNome = 0;
+let mensagemDoNome = false; // o que está na mensagem fala do nome do campo (apaga-se ao mudá-lo)
+
 async function handleGoogleAuth() {
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: 'google',
@@ -24,6 +31,9 @@ async function handleGoogleAuth() {
 
 document.getElementById('registerForm').addEventListener('submit', async function (e) {
   e.preventDefault();
+  // Daqui em diante a mensagem é do envio: uma verificação ainda a caminho já não a troca
+  verificacaoNome++;
+  mensagemDoNome = false;
 
   const username = document.getElementById('regUsername').value.trim();
   const email    = document.getElementById('regEmail').value.trim();
@@ -35,8 +45,8 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     return showError('O username deve ter pelo menos 3 caracteres.');
   }
 
-  if (!/^[A-Za-z0-9_.-]{3,20}$/.test(username)) {
-    return showError('O username só pode ter letras, números, "_", "." e "-" (3 a 20 caracteres).');
+  if (!NOME_VALIDO.test(username)) {
+    return showError(ERRO_FORMATO);
   }
 
   if (password !== confirm) {
@@ -89,18 +99,38 @@ function showError(text) {
   msg.dataset.tipo = 'erro';
 }
 
+document.getElementById('regUsername').addEventListener('input', function () {
+  verificacaoNome++;
+  if (!mensagemDoNome) return;
+  mensagemDoNome = false;
+  const msg = document.getElementById('registerMsg');
+  msg.textContent = '';
+  delete msg.dataset.tipo;
+});
+
 document.getElementById('regUsername').addEventListener('blur', async function () {
   const username = this.value.trim();
   const msg = document.getElementById('registerMsg');
+  const pedido = ++verificacaoNome;
 
   if (username.length < 3) return;
 
-  const { data } = await supabaseClient
+  // Um nome inválido nunca chega ao servidor: assim nunca aparece como disponível
+  if (!NOME_VALIDO.test(username)) {
+    mensagemDoNome = true;
+    return showError(ERRO_FORMATO);
+  }
+
+  const { data, error } = await supabaseClient
     .from('profiles')
     .select('id')
     .eq('username', username)
     .maybeSingle();
 
+  // Resposta de um nome antigo, ou chegada já depois do envio. Sem resposta, não se afirma nada.
+  if (pedido !== verificacaoNome || this.value.trim() !== username || error) return;
+
+  mensagemDoNome = true;
   if (data) {
     msg.textContent = 'Nome de utilizador indisponível.';
     msg.dataset.tipo = 'erro';

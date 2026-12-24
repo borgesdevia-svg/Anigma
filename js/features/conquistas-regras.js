@@ -89,9 +89,25 @@ export function conquistaDoCatalogo(c) {
 // HTML da descrição e do ícone: o texto do catálogo é escapado antes de os emojis virarem desenhos
 export const descricaoHtml = (ach) => comMoedas(anigmaEscape(ach.description));
 
+// Emojis que o Windows 10 não tem (saem como um quadrado vazio): aqui mostra-se um desenho.
+// O 🥷 é o único do catálogo do 07 nesse caso.
+const DESENHOS_ICONE = {
+  '🥷': '<svg class="ach-desenho" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Ninja">'
+    + '<g stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'
+    + '<path fill="#3d4f8f" d="M24 11l7-3-2 5 3 3-8-1z"/>'
+    + '<circle fill="#4a5d9e" cx="15" cy="17" r="12.5"/>'
+    + '<path fill="#ffc83d" d="M5.500 14.500h19a4 4 0 0 1 0 8h-19a4 4 0 0 1 0-8z"/>'
+    + '<path fill="#7189d8" d="M3 10q12-4 24 0l.5 4.500q-12.500-3-25 0z"/>'
+    + '<path fill="#cfd6de" d="M10 8.500q5-.8 10 0v4q-5-.8-10 0z"/>'
+    + '</g>'
+    + '<path fill="#111" d="M9 16.500l4.500 1.500v2.500H10.500zM21 16.500L16.500 18v2.500h3z"/>'
+    + '</svg>',
+};
+
 // O ⭐ sozinho só é a estrela dos pontos numa conquista de pontos; noutra fica como está
 export function iconeHtml(ach) {
   const icone = ach.icon || '🏆';
+  if (Object.hasOwn(DESENHOS_ICONE, icone)) return DESENHOS_ICONE[icone];
   const moeda = icone === '💎' || (icone === '⭐' && ['pontos', 'pontos_db_total'].includes(ach.condicao));
   return moeda ? htmlMoeda(icone) : anigmaEscape(icone);
 }

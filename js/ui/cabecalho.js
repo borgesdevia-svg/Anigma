@@ -1,7 +1,8 @@
-// cabecalho.js — HTML do cabeçalho (sidebar), sem DOM: a única fonte do markup.
+// cabecalho.js — HTML do cabeçalho (sidebar): a única fonte do markup.
 // O Vite (vite.config.js) põe-no já no HTML de cada página, em dev e no build, para a sidebar
 // existir na primeira pintura; o layout.js só lhe liga os eventos.
-// Tem de poder correr em Node: nada de window, document nem localStorage aqui.
+// Tem de poder correr em Node: nada de window nem localStorage aqui, e o document só atrás de um
+// «typeof» (o fim do ficheiro formata o saldo, no browser).
 
 // ── Ícones (traço 2px, herdam currentColor) ─────────────────
 const ICONES = {
@@ -105,4 +106,26 @@ export function htmlCabecalho(pagina) {
       <a class="btn-login" href="/register.html" id="btnLogin">${ico('user', 16)}<span>Login</span></a>
     </div>
   </div>`;
+}
+
+// ── Saldo: milhares separados como no perfil («40 000») ─────
+// Só um número corrido é formatado; o que já vem formatado, ou não é um número, fica como está.
+export function formatarSaldo(texto) {
+  const t = String(texto);
+  return /^-?\d+$/.test(t) ? Number(t).toLocaleString('pt-PT') : t;
+}
+
+// Os valores são escritos por vários sítios (pre-pintura.js, auth.js, o passe): em vez de cada um
+// formatar, formata-se aqui o que aparecer nos dois campos do cabeçalho.
+if (typeof document !== 'undefined') {
+  for (const id of ['headerPontos', 'headerDiamantes']) {
+    const campo = document.getElementById(id);
+    if (!campo) continue;
+    const formatar = () => {
+      const texto = formatarSaldo(campo.textContent);
+      if (texto !== campo.textContent) campo.textContent = texto;
+    };
+    formatar(); // o que a cache já lá pôs antes de este módulo correr
+    new MutationObserver(formatar).observe(campo, { childList: true, characterData: true, subtree: true });
+  }
 }

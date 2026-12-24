@@ -11,8 +11,8 @@
   animation:achIn .4s cubic-bezier(.2,.8,.2,1) forwards;
 }
 .ach-ti{font-size:2rem;flex-shrink:0;line-height:1;}
-/* diamante ou estrela como ícone: ocupa o mesmo que o emoji */
-.ach-ti .moeda,.ach-icon .moeda{display:block;width:1.2em;height:1.2em;}
+/* diamante, estrela ou desenho (emoji que o Windows 10 não tem) como ícone: ocupa o mesmo que o emoji */
+.ach-ti .moeda,.ach-icon .moeda,.ach-ti .ach-desenho,.ach-icon .ach-desenho{display:block;width:1.2em;height:1.2em;}
 .ach-tl{font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
 .ach-tn{font-size:.95rem;font-weight:800;margin:3px 0;}
 .ach-td{font-size:.72rem;opacity:.55;margin-bottom:3px;}
