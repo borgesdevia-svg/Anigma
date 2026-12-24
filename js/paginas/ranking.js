@@ -9,6 +9,7 @@ import { anigmaNivelInfo, anigmaNivel } from '../core/nivel.js';
 import { anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
 import { anigmaIcone } from '../ui/layout.js';
 import { unidadeDias } from '../core/formato.js';
+import { anigmaFalha } from '../ui/falha.js';
 import { arrancarPagina } from './comum.js';
 
 arrancarPagina();
@@ -50,7 +51,8 @@ function rankingPct(p, maximo) {
 async function carregarRanking() {
   const rankingBody = document.getElementById('rankingBody');
   const pedido = ++rankingPedido;
-  if (!rankingBody.children.length || rankingBody.querySelector('.ranking-empty')) {
+  // Com o aviso de falha à vista não se põe a roda: o foco fica em «Tentar outra vez»
+  if (!rankingBody.querySelector('.ranking-row, .falha')) {
     rankingBody.innerHTML = '<div class="loading-spinner"></div>';
   }
 
@@ -92,9 +94,16 @@ async function carregarRanking() {
     if (pedido !== rankingPedido) return;
     console.error('Erro ao carregar ranking:', e);
     document.getElementById('rankingPodium').hidden = true;
-    rankingBody.innerHTML =
-      '<div class="ranking-empty">Ocorreu um erro ao carregar o ranking. Tenta novamente mais tarde.</div>';
+    if (!rankingBody.querySelector('.falha')) {
+      anigmaFalha(rankingBody, 'Não foi possível carregar o ranking', { tentar: tentarOutraVez, nivel: 'h2' });
+    }
   }
+}
+
+// Sem recarregar a página: o separador escolhido mantém-se
+function tentarOutraVez() {
+  document.getElementById('rankingBody').innerHTML = '<div class="loading-spinner"></div>';
+  carregarRanking();
 }
 
 // Atualização periódica (antes: Realtime em profile_stats, que recarregava todos os

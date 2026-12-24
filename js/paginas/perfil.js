@@ -37,8 +37,8 @@ function desenharJogosHoje() {
 desenharJogosHoje();
 
 // Pontos e tentativas de hoje em cada jogo (a linha guarda o último dia jogado). Sem linha, sem
-// jogo hoje, ou se a tabela do jogo ainda não existir no servidor, esse jogo fica com «--» e os
-// outros não são afetados.
+// jogo hoje, ou se a tabela do jogo ainda não existir no servidor, esse jogo fica com «—» (como no
+// perfil dos outros) e os outros não são afetados.
 async function lerJogosHoje(uid) {
   return Promise.all(LISTA_JOGOS.map(async ({ tabela, sufixo }) => {
     const { data } = await supabaseClient.from(tabela).select(`pontos_${sufixo},tentativas_${sufixo},ultimo_jogo_${sufixo}`).eq('user_id', uid).maybeSingle();

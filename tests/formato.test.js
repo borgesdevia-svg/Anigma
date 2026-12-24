@@ -12,14 +12,14 @@ const linha = (dia) => ({ pontos_db: 280, tentativas_db: 0, ultimo_jogo_db: dia 
 test('jogos de hoje: só mostra a linha do dia UTC de hoje', () => {
   assert.deepEqual(jogoDeHoje(linha('2026-12-24'), 'db', AGORA), { sufixo: 'db', pontos: 280, tentativas: 0 });
   for (const dia of ['2026-12-23', '2026-12-25', null, undefined, '']) {
-    assert.deepEqual(jogoDeHoje(linha(dia), 'db', AGORA), { sufixo: 'db', pontos: '--', tentativas: '--' }, String(dia));
+    assert.deepEqual(jogoDeHoje(linha(dia), 'db', AGORA), { sufixo: 'db', pontos: '—', tentativas: '—' }, String(dia));
   }
-  assert.deepEqual(jogoDeHoje(null, 'db', AGORA), { sufixo: 'db', pontos: '--', tentativas: '--' });
+  assert.deepEqual(jogoDeHoje(null, 'db', AGORA), { sufixo: 'db', pontos: '—', tentativas: '—' });
 });
 
 test('jogos de hoje: o dia muda à meia-noite UTC', () => {
   assert.equal(jogoDeHoje(linha('2026-12-24'), 'db', new Date('2026-12-24T23:59:59Z')).pontos, 280);
-  assert.equal(jogoDeHoje(linha('2026-12-24'), 'db', new Date('2026-12-25T00:00:00Z')).pontos, '--');
+  assert.equal(jogoDeHoje(linha('2026-12-24'), 'db', new Date('2026-12-25T00:00:00Z')).pontos, '—');
 });
 
 test('1 dia, e os outros números «dias»', () => {

@@ -388,10 +388,24 @@ async function receber(key) {
     G.profile.season_claimed_rewards = claimed;
     atualizarHeaderStats(G.profile.diamantes, null);
     mostrarToast(rew);
+    const tinhaFoco = document.getElementById('spLevelsScroll').contains(document.activeElement);
     renderLevels();
+    if (tinhaFoco) focarDepoisDeReceber(parseInt(key.slice(1), 10));
   } finally {
     _spAReceber = false;
   }
+}
+
+// Ao redesenhar, o botão «Receber» desaparece: o foco passa ao seguinte, senão ao cartão do nível
+function focarDepoisDeReceber(lv) {
+  const scroll = document.getElementById('spLevelsScroll');
+  let alvo = [...scroll.querySelectorAll('[data-sp-receber]')].find((b) => Number(b.dataset.lv) >= lv);
+  if (!alvo) {
+    alvo = scroll.querySelectorAll('.sp-level-cell')[lv - 1];
+    alvo.tabIndex = -1;
+  }
+  alvo.focus({ preventScroll: true });
+  alvo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 // Atualiza a cópia local de G.profile com um cosmético recebido (o servidor já o gravou)

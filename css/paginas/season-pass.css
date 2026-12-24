@@ -99,6 +99,8 @@ html.com-sessao .sp-guest-wall { display: none; }
   grid-auto-columns: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
 }
 .sp-level-cell { scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column; }
+/* Para dentro: o trilho tem scroll e cortava a moldura do foco */
+.sp-level-cell:focus-visible { outline-offset: -2px; }
 
 .sp-cartao { flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--panel); }
 .sp-cartao-nivel { padding: 12px 8px 0; text-align: center; font-size: var(--fs-md); font-weight: 700; color: var(--text-2); }

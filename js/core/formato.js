@@ -13,6 +13,6 @@ export function passeProgresso(valor, total) {
 // «Jogos de hoje»: a linha game_state_* guarda o último dia jogado, que pode não ser hoje (UTC)
 export function jogoDeHoje(linha, sufixo, agora = new Date()) {
   const eDeHoje = String(linha?.[`ultimo_jogo_${sufixo}`] ?? '').slice(0, 10) === hojeUTC(agora);
-  const valor = (nome) => (eDeHoje ? linha[`${nome}_${sufixo}`] ?? '--' : '--');
+  const valor = (nome) => (eDeHoje ? linha[`${nome}_${sufixo}`] ?? '—' : '—');
   return { sufixo, pontos: valor('pontos'), tentativas: valor('tentativas') };
 }

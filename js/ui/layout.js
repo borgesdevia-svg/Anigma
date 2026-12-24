@@ -163,12 +163,13 @@ function proximo() {
   if (opcoes.confirmar) {
     btnCancelar = document.createElement('button');
     btnCancelar.type = 'button'; btnCancelar.className = 'modal-btn modal-btn-sec'; btnCancelar.textContent = 'Cancelar';
-    btnCancelar.addEventListener('click', () => fechar(cancelado));
+    btnCancelar.addEventListener('click', (e) => { if (e.detail <= 1) fechar(cancelado); });
     acoes.appendChild(btnCancelar);
   }
   const btnOk = document.createElement('button');
-  btnOk.type = 'button'; btnOk.className = 'modal-btn modal-btn-pri'; btnOk.textContent = opcoes.confirmar ? (opcoes.entrada ? 'OK' : 'Confirmar') : 'OK';
-  btnOk.addEventListener('click', () => fechar(opcoes.entrada ? campo.value : opcoes.confirmar ? true : undefined));
+  btnOk.type = 'button'; btnOk.className = 'modal-btn modal-btn-pri'; btnOk.textContent = opcoes.ok || (opcoes.confirmar ? (opcoes.entrada ? 'OK' : 'Confirmar') : 'OK');
+  // detail > 1: é o resto de um clique duplo feito antes de a janela aparecer; não confirma nada
+  btnOk.addEventListener('click', (e) => { if (e.detail <= 1) fechar(opcoes.entrada ? campo.value : opcoes.confirmar ? true : undefined); });
   acoes.appendChild(btnOk);
   function teclas(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(cancelado); }
@@ -181,13 +182,19 @@ function proximo() {
     }
   }
   document.addEventListener('keydown', teclas, true);
-  ov.addEventListener('mousedown', (e) => { if (e.target === ov) fechar(cancelado); });
+  // Clicar fora cancela, menos o 2.º clique de um clique duplo no botão que abriu a janela
+  ov.addEventListener('mousedown', (e) => {
+    if (e.target !== ov) return;
+    if (e.detail > 1) e.preventDefault(); // o foco fica na janela
+    else fechar(cancelado);
+  });
   document.body.appendChild(ov);
   (campo || btnCancelar || btnOk).focus();
 }
 
 export const anigmaAlert = (mensagem) => abrirModal({ mensagem, confirmar: false });
-export const anigmaConfirm = (mensagem) => abrirModal({ mensagem, confirmar: true });
+// opcoes: { titulo, ok } para mudar o título e o nome do botão de confirmar
+export const anigmaConfirm = (mensagem, opcoes) => abrirModal({ ...opcoes, mensagem, confirmar: true });
 // Promise<string|null>: o texto introduzido, ou null se cancelar (como window.prompt)
 export const anigmaPrompt = (mensagem, valor, placeholder) =>
   abrirModal({ mensagem, confirmar: true, entrada: true, valor, placeholder });

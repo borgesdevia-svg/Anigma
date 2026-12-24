@@ -5,6 +5,7 @@ import { supabaseClient, anigmaItemLoja, anigmaCatalogo, anigmaRpc, anigmaGuarda
 import { anigmaCriarMedia, anigmaPreCarregar } from '../core/util.js';
 import { anigmaAlert, anigmaConfirm, anigmaIcone } from '../ui/layout.js';
 import { textoComMoedas } from '../ui/moedas.js';
+import { anigmaFalha } from '../ui/falha.js';
 import { atualizarHeaderStats } from '../core/auth.js';
 import { AVATARES, infoDoPremio } from '../features/avatares.js';
 import { NAME_STYLES, NAME_STYLE_RARITY_CONFIG, anigmaAplicarEstiloNome } from '../features/estilos-nome.js';
@@ -28,8 +29,8 @@ function _botao(btnArg) {
 async function _sessaoOuLogin() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) {
-    await anigmaAlert('Precisas de fazer login para comprar na loja.');
-    window.location.href = '/login.html';
+    const entrar = await anigmaConfirm('Precisas de fazer login para comprar na loja.', { titulo: 'Entrar na conta', ok: 'Entrar' });
+    if (entrar) window.location.href = '/login.html';
     return null;
   }
   return session;
@@ -37,6 +38,8 @@ async function _sessaoOuLogin() {
 
 function _restaurar(btn, html) {
   if (btn) { btn.disabled = false; btn.innerHTML = html; btn.style.background = ''; btn.classList.remove('is-success'); }
+  // Desativado, o botão perdeu o foco: a janela de confirmação não tinha para onde o devolver
+  if (document.activeElement === document.body) btn?.focus({ preventScroll: true });
   isPurchasing = false;
 }
 
@@ -103,6 +106,8 @@ async function preencherCatalogoLoja() {
 }
 document.addEventListener('DOMContentLoaded', async () => {
   const cat = await anigmaCatalogo();
+  // Sem catálogo ficavam preços «—» e secções escondidas, sem uma palavra
+  if (!cat) { anigmaFalha(document.querySelector('main'), 'Não foi possível carregar a loja'); return; }
   montarCaixasNovas(cat);
   await preencherCatalogoLoja();
   const sessao = await anigmaSessao().catch(() => null);
@@ -420,9 +425,13 @@ async function comprarItem(itemId, btnArg) {
   let comprado = false;
 
   try {
-    if (btn) { btn.disabled = true; btn.textContent = 'A processar...'; }
+    if (btn) btn.disabled = true;
     if (!(await _sessaoOuLogin())) return;
-    if ((await _precoCatalogo(itemId)) == null) return;
+    const preco = await _precoCatalogo(itemId);
+    if (preco == null) return;
+    const nome = btn?.closest('.shop-card')?.querySelector('.shop-card-title')?.textContent || 'esta caixa';
+    if (!(await anigmaConfirm(`Abrir «${nome}» por ${preco.toLocaleString('pt-PT')} 💎?`))) return;
+    if (btn) btn.textContent = 'A processar...';
 
     let novosDiamantes, avatarGanhoUrl = null, estiloGanhoId = null, overlayMessage = '', successMessage = 'Comprado!';
 
