@@ -122,6 +122,8 @@
   font-size: var(--fs-sm); text-align: center; color: #fde68a;
   background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35);
 }
+.jogo-aviso p { flex: 1 1 100%; margin: 0; }
+.jogo-aviso .btn-acao { margin-left: 8px; }
 
 /* ═══════════════════════════════════════════════════════════
    PALPITE + REGRAS (esquerda) · DICAS (direita)
@@ -209,6 +211,9 @@
   -webkit-mask: var(--ico-errado) center / contain no-repeat; mask: var(--ico-errado) center / contain no-repeat;
 }
 .jogo-erro:empty { display: none; }
+
+/* Antes de o progresso ser lido não se joga */
+.jogo-carregar { margin-top: var(--s2); font-size: var(--fs-sm); color: var(--text-2); }
 
 /* Ações: treino / novo / partilhar (discretas, como .btn-secondary/.btn-primary pequenos) */
 .jogo-acoes { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
@@ -304,6 +309,7 @@
 .btn-hint.unlocked:hover { background: rgba(255, 213, 74, 0.08); border-color: rgba(255, 213, 74, 0.7); }
 .btn-hint.used .hint-lock { color: var(--ok); background: var(--ok-bg); }
 .btn-hint.used .hint-text { color: var(--text-2); }
+.btn-hint:disabled { opacity: 0.55; cursor: not-allowed; }
 .hint-result:not(:empty) {
   margin-top: var(--s3); padding: 10px 12px; border-radius: var(--r-md);
   font-size: var(--fs-sm); font-weight: 600; line-height: 1.45; color: #ffe08a;
@@ -327,6 +333,7 @@
 .result-title { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; color: var(--text); margin-bottom: var(--s2); }
 .result-text { font-size: var(--fs-md); color: var(--text-2); margin-bottom: var(--s2); }
 .result-diamonds { font-size: var(--fs-md); font-weight: 700; color: var(--gold); }
+.result-nota { max-width: 52ch; margin: var(--s2) auto 0; font-size: var(--fs-sm); line-height: 1.5; }
 .result-acoes { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
 
 .btn-claim {

@@ -11,6 +11,7 @@ import { textoComMoedas } from '../ui/moedas.js';
 import { criarBotaoConta } from '../ui/pre-pintura.js';
 import { NAME_STYLES } from '../features/estilos-nome.js';
 import { molduraValida } from '../features/passe-cosmeticos.js';
+import { CHAVE_PENDENTES, lerPendentes, desfechoPendentes } from '../jogos/progresso.js';
 
 // Caminhos absolutos: o site é servido na raiz do domínio
 const anigmaPrefixo = () => '/';
@@ -27,24 +28,54 @@ export function atualizarHeaderStats(diamantes, pontos) {
 
 // A subida de nível e o bónus (10 💎 por nível) são do servidor (anigma_reclamar_jogo);
 // o cliente só mostra o modal com o que o servidor devolveu.
+// Teclado como na janela do layout.js: foco preso, Esc fecha e o foco volta para onde estava.
+let _largarLevelUp = null; // tira a janela aberta e devolve quem tinha o foco antes dela
 export function showLevelUpModal(newLevel, diamondsWon) {
-  document.querySelector('.levelup-overlay')?.remove();
+  const anterior = _largarLevelUp ? _largarLevelUp() : document.activeElement;
   const overlay = document.createElement('div');
   overlay.className = 'levelup-overlay';
   overlay.innerHTML = `
-    <div class="levelup-modal">
+    <div class="levelup-modal" role="dialog" aria-modal="true" aria-labelledby="levelupTitulo" aria-describedby="levelupNivel levelupPremio">
       <div class="levelup-icon" aria-hidden="true">🎉</div>
-      <h2 class="levelup-title">Subiste de Nível!</h2>
-      <div class="levelup-level"></div>
-      <p class="levelup-reward"></p>
-      <button class="btn-levelup-close">Continuar</button>
+      <h2 class="levelup-title" id="levelupTitulo">Subiste de Nível!</h2>
+      <div class="levelup-level" id="levelupNivel"></div>
+      <p class="levelup-reward" id="levelupPremio"></p>
+      <button type="button" class="btn-levelup-close">Continuar</button>
     </div>`;
   overlay.querySelector('.levelup-level').textContent = Number(newLevel) || 1;
   textoComMoedas(overlay.querySelector('.levelup-reward'), `💎 +${Number(diamondsWon) || 0} Diamantes Ganhos!`);
   document.body.appendChild(overlay);
-  const close = () => { overlay.style.animation = 'fadeOut 0.3s ease forwards'; setTimeout(() => overlay.remove(), 300); };
-  overlay.querySelector('.btn-levelup-close').addEventListener('click', close);
+  const botao = overlay.querySelector('.btn-levelup-close');
+  const teclas = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Tab') { e.preventDefault(); botao.focus(); } // só há um botão
+  };
+  const largar = () => {
+    document.removeEventListener('keydown', teclas, true);
+    _largarLevelUp = null;
+    overlay.remove();
+    return anterior;
+  };
+  const close = () => {
+    if (_largarLevelUp !== largar) return;
+    document.removeEventListener('keydown', teclas, true);
+    overlay.style.animation = 'fadeOut 0.3s ease forwards';
+    setTimeout(() => { if (_largarLevelUp === largar) { largar(); devolverFoco(anterior); } }, 300);
+  };
+  _largarLevelUp = largar;
+  document.addEventListener('keydown', teclas, true);
+  botao.addEventListener('click', close);
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  botao.focus();
+}
+
+// Se o botão que abriu a janela entretanto ficou desativado, o foco vai para o conteúdo
+function devolverFoco(anterior) {
+  if (anterior?.isConnected && anterior !== document.body && !anterior.disabled) { anterior.focus(); return; }
+  const main = document.querySelector('main');
+  if (!main) return;
+  main.setAttribute('tabindex', '-1');
+  main.focus({ preventScroll: true });
 }
 
 let _dropdownCloseLigado = false;
@@ -135,31 +166,34 @@ function isPublicPage() {
 }
 
 // ── Recompensas pendentes de convidado (guardadas pelos jogos) ──
+let _avisouPendentes = false; // uma falha passageira só se diz uma vez por página
 async function aplicarRecompensasPendentes(userId, stats) {
-  const pendingJSON = localStorage.getItem('anigma_pending_rewards');
+  const pendingJSON = localStorage.getItem(CHAVE_PENDENTES);
   if (!pendingJSON || !stats) return;
-  const largar = () => localStorage.removeItem('anigma_pending_rewards');
-  let pending;
-  try { pending = JSON.parse(pendingJSON); } catch (e) { largar(); return; }
-  const pd = Math.max(0, Math.floor(Number(pending?.diamantes) || 0));
-  const pp = Math.max(0, Math.floor(Number(pending?.pontos) || 0));
-  if (!pd && !pp) { largar(); return; }
+  const largar = () => localStorage.removeItem(CHAVE_PENDENTES);
+  const pedidas = lerPendentes(pendingJSON);
+  if (!pedidas) { largar(); return; }
 
   try {
-    const rpc = await anigmaRpc('anigma_reclamar_jogo', { p_jogo: 'convidado', p_pontos: pp, p_diamantes: pd });
+    const rpc = await anigmaRpc('anigma_reclamar_jogo', { p_jogo: 'convidado', p_pontos: pedidas.pontos, p_diamantes: pedidas.diamantes });
     // Só sai do localStorage quando o servidor responde de vez: recebido, ou recusado
     // para sempre (AN001 = já recebidas; AN008 = fora das primeiras 24 h da conta, 08_reparos.sql).
     // Numa falha de rede ou do servidor, fica para a próxima carga.
-    if (rpc.ok || rpc.error?.code === 'AN001' || rpc.error?.code === 'AN008') largar();
+    const fim = desfechoPendentes(rpc, pedidas);
+    if (fim.apagar) largar();
     if (rpc.ok) {
       const r = rpc.data || {};
       stats.diamantes = r.diamantes ?? stats.diamantes;
       stats.pontos_totais = r.pontos_totais ?? stats.pontos_totais;
       if (r.niveis_subidos > 0) setTimeout(() => showLevelUpModal(r.level, r.bonus_nivel), 1500);
-      setTimeout(() => anigmaToast(`Recompensas adicionadas!\n\n💎 +${r.diamantes_ganhos ?? pd}\n⭐ +${r.pontos_ganhos ?? pp}`), 500);
-      return;
+    } else {
+      console.warn('Recompensas pendentes por entregar:', rpc.error?.message);
+      if (!fim.apagar) {
+        if (_avisouPendentes) return;
+        _avisouPendentes = true;
+      }
     }
-    console.warn('Recompensas pendentes recusadas:', rpc.error?.message);
+    setTimeout(() => anigmaToast(fim.aviso, fim.tipo, fim.tipo === 'ok' ? 5000 : 12000), 500);
   } catch (e) { console.error('Erro ao atribuir recompensas pendentes:', e); }
 }
 

@@ -28,7 +28,7 @@ export function htmlPaginaJogo(CFG) {
     `<div class="anime-card em-breve" aria-disabled="true" title="Em breve"><div class="anime-thumb"><img src="${CAPAS + capa}" alt="${escapar(nome)}" width="400" height="500" loading="lazy" decoding="async"><span class="badge-estado soon">Em breve</span></div><div class="anime-name">${escapar(nome)}</div></div>`);
 
   const botaoDica = (n) =>
-    `<button class="btn-hint locked" id="hint${n}" data-dica="${n}"><span class="hint-lock">${IC.cadeado}</span><span class="hint-text">Dica ${n}</span><span class="hint-cost">Grátis</span></button>`;
+    `<button class="btn-hint locked" id="hint${n}" data-dica="${n}" disabled><span class="hint-lock">${IC.cadeado}</span><span class="hint-text">Dica ${n}</span><span class="hint-cost">Grátis</span></button>`;
 
   // Legenda das pistas: cor + símbolo + palavra (não depende só da cor)
   const legenda = `
@@ -69,13 +69,14 @@ export function htmlPaginaJogo(CFG) {
             <div class="game-search-box">
               <span class="game-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></span>
               <label for="searchInput" class="sr-only">Nome do personagem</label>
-              <input type="text" id="searchInput" placeholder="Escreve o nome do personagem..." autocomplete="off"
+              <input type="text" id="searchInput" placeholder="Escreve o nome do personagem..." autocomplete="off" disabled
                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchSuggestions" aria-describedby="erroPalpite">
-              <button class="btn-submit-guess" id="btnSubmeter" aria-label="Submeter palpite">
+              <button class="btn-submit-guess" id="btnSubmeter" aria-label="Submeter palpite" disabled>
                 <span class="btn-submit-txt" aria-hidden="true">Adivinhar</span>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
             </div>
+            <div class="jogo-carregar" id="estadoCarga" role="status">A carregar o teu progresso…</div>
             <div class="search-suggestions" id="searchSuggestions" role="listbox" aria-label="Personagens sugeridos"></div>
             <div class="jogo-erro" id="erroPalpite" role="alert"></div>
             <div class="sr-only" id="anuncioJogo" aria-live="polite"></div>

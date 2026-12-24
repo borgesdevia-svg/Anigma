@@ -8,6 +8,7 @@
 // O HTML da página está em pagina.js e já vem no jogos/<jogo>.html; o motor só lhe dá vida.
 
 import { supabaseClient, anigmaRpc } from '../core/supabase.js';
+import { CHAVE_SESSAO } from '../core/config.js';
 import { anigmaEscape as escapar } from '../core/util.js';
 import { atualizarHeaderStats, showLevelUpModal } from '../core/auth.js';
 import { spRegistarXp } from '../features/season-pass-nucleo.js';
@@ -20,6 +21,12 @@ import {
   CUSTO_TENTATIVA, DICAS_GRATIS, TENTATIVAS_DICAS, MAX_TENTATIVAS, CARACTERISTICAS,
   hojeUTC, indicePersonagemDoDia, comparar, aplicarDiamantes, recalcularDiamantes, textoPartilha as textoPartilhaRegras,
 } from './regras.js';
+import {
+  diaMudou, chaveDaCopia, copiaDoDia, uidGuardado, fundirProgresso, comPrazo, criarGravador,
+  CHAVE_PENDENTES, lerPendentes, somarPendentes, textoGuardadas,
+} from './progresso.js';
+
+const PRAZO_REDE = 8000; // cada pedido do progresso; passado isto, segue-se sem ele
 
 export function iniciarMotor(CFG, DADOS) {
   if (!CFG || !DADOS) { console.error('[motor] Falta a configuração ou os dados do jogo.'); return; }
@@ -86,13 +93,17 @@ export function iniciarMotor(CFG, DADOS) {
     };
   }
 
-  let diario = estadoNovo(indicePersonagemDoDia(PERSONAGENS.length), PONTOS_INICIAIS);
+  const inicio = new Date();         // o dia do jogo é o da carga da página, até ao fim
+  let diario = estadoNovo(indicePersonagemDoDia(PERSONAGENS.length, inicio), PONTOS_INICIAIS);
   let estado = diario;
   let modo = 'diario';               // 'diario' | 'treino'
   let sessao = null;
   let armazenamento = 'local';       // 'local' | 'remoto'
+  let linhaSemData = false;          // a linha da conta ainda não diz de que dia é
   let aReclamar = false;
-  const diaCarregado = hojeUTC();
+  const diaCarregado = hojeUTC(inicio);
+  let pronto = false;                // o progresso já foi lido: antes disso não se joga o desafio
+  let fechado = '';                  // '' | 'dia' (há um desafio novo) | 'conta' (mudou a sessão)
 
   const secreto = () => PERSONAGENS[estado.secretoIdx];
   const ganhouEstado = (e) => e.palpitesDados.includes(PERSONAGENS[e.secretoIdx].nome);
@@ -113,26 +124,25 @@ export function iniciarMotor(CFG, DADOS) {
     }
   }
 
-  // ── Armazenamento local (convidado, ou tabela em falta) ───
-  const chaveLocal = () => CFG.chaveLocal + (sessao ? '_' + sessao.user.id : '');
+  // ── Armazenamento local (convidado, tabela em falta, ou cópia do que vai para a conta) ───
+  const chaveLocal = () => chaveDaCopia(CFG.chaveLocal, sessao?.user.id);
 
-  function carregarLocal() {
-    let g;
-    try { g = JSON.parse(localStorage.getItem(chaveLocal()) || 'null'); } catch (e) { g = null; }
-    if (!g) return;
-    if (g.data !== hojeUTC()) { localStorage.removeItem(chaveLocal()); return; }
-    aplicarGravado(diario, g);
+  function lerCopia() {
+    try { return copiaDoDia(localStorage.getItem(chaveLocal()), diaCarregado); } catch (e) { return null; }
   }
 
   function guardarLocal() {
     const e = diario;
-    localStorage.setItem(chaveLocal(), JSON.stringify({
-      data: hojeUTC(), pontos: e.pontos, tentativas: e.tentativas,
-      jogoTerminado: e.jogoTerminado, claimFeito: e.claimFeito,
-      palpites: e.palpitesDados, dicas: e.dicasUsadas,
-      diamantesPendentes: e.diamantesPendentes,
-      primeiroAmarelo: e.primeiroAmarelo, primeiroVerde: e.primeiroVerde,
-    }));
+    try {
+      localStorage.setItem(chaveLocal(), JSON.stringify({
+        data: diaCarregado, pontos: e.pontos, tentativas: e.tentativas,
+        jogoTerminado: e.jogoTerminado, claimFeito: e.claimFeito,
+        palpites: e.palpitesDados, dicas: e.dicasUsadas,
+        diamantesPendentes: e.diamantesPendentes,
+        primeiroAmarelo: e.primeiroAmarelo, primeiroVerde: e.primeiroVerde,
+      }));
+      return true;
+    } catch (err) { console.warn('[motor] O browser não deixou guardar:', err); return false; }
   }
 
   // ── Armazenamento remoto (game_state_*) ───────────────────
@@ -169,88 +179,180 @@ export function iniciarMotor(CFG, DADOS) {
     return {
       [col('pontos')]: PONTOS_INICIAIS, [col('tentativas')]: 0,
       [col('jogo_terminado')]: false, [col('claim_feito')]: false,
-      [col('ultimo_jogo')]: hojeUTC(), [col('palpites')]: '[]',
+      [col('ultimo_jogo')]: diaCarregado, [col('palpites')]: '[]',
     };
   }
 
-  function mostrarAviso(html) {
+  // ── Avisos no topo do jogo ────────────────────────────────
+  const avisos = { carga: '', gravacao: '', fim: '' };
+
+  function definirAviso(tipo, html) {
+    avisos[tipo] = html;
     const el = $('avisoJogo');
     if (!el) return;
-    el.innerHTML = html;
-    el.hidden = false;
+    const lista = fechado ? [avisos.fim] : [avisos.gravacao, avisos.carga].filter(Boolean);
+    el.innerHTML = lista.map((t) => `<p>${t}</p>`).join('');
+    el.hidden = !lista.length;
   }
 
+  // Este desafio já não se joga, não se grava e não se recebe: só se abre o de hoje
+  function fecharDesafio(motivo, texto) {
+    if (fechado) return;
+    fechado = motivo;
+    const botao = motivo === 'dia' ? 'Abrir o desafio de hoje' : 'Recarregar';
+    definirAviso('fim', `${texto} <button type="button" class="btn-acao" data-recarregar>${botao}</button>`);
+    $('searchSuggestions').classList.remove('open');
+    atualizarEntrada(); atualizarDicas(); travarRecompensa();
+  }
+
+  const avisarContaMudou = () => fecharDesafio('conta', 'A conta deste browser mudou. Nada deste separador é guardado.');
+
+  // true se já não se pode continuar neste desafio
+  function verificarFecho() {
+    if (!fechado && diaMudou(diaCarregado)) {
+      fecharDesafio('dia', 'Há um desafio novo! O anterior fechou à meia-noite (UTC): o que fizeres nele já não é guardado nem recebido.');
+    }
+    return !!fechado;
+  }
+
+  // ── Ler o progresso ───────────────────────────────────────
+  async function lerSessao() {
+    try {
+      const { data } = await comPrazo(() => supabaseClient.auth.getSession(), PRAZO_REDE);
+      if (data?.session) return data.session;
+    } catch (e) { console.warn('[motor] Sessão por confirmar:', e); }
+    // Sem resposta mas com uma sessão guardada: o progresso é dessa conta, nunca de convidado
+    let uid = null;
+    try { uid = uidGuardado(localStorage.getItem(CHAVE_SESSAO)); } catch (e) { /* sem armazenamento */ }
+    return uid ? { user: { id: uid }, porConfirmar: true } : null;
+  }
+
+  async function contaMudou() {
+    try {
+      const { data, error } = await comPrazo(() => supabaseClient.auth.getSession(), PRAZO_REDE);
+      return !error && (data?.session?.user?.id || null) !== sessao.user.id;
+    } catch (e) { return false; }
+  }
+
+  function usarSoLocal(aviso) {
+    armazenamento = 'local';
+    const copia = lerCopia();
+    if (copia) aplicarGravado(diario, copia);
+    if (aviso) definirAviso('carga', aviso);
+  }
+
+  const SEM_LEITURA = 'Não foi possível ler o teu progresso na conta. Por agora fica guardado só neste dispositivo: recarrega a página quando a ligação voltar.';
+
+  // Devolve true se a conta tiver de ser atualizada com o que ficou no estado
   async function carregarProgresso() {
     const cliente = supabaseClient;
-    try {
-      const { data } = await cliente.auth.getSession();
-      sessao = data?.session || null;
-    } catch (e) { sessao = null; }
-
-    if (!sessao) { armazenamento = 'local'; carregarLocal(); return; }
+    sessao = await lerSessao();
+    if (!sessao) { usarSoLocal(); return false; }
+    if (sessao.porConfirmar) { usarSoLocal(SEM_LEITURA); return false; }
 
     const uid = sessao.user.id;
     try {
-      const jogoRes = await cliente.from(CFG.tabela).select('*').eq('user_id', uid).maybeSingle();
+      const jogoRes = await comPrazo((sinal) => cliente.from(CFG.tabela).select('*').eq('user_id', uid).abortSignal(sinal).maybeSingle(), PRAZO_REDE);
 
       if (jogoRes.error) {
-        armazenamento = 'local';
         if (tabelaEmFalta(jogoRes.error)) {
           console.info(`[motor] Tabela ${CFG.tabela} ainda não existe: o progresso fica neste dispositivo.`);
-          mostrarAviso('O progresso deste jogo fica guardado só neste dispositivo, por agora. As recompensas vão para a tua conta.');
+          usarSoLocal('O progresso deste jogo fica guardado só neste dispositivo, por agora. As recompensas vão para a tua conta.');
         } else {
           console.warn('[motor] Erro a ler o estado do jogo:', jogoRes.error);
-          mostrarAviso('Não foi possível ler o teu progresso na conta. Hoje fica guardado só neste dispositivo.');
+          usarSoLocal(SEM_LEITURA);
         }
-        carregarLocal();
-        return;
+        return false;
       }
 
       let linha = jogoRes.data;
       if (!linha) {
         const nova = { user_id: uid, ...linhaInicial() };
-        const ins = await cliente.from(CFG.tabela).insert(nova);
+        const ins = await comPrazo((sinal) => cliente.from(CFG.tabela).insert(nova).abortSignal(sinal), PRAZO_REDE);
         if (ins.error) {
           console.warn('[motor] Não foi possível criar a linha de estado:', ins.error);
-          armazenamento = 'local';
-          mostrarAviso('Ainda não tens registo neste jogo e não foi possível criá-lo. O progresso de hoje fica guardado só neste dispositivo.');
-          carregarLocal();
-          return;
+          usarSoLocal('Ainda não tens registo neste jogo e não foi possível criá-lo. Por agora o progresso fica guardado só neste dispositivo.');
+          return false;
         }
         linha = nova;
       }
 
-      armazenamento = 'remoto';
-      if (linha[col('ultimo_jogo')] === hojeUTC()) {
-        aplicarGravado(diario, lerRemoto(linha));
-      } else {
-        const { error } = await cliente.from(CFG.tabela).update(linhaInicial()).eq('user_id', uid);
-        if (error) console.warn('[motor] Erro a reiniciar o dia:', error);
+      const dia = linha[col('ultimo_jogo')];
+      if (dia > diaCarregado) {
+        fecharDesafio('dia', 'A tua conta já está num desafio mais recente. Se o botão não resolver, confirma a data deste dispositivo.');
+        return false;
       }
+      armazenamento = 'remoto';
+      linhaSemData = !dia;
+      // linha de um dia anterior: começa-se do zero (ou da cópia de hoje, se uma gravação falhou)
+      const { gravado, porGravar } = fundirProgresso(dia === diaCarregado ? lerRemoto(linha) : null, lerCopia());
+      if (gravado) aplicarGravado(diario, gravado);
+      return porGravar;
     } catch (e) {
       console.warn('[motor] Erro ao carregar progresso:', e);
-      armazenamento = 'local';
-      carregarLocal();
+      usarSoLocal(SEM_LEITURA);
+      return false;
     }
   }
 
-  async function guardarProgresso() {
-    if (modo !== 'diario') return;
-    if (armazenamento === 'local') { guardarLocal(); return; }
+  // ── Gravar ────────────────────────────────────────────────
+  // Uma tentativa de pôr o estado do desafio onde ele mora: 'ok', 'falhou' ou 'parar'
+  async function gravar() {
+    if (verificarFecho()) return 'parar';
+    if (armazenamento === 'local') {
+      const feito = guardarLocal();
+      definirAviso('gravacao', feito ? '' : 'Este browser não deixou guardar o progresso: se recarregares a página, perde-se.');
+      return feito ? 'ok' : 'parar';
+    }
+
+    guardarLocal(); // antes de enviar: se o pedido falhar ou a página fechar, não se perde
     const e = diario;
+    const ultimo = col('ultimo_jogo');
+    const valores = {
+      [col('pontos')]: e.pontos, [col('tentativas')]: e.tentativas,
+      [col('jogo_terminado')]: e.jogoTerminado, [col('claim_feito')]: e.claimFeito,
+      [col('palpites')]: serializarRemoto(e), [ultimo]: diaCarregado,
+    };
     try {
-      const { error } = await supabaseClient.from(CFG.tabela).update({
-        [col('pontos')]: e.pontos, [col('tentativas')]: e.tentativas,
-        [col('jogo_terminado')]: e.jogoTerminado, [col('claim_feito')]: e.claimFeito,
-        [col('palpites')]: serializarRemoto(e),
-      }).eq('user_id', sessao.user.id);
+      // Nunca por cima de um dia mais recente; o select diz se a linha foi mesmo escrita.
+      // Sem «or()»: em updates há versões do PostgREST em que dá erro (coluna que não existe).
+      const { data, error } = await comPrazo((sinal) => {
+        let pedido = supabaseClient.from(CFG.tabela).update(valores).eq('user_id', sessao.user.id);
+        if (!linhaSemData) pedido = pedido.lte(ultimo, diaCarregado);
+        return pedido.select('user_id').abortSignal(sinal);
+      }, PRAZO_REDE);
       if (error) {
         console.warn('[motor] Erro ao guardar:', error);
-        if (tabelaEmFalta(error)) armazenamento = 'local';
-        guardarLocal();
+        if (tabelaEmFalta(error)) { armazenamento = 'local'; return 'ok'; }
+      } else if (data?.length) {
+        linhaSemData = false;
+        definirAviso('gravacao', '');
+        return 'ok';
       }
-    } catch (err) { console.warn('[motor] Erro ao guardar:', err); guardarLocal(); }
+      if (await contaMudou()) { avisarContaMudou(); return 'parar'; }
+      if (error) return 'falhou';
+      fecharDesafio('dia', 'A tua conta já está num desafio mais recente: este separador ficou para trás.');
+      return 'parar';
+    } catch (err) { console.warn('[motor] Erro ao guardar:', err); return 'falhou'; }
   }
+
+  const gravador = criarGravador({
+    gravar,
+    aoFalhar: () => definirAviso('gravacao', lerCopia()
+      ? 'Não foi possível guardar o teu progresso na conta. Está guardado neste dispositivo e vamos tentar outra vez.'
+      : 'Não foi possível guardar o teu progresso. Vamos tentar outra vez: não feches nem recarregues a página.'),
+    aoRecuperar: () => { if (armazenamento === 'remoto') anigmaToast('Progresso guardado na tua conta.', 'ok'); },
+  });
+
+  // Grava o desafio do dia. A cópia local faz-se já, mesmo com um pedido anterior a caminho.
+  function gravarDiario() {
+    if (!pronto || verificarFecho()) return Promise.resolve();
+    if (armazenamento === 'remoto') guardarLocal();
+    return gravador.guardar();
+  }
+
+  // As ações do treino não gravam nada
+  const guardarProgresso = () => (modo === 'diario' ? gravarDiario() : Promise.resolve());
 
   // ── Página ────────────────────────────────────────────────
   function desenharPagina() {
@@ -357,6 +459,7 @@ export function iniciarMotor(CFG, DADOS) {
       btn.classList.add(usada ? 'used' : ok ? 'unlocked' : 'locked');
       btn.querySelector('.hint-lock').innerHTML = usada ? IC.visto : ok ? IC.lampada : IC.cadeado;
       btn.querySelector('.hint-cost').textContent = usada ? 'Ver' : 'Grátis';
+      btn.disabled = modo === 'diario' && (!pronto || (!!fechado && !usada));
     }
     const gratis = modo === 'treino' ? DICAS_GRATIS : Math.max(0, DICAS_GRATIS - estado.dicasUsadas.length);
     $('dicasRestantes').textContent = modo === 'treino' ? 'treino: grátis' : `${gratis} gratuitas restantes`;
@@ -366,7 +469,7 @@ export function iniciarMotor(CFG, DADOS) {
     const out = $('hintResult');
     const textos = textosDicas(secreto());
     if (estado.dicasUsadas.includes(num)) { out.textContent = textos[num - 1]; return; } // rever não cobra
-    if (estado.jogoTerminado) return;
+    if (estado.jogoTerminado || (modo === 'diario' && (!pronto || verificarFecho()))) return;
     if (!dicasDisponiveis()) { out.textContent = `⚠ Só podes usar dicas a partir da ${TENTATIVAS_DICAS}.ª tentativa!`; return; }
     estado.dicasUsadas.push(num);
     out.textContent = textos[num - 1];
@@ -456,6 +559,7 @@ export function iniciarMotor(CFG, DADOS) {
 
   async function submeterPalpite() {
     if (estado.jogoTerminado) return;
+    if (modo === 'diario' && (!pronto || verificarFecho())) return;
     const input = $('searchInput');
     const nome = input.value.trim();
     if (!nome) return;
@@ -491,6 +595,11 @@ export function iniciarMotor(CFG, DADOS) {
     else $('btnSubmeter').removeAttribute('disabled');
   }
 
+  // O desafio do dia só se joga depois de o progresso ser lido e enquanto for o de hoje
+  function atualizarEntrada() {
+    bloquearEntrada(estado.jogoTerminado || (modo === 'diario' && (!pronto || !!fechado)));
+  }
+
   function mostrarResultado(rolar = true) {
     const ganhou = ganhouEstado(estado);
     const treino = modo === 'treino';
@@ -499,9 +608,21 @@ export function iniciarMotor(CFG, DADOS) {
     $('resultText').textContent  = ganhou
       ? (treino ? `Encontraste em ${estado.tentativas} tentativa(s).` : `Encontraste em ${estado.tentativas} tentativa(s) com ${Math.max(0, estado.pontos)} pontos!`)
       : `O personagem era: ${secreto().nome}`;
-    textoComMoedas($('resultDiamonds'), !treino && estado.diamantesPendentes > 0
-      ? (estado.claimFeito ? `💎 ${estado.diamantesPendentes} diamantes recebidos` : `💎 +${estado.diamantesPendentes} diamantes para receber!`)
-      : '');
+    // Convidado que já guardou: o que ainda está à espera neste browser (null: já saiu)
+    const guardouConvidado = !treino && !sessao && estado.claimFeito && estado.diamantesPendentes > 0;
+    const porEntregar = guardouConvidado ? pendentes() : null;
+    let diamantes = '';
+    if (!treino && estado.diamantesPendentes > 0) {
+      if (!estado.claimFeito) diamantes = `💎 +${estado.diamantesPendentes} diamantes para receber!`;
+      else if (sessao) diamantes = `💎 ${estado.diamantesPendentes} diamantes recebidos`;
+    }
+    textoComMoedas($('resultDiamonds'), diamantes);
+    if (guardouConvidado) {
+      const nota = document.createElement('p');
+      nota.className = 'result-nota';
+      textoComMoedas(nota, porEntregar ? textoGuardadas(porEntregar) : 'Já não há recompensas à espera neste browser.');
+      $('resultText').appendChild(nota);
+    }
 
     const acoes = $('resultAcoes');
     acoes.innerHTML = '';
@@ -518,10 +639,11 @@ export function iniciarMotor(CFG, DADOS) {
 
     $('gameResult').style.display = 'block';
     if (rolar) $('gameResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    bloquearEntrada(true);
+    atualizarEntrada();
 
     document.getElementById('btnClaim')?.remove();
     if (!treino && estado.diamantesPendentes > 0) mostrarBotaoClaim();
+    if (fechado) travarRecompensa();
   }
 
   async function terminarJogo() {
@@ -531,6 +653,18 @@ export function iniciarMotor(CFG, DADOS) {
   }
 
   // ── Reclamar recompensas ──────────────────────────────────
+  function pendentes() {
+    try { return lerPendentes(localStorage.getItem(CHAVE_PENDENTES)); } catch (e) { return null; }
+  }
+
+  // O botão de receber deixa de funcionar quando o desafio fecha (o de criar conta continua)
+  function travarRecompensa() {
+    const btn = document.querySelector('#btnClaim[data-receber]');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = fechado === 'dia' ? 'Este desafio já fechou' : 'Recarrega a página';
+  }
+
   function mostrarBotaoClaim() {
     const resultEl = $('gameResult');
     const diamantes = estado.diamantesPendentes;
@@ -541,42 +675,56 @@ export function iniciarMotor(CFG, DADOS) {
 
     if (!sessao) {
       if (estado.claimFeito) {
+        if (!pendentes()) return;
         btn.textContent = 'Criar Conta para receber';
         btn.onclick = () => { location.href = '/register.html'; };
         resultEl.appendChild(btn);
         return;
       }
-      btn.innerHTML = comMoedas(`<div>💎 ${diamantes} Diamantes · ⭐ ${pontos} Pontos</div><div style="font-size:.65rem;font-weight:400;opacity:.9;margin-top:2px;">Só podes receber com uma conta</div>`);
+      btn.innerHTML = comMoedas(`<div>💎 ${diamantes} Diamantes · ⭐ ${pontos} Pontos</div><div style="font-size:.65rem;font-weight:400;opacity:.9;margin-top:2px;">Guardar para uma conta nova</div>`);
       btn.style.flexDirection = 'column';
-      btn.onclick = async () => {
-        let pend;
-        try { pend = JSON.parse(localStorage.getItem('anigma_pending_rewards') || '{}') || {}; } catch (e) { pend = {}; }
-        localStorage.setItem('anigma_pending_rewards', JSON.stringify({
-          diamantes: (pend.diamantes || 0) + diamantes, pontos: (pend.pontos || 0) + pontos,
-        }));
-        estado.claimFeito = true;
-        await guardarProgresso();
-        $('resultText').innerHTML = 'As tuas recompensas foram guardadas! <br><strong>Cria uma conta para as receber.</strong>';
-        btn.textContent = 'Criar Conta';
-        btn.onclick = () => { location.href = '/register.html'; };
-      };
+      btn.dataset.receber = '';
+      btn.onclick = () => guardarParaConta(diamantes, pontos);
       resultEl.appendChild(btn);
       return;
     }
 
     if (estado.claimFeito) return;
     btn.innerHTML = comMoedas(`<span>💎 Receber ${diamantes} Diamantes · ⭐ +${pontos} Pontos</span>`);
+    btn.dataset.receber = '';
     btn.onclick = () => reclamar(btn, diamantes, pontos);
     resultEl.appendChild(btn);
   }
 
+  // Convidado: as recompensas ficam neste browser até haver uma conta (auth.js entrega-as)
+  function guardarParaConta(diamantes, pontos) {
+    if (diario.claimFeito || verificarFecho()) return;
+    try {
+      // outro separador pode já as ter guardado
+      if (!lerCopia()?.claimFeito) {
+        const total = somarPendentes(localStorage.getItem(CHAVE_PENDENTES), diamantes, pontos);
+        localStorage.setItem(CHAVE_PENDENTES, JSON.stringify(total));
+      }
+    } catch (e) {
+      anigmaToast('Este browser não deixou guardar as recompensas.', 'erro', 7000);
+      return;
+    }
+    diario.claimFeito = true;
+    gravarDiario();
+    mostrarResultado(false);
+  }
+
   async function reclamar(btn, diamantes, pontos) {
-    if (estado.claimFeito || aReclamar) return;
+    if (diario.claimFeito || aReclamar || verificarFecho()) return;
     aReclamar = true;
     btn.disabled = true; btn.textContent = 'A guardar...';
     const uid = sessao.user.id;
 
     try {
+      // O servidor paga a quem tiver sessão agora e no dia de agora: confirma-se os dois
+      if (await contaMudou()) { avisarContaMudou(); return; }
+      if (verificarFecho()) return; // o fecho já travou o botão
+
       // O servidor aplica os tetos, dá o bónus de nível, avança o streak, grava as
       // estatísticas e dá o XP do Season Pass (anigma_reclamar_jogo, 04_batota.sql)
       const rpc = await anigmaRpc('anigma_reclamar_jogo', {
@@ -586,8 +734,8 @@ export function iniciarMotor(CFG, DADOS) {
       if (!rpc.ok) {
         if (rpc.error?.code === 'AN001') {
           // O servidor já pagou este jogo hoje (outro separador ou dispositivo)
-          estado.claimFeito = true;
-          await guardarProgresso();
+          diario.claimFeito = true;
+          gravarDiario();
           btn.textContent = '✓ Já recebido hoje'; btn.style.opacity = '0.5';
           return;
         }
@@ -597,8 +745,8 @@ export function iniciarMotor(CFG, DADOS) {
       const ganhos = r.diamantes_ganhos ?? 0;
 
       // Marcar como recebido antes de tudo o resto, para não haver segunda vez
-      estado.claimFeito = true;
-      await guardarProgresso();
+      diario.claimFeito = true;
+      gravarDiario();
       btn.textContent = '✓ Recebido!'; btn.style.opacity = '0.5';
       textoComMoedas($('resultDiamonds'), `💎 ${ganhos} diamantes recebidos`);
       animarDiamantesParaHeader(ganhos, btn);
@@ -674,7 +822,7 @@ export function iniciarMotor(CFG, DADOS) {
   // ── Partilhar ─────────────────────────────────────────────
   function textoPartilha() {
     const link = location.origin && location.origin !== 'null' ? location.origin + location.pathname : '';
-    return textoPartilhaRegras(estado, PERSONAGENS, { jogo: CFG.nome, treino: modo === 'treino', link });
+    return textoPartilhaRegras(estado, PERSONAGENS, { jogo: CFG.nome, treino: modo === 'treino', data: diaCarregado, link });
   }
 
   async function copiarTexto(texto) {
@@ -714,7 +862,7 @@ export function iniciarMotor(CFG, DADOS) {
     $('gameResult').style.display = 'none';
     $('resultAcoes').innerHTML = '';
     document.getElementById('btnClaim')?.remove();
-    bloquearEntrada(false);
+    atualizarEntrada();
     estado.palpitesDados.forEach((nome) => { const p = porNome(nome); if (p) renderizarLinha(p, false); });
     atualizarUI(); atualizarDicas();
     if (estado.jogoTerminado) mostrarResultado(false);
@@ -738,13 +886,9 @@ export function iniciarMotor(CFG, DADOS) {
     function atualizar() {
       const agora = new Date();
       const proxima = Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate() + 1);
-      const diff = Math.max(0, proxima - agora.getTime());
+      const diff = verificarFecho() ? 0 : Math.max(0, proxima - agora.getTime());
       const h = Math.floor(diff / 3600000), m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
       $('timer').textContent = [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
-      if (hojeUTC() !== diaCarregado && $('avisoJogo').dataset.novoDia !== '1') {
-        $('avisoJogo').dataset.novoDia = '1';
-        mostrarAviso('Já há um novo personagem do dia. <button type="button" class="btn-acao" data-recarregar>Recarregar</button>');
-      }
     }
     atualizar();
     setInterval(atualizar, 1000);
@@ -761,10 +905,14 @@ export function iniciarMotor(CFG, DADOS) {
     $('btnNovoTreino').addEventListener('click', novoTreino);
     $('btnPartilhar').addEventListener('click', () => partilhar($('btnPartilhar')));
     $('avisoJogo').addEventListener('click', (e) => { if (e.target.closest('[data-recarregar]')) location.reload(); });
+    window.addEventListener('online', () => { if (gravador.falhou()) gravador.guardar(); });
+    atualizarUI(); atualizarDicas(); atualizarEntrada();
     iniciarTimer();
-    atualizarUI(); atualizarDicas();
-    await carregarProgresso();
+    const porGravar = await carregarProgresso();
+    pronto = true;
+    $('estadoCarga')?.remove();
     if (modo === 'diario') renderizarTudo();
+    if (porGravar) gravarDiario();
   }
 
   desenharPagina();
