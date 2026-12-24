@@ -15,7 +15,7 @@ import { AVATARES_PASSE, MOLDURAS, molduraValida } from '../features/passe-cosme
 import { criarBannerPasse } from '../ui/premium-banner.js';
 import { CAPAS, JOGOS } from '../jogos/jogos.js';
 import { ANIGMA_SP_NIVEIS } from '../features/season-pass-nucleo.js';
-import { jogoDeHoje, passeProgresso, unidadeDias } from '../core/formato.js';
+import { jogoDeHoje, passeProgresso, streakAtivo, unidadeDias } from '../core/formato.js';
 import { anigmaFalha } from '../ui/falha.js';
 import { arrancarPagina } from './comum.js';
 
@@ -295,7 +295,8 @@ async function carregarPerfilProprio(session) {
   const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setEl('pPoints', totalPoints.toLocaleString());
   setEl('pDiamonds', (profile.diamantes || 0).toLocaleString());
-  preencherStreak(profile.current_streak);
+  // No perfil dos outros é o servidor que aplica esta regra (SQL 18)
+  preencherStreak(streakAtivo(profile.current_streak, profile.last_streak_date));
   jogosHoje.forEach((j) => { setEl(`pPontos_${j.sufixo}`, j.pontos); setEl(`pTentativas_${j.sufixo}`, j.tentativas); });
   preencherPasse(profile.season_pass_level);
 

@@ -10,6 +10,13 @@ export function passeProgresso(valor, total) {
   return { nivel, pct: Math.round((nivel / total) * 100), texto: `${nivel} / ${total} níveis` };
 }
 
+// Streak que se mostra: a mesma regra do SQL 18. Parado (último dia antes de ontem, em UTC, ou
+// nunca) conta 0; o valor guardado no servidor não se mexe.
+export function streakAtivo(dias, ultimoDia, agora = new Date()) {
+  const ontem = hojeUTC(new Date(agora.getTime() - 86400000));
+  return String(ultimoDia ?? '').slice(0, 10) >= ontem ? Number(dias) || 0 : 0;
+}
+
 // «Jogos de hoje»: a linha game_state_* guarda o último dia jogado, que pode não ser hoje (UTC)
 export function jogoDeHoje(linha, sufixo, agora = new Date()) {
   const eDeHoje = String(linha?.[`ultimo_jogo_${sufixo}`] ?? '').slice(0, 10) === hojeUTC(agora);

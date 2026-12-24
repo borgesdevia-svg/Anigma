@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { RAIZ } from './auxiliares/carregar.js';
-import { jogoDeHoje, passeProgresso, unidadeDias } from '../js/core/formato.js';
+import { jogoDeHoje, passeProgresso, streakAtivo, unidadeDias } from '../js/core/formato.js';
 
 const AGORA = new Date('2026-12-24T23:30:00Z');
 const linha = (dia) => ({ pontos_db: 280, tentativas_db: 0, ultimo_jogo_db: dia });
@@ -20,6 +20,16 @@ test('jogos de hoje: só mostra a linha do dia UTC de hoje', () => {
 test('jogos de hoje: o dia muda à meia-noite UTC', () => {
   assert.equal(jogoDeHoje(linha('2026-12-24'), 'db', new Date('2026-12-24T23:59:59Z')).pontos, 280);
   assert.equal(jogoDeHoje(linha('2026-12-24'), 'db', new Date('2026-12-25T00:00:00Z')).pontos, '—');
+});
+
+test('streak do próprio perfil: hoje e ontem contam, anteontem e nunca valem 0', () => {
+  assert.equal(streakAtivo(7, '2026-12-24', AGORA), 7, 'hoje');
+  assert.equal(streakAtivo(7, '2026-12-23', AGORA), 7, 'ontem');
+  assert.equal(streakAtivo(7, '2026-12-22', AGORA), 0, 'anteontem');
+  for (const dia of [null, undefined, '']) assert.equal(streakAtivo(7, dia, AGORA), 0, String(dia));
+  assert.equal(streakAtivo(null, '2026-12-24', AGORA), 0);
+  // o dia é o UTC: logo depois da meia-noite, anteontem deixa de contar
+  assert.equal(streakAtivo(7, '2026-12-23', new Date('2026-12-25T00:00:00Z')), 0);
 });
 
 test('1 dia, e os outros números «dias»', () => {
